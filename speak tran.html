@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>口說錄音機_v1.7</title>
+<title>口說練習_v1.9</title>
 <style>
 :root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--orange:#ff9f43}
 *{box-sizing:border-box}
@@ -78,7 +78,7 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 </head>
 <body>
 <div class="wrap">
-<header><h1>🎙️ 口說錄音機</h1><span class="ver">v1.7</span></header>
+<header><h1>🎙️ 口說練習</h1><span class="ver">v1.9</span></header>
 
 <div class="main">
 <div class="left">
@@ -889,7 +889,12 @@ async function loadLesson(n){
     if(!loadSrtText(txt,n)) return;
     try{localStorage.setItem('vnLastSrt',n);}catch(e){}
     const auds=Object.keys(lessonFiles).filter(isAud);
-    let a=auds.find(x=>stem(x)===stem(n));
+    const sn=stem(n).toLowerCase();
+    let a=auds.find(x=>stem(x).toLowerCase()===sn);
+    if(!a){ // SRT 檔名以音檔檔名開頭,例如 VN09-04 (transcribed ...).srt → VN09-04.mp3,取最長的符合
+      const c=auds.filter(x=>sn.startsWith(stem(x).toLowerCase())).sort((p,q)=>stem(q).length-stem(p).length);
+      a=c[0];
+    }
     if(!a&&auds.length===1) a=auds[0];
     if(a) loadAudio(await lessonFiles[a].getFile());
     else{ $('audName').textContent='找不到同名音檔,請手動載入';orig.removeAttribute('src');}
