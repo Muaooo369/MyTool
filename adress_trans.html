@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>地址轉中文_v1.0</title>
+<title>地址轉中文_v1.2</title>
 <style>
 :root{--bg:#14161a;--card:#1f2228;--line:#353a43;--text:#e9ecf1;--sub:#9aa3b0;--accent:#4fa3ff;--ok:#3ecf8e;--warn:#f5b84a;--bad:#ff6b6b}
 *{box-sizing:border-box}
@@ -19,27 +19,33 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 #input{min-height:96px}
 #zh{min-height:70px;font-size:20px;font-weight:bold}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-button{flex:1 1 140px;min-height:52px;border:0;border-radius:10px;font-size:17px;font-weight:bold;font-family:inherit;cursor:pointer;color:#fff;background:#3a404a;padding:8px 12px;line-height:1.25}
-button.main{background:var(--accent)}
+button,a.btn{flex:1 1 140px;min-height:52px;border:0;border-radius:10px;font-size:17px;font-weight:bold;font-family:inherit;cursor:pointer;color:#fff;background:#3a404a;padding:8px 12px;line-height:1.25;text-align:center;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+button.main,a.main{background:var(--accent)}
 button.go{background:#2f8f5f}
 button:disabled{opacity:.45;cursor:default}
-button small{display:block;font-weight:normal;font-size:12px;opacity:.85}
+button small,a.btn small{display:block;font-weight:normal;font-size:12px;opacity:.85}
 .status{margin-top:10px;padding:10px;border-radius:8px;background:#0f1114;font-size:15px;white-space:pre-line}
 .status.ok{border-left:4px solid var(--ok)}
 .status.warn{border-left:4px solid var(--warn)}
 .status.bad{border-left:4px solid var(--bad)}
-.meta{color:var(--sub);font-size:14px;margin-top:8px;word-break:break-all}
-.hidden{display:none}
+.meta{color:var(--sub);font-size:14px;margin-top:8px;word-break:break-all;white-space:pre-line}
+.hidden{display:none!important}
 .tips{font-size:14px;color:var(--sub)}
 .tips b{color:var(--text)}
+.steps{border:2px solid var(--warn);background:#2a2416}
+.steps h2{font-size:19px;margin:0 0 4px;color:var(--warn)}
+.step{display:flex;gap:12px;align-items:flex-start;margin-top:12px}
+.num{flex:none;width:36px;height:36px;border-radius:50%;background:var(--warn);color:#2a2416;font-weight:bold;font-size:20px;display:flex;align-items:center;justify-content:center}
+.step>div{flex:1}
+.step a.btn,.step button{width:100%;margin-top:6px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#06210f;font-weight:bold;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
-@media (min-width:900px){body{font-size:18px}.wrap{padding:28px}h1{font-size:26px}button{min-height:58px;font-size:18px}}
+@media (min-width:900px){body{font-size:18px}.wrap{padding:28px}h1{font-size:26px}button,a.btn{min-height:58px;font-size:18px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>地址轉中文 <span class="ver">v1.0</span></h1>
+  <h1>地址轉中文 <span class="ver">v1.2</span></h1>
   <div class="vi">Chuyển địa chỉ Google Maps sang tiếng Trung để gửi thư</div>
 
   <div class="card">
@@ -51,6 +57,23 @@ button small{display:block;font-weight:normal;font-size:12px;opacity:.85}
       <button id="btnClear">清除<small>Xóa</small></button>
     </div>
     <div id="status" class="status hidden"></div>
+  </div>
+
+  <div class="card steps hidden" id="shortCard">
+    <h2>這是短網址，請照下面 3 步做</h2>
+    <div class="vi">Đây là link rút gọn, hãy làm theo 3 bước dưới đây</div>
+    <div class="step"><div class="num">1</div><div>
+      打開連結 <span class="vi">/ Mở link</span>
+      <a class="btn main" id="shortLink" href="#" target="_blank" rel="noopener">打開連結<small>Mở link</small></a>
+    </div></div>
+    <div class="step"><div class="num">2</div><div>
+      複製瀏覽器網址列的<b>長網址</b>（google.com/maps/…）<br>
+      <span class="vi">Sao chép link dài trên thanh địa chỉ của trình duyệt</span>
+    </div></div>
+    <div class="step"><div class="num">3</div><div>
+      回到這裡按 <span class="vi">/ Quay lại và bấm</span>
+      <button class="main" id="btnPaste2">貼上並轉換<small>Dán và chuyển</small></button>
+    </div></div>
   </div>
 
   <div class="card hidden" id="resultCard">
@@ -65,11 +88,11 @@ button small{display:block;font-weight:normal;font-size:12px;opacity:.85}
 
   <div class="card tips">
     <b>使用說明 / Hướng dẫn</b><br>
-    1. 長網址（google.com/maps/…）可直接轉換。<br>
-    2. 短網址（maps.app.goo.gl/…）：按「打開連結」，在瀏覽器開啟後，複製網址列的長網址再貼回來。<br>
+    1. 長網址（google.com/maps/…）或座標可直接轉換。<br>
+    2. 短網址（maps.app.goo.gl/…）需要多一步，畫面會出現 3 步說明。<br>
     3. 也可在 Google 地圖長按要寄的位置，複製出現的座標貼上。<br>
     4. 自動結果來自 OpenStreetMap，<b>門牌號碼可能缺漏</b>，寄出前請按綠色按鈕用 Google 中文版核對。<br>
-    <span class="vi">Kết quả tự động có thể thiếu số nhà, hãy kiểm tra bằng nút màu xanh trước khi gửi.</span>
+    <span class="vi">Kết quả tự động có thể thiếu số nhà, hãy kiểm tra lại trước khi gửi.</span>
   </div>
 </div>
 <div class="toast" id="toast">已複製 / Đã sao chép</div>
@@ -99,10 +122,13 @@ function parseInput(raw){
     const r=s.match(new RegExp(num+"\\s*[,，\\s]\\s*"+num));
     if(r){res.lat=parseFloat(r[1]);res.lng=parseFloat(r[2]);res.precise=true;}
   }
-  if(res.lat!==null && (Math.abs(res.lat)>90||Math.abs(res.lng)>180)){res.lat=res.lng=null;}
+  if(res.lat!==null){
+    res.lat=Math.round(res.lat*1e6)/1e6;res.lng=Math.round(res.lng*1e6)/1e6;
+    if(Math.abs(res.lat)>90||Math.abs(res.lng)>180){res.lat=res.lng=null;}
+  }
   const p=s.match(/\/maps\/place\/([^\/@?]+)/);
   if(p && !/^-?\d/.test(p[1])) res.name=p[1].replace(/\+/g," ").trim();
-  if(res.url && /(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(res.url)) res.isShort=true;
+  if(res.url && /(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/|share\.google)/i.test(res.url)) res.isShort=true;
   return res;
 }
 function formatTW(a){
@@ -124,16 +150,18 @@ function formatTW(a){
 }
 /*PARSER_END*/
 
+{
 const $=id=>document.getElementById(id);
 let current=null;
 
 function setStatus(msg,type){const el=$("status");el.textContent=msg;el.className="status "+(type||"");}
 function toast(){const t=$("toast");t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1300);}
+function hideCards(){$("resultCard").classList.add("hidden");$("shortCard").classList.add("hidden");}
 
 function googleZhUrl(){
   if(!current) return null;
   if(current.lat!==null) return "https://www.google.com/maps?q="+current.lat+","+current.lng+"&hl=zh-TW";
-  if(current.url){
+  if(current.url && !current.isShort){
     const u=current.url;
     return u+(u.includes("?")?"&":"?")+"hl=zh-TW";
   }
@@ -143,16 +171,18 @@ function googleZhUrl(){
 async function convert(){
   const raw=$("input").value;
   current=parseInput(raw);
-  $("resultCard").classList.add("hidden");
+  hideCards();
   if(!raw.trim()){setStatus("請先貼上連結\nVui lòng dán link trước","warn");return;}
 
   if(current.lat===null){
     if(current.isShort){
-      setStatus("這是短網址，無法直接讀取位置。\n請按下方「打開連結」，在瀏覽器開啟後複製網址列的長網址再貼回來。\nĐây là link rút gọn. Hãy mở link, sau đó sao chép link dài trên thanh địa chỉ và dán lại.","warn");
-      showOpenShort();
+      $("status").className="status hidden";
+      $("shortLink").href=current.url;
+      $("shortCard").classList.remove("hidden");
+      $("shortCard").scrollIntoView({behavior:"smooth",block:"start"});
     }else if(current.url){
       setStatus("連結裡找不到座標。\n可以按「用 Google 中文版核對」直接看中文地址。\nKhông tìm thấy tọa độ trong link.","warn");
-      showResult("", "");
+      showResult("","");
     }else{
       setStatus("看不懂這段文字，請貼 Google 地圖連結或座標。\nKhông nhận ra nội dung, hãy dán link Google Maps hoặc tọa độ.","bad");
     }
@@ -192,38 +222,29 @@ function showResult(addr,full){
   if(current.lat!==null) bits.push("座標："+current.lat+", "+current.lng);
   if(full && full!==addr) bits.push("完整資料："+full);
   $("meta").textContent=bits.join("\n");
-  $("meta").style.whiteSpace="pre-line";
   $("btnCopy").disabled=!addr;
-  $("btnGoogle").innerHTML='用 Google 中文版核對<small>Kiểm tra bằng Google tiếng Trung</small>';
-  $("btnGoogle").dataset.mode="zh";
-  $("resultCard").classList.remove("hidden");
-}
-function showOpenShort(){
-  $("zh").value="";
-  $("meta").textContent="短網址："+current.url;
-  $("btnCopy").disabled=true;
-  $("btnGoogle").innerHTML='打開連結<small>Mở link</small>';
-  $("btnGoogle").dataset.mode="short";
+  $("btnGoogle").disabled=!googleZhUrl();
   $("resultCard").classList.remove("hidden");
 }
 
-$("btnConvert").onclick=convert;
-$("btnPaste").onclick=async()=>{
+async function pasteAndConvert(){
   try{const t=await navigator.clipboard.readText();$("input").value=t;convert();}
-  catch(e){setStatus("瀏覽器不允許讀取剪貼簿，請手動貼上。\nHãy dán thủ công.","warn");$("input").focus();}
-};
-$("btnClear").onclick=()=>{$("input").value="";$("resultCard").classList.add("hidden");$("status").classList.add("hidden");current=null;$("input").focus();};
+  catch(e){setStatus("瀏覽器不允許讀取剪貼簿，請手動貼上後按「轉換中文地址」。\nHãy dán thủ công rồi bấm nút chuyển.","warn");$("shortCard").classList.add("hidden");$("input").focus();window.scrollTo({top:0,behavior:"smooth"});}
+}
+
+$("btnConvert").onclick=convert;
+$("btnPaste").onclick=pasteAndConvert;
+$("btnPaste2").onclick=pasteAndConvert;
+$("btnClear").onclick=()=>{$("input").value="";hideCards();$("status").classList.add("hidden");current=null;$("input").focus();};
 $("btnCopy").onclick=async()=>{
   const v=$("zh").value.trim(); if(!v) return;
   try{await navigator.clipboard.writeText(v);}catch(e){$("zh").select();document.execCommand("copy");}
   toast();
 };
-$("btnGoogle").onclick=()=>{
-  if($("btnGoogle").dataset.mode==="short"){window.open(current.url,"_blank");return;}
-  const u=googleZhUrl(); if(u) window.open(u,"_blank");
-};
+$("btnGoogle").onclick=()=>{const u=googleZhUrl(); if(u) window.open(u,"_blank");};
 $("zh").addEventListener("input",()=>{$("btnCopy").disabled=!$("zh").value.trim();});
 $("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))convert();});
+}
 </script>
 </body>
 </html>
