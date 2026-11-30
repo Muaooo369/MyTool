@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地址轉中文_v1.0</title>
+<style>
+:root{--bg:#14161a;--card:#1f2228;--line:#353a43;--text:#e9ecf1;--sub:#9aa3b0;--accent:#4fa3ff;--ok:#3ecf8e;--warn:#f5b84a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:17px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}
+.ver{color:var(--sub);font-size:13px;font-weight:normal}
+.vi{color:var(--sub);font-size:.86em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}
+label{display:block;font-weight:bold;margin-bottom:6px}
+textarea{width:100%;background:#0f1114;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:17px;font-family:inherit;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+#input{min-height:96px}
+#zh{min-height:70px;font-size:20px;font-weight:bold}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button{flex:1 1 140px;min-height:52px;border:0;border-radius:10px;font-size:17px;font-weight:bold;font-family:inherit;cursor:pointer;color:#fff;background:#3a404a;padding:8px 12px;line-height:1.25}
+button.main{background:var(--accent)}
+button.go{background:#2f8f5f}
+button:disabled{opacity:.45;cursor:default}
+button small{display:block;font-weight:normal;font-size:12px;opacity:.85}
+.status{margin-top:10px;padding:10px;border-radius:8px;background:#0f1114;font-size:15px;white-space:pre-line}
+.status.ok{border-left:4px solid var(--ok)}
+.status.warn{border-left:4px solid var(--warn)}
+.status.bad{border-left:4px solid var(--bad)}
+.meta{color:var(--sub);font-size:14px;margin-top:8px;word-break:break-all}
+.hidden{display:none}
+.tips{font-size:14px;color:var(--sub)}
+.tips b{color:var(--text)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#06210f;font-weight:bold;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media (min-width:900px){body{font-size:18px}.wrap{padding:28px}h1{font-size:26px}button{min-height:58px;font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>地址轉中文 <span class="ver">v1.0</span></h1>
+  <div class="vi">Chuyển địa chỉ Google Maps sang tiếng Trung để gửi thư</div>
+
+  <div class="card">
+    <label for="input">貼上 Google 地圖連結或座標 <span class="vi">/ Dán link Google Maps hoặc tọa độ</span></label>
+    <textarea id="input" placeholder="https://www.google.com/maps/place/...&#10;或 25.0330, 121.5654"></textarea>
+    <div class="row">
+      <button class="main" id="btnConvert">轉換中文地址<small>Chuyển sang tiếng Trung</small></button>
+      <button id="btnPaste">貼上並轉換<small>Dán và chuyển</small></button>
+      <button id="btnClear">清除<small>Xóa</small></button>
+    </div>
+    <div id="status" class="status hidden"></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <label for="zh">中文地址（可直接修改）<span class="vi">/ Địa chỉ tiếng Trung (có thể sửa)</span></label>
+    <textarea id="zh"></textarea>
+    <div class="row">
+      <button class="main" id="btnCopy">複製地址<small>Sao chép</small></button>
+      <button class="go" id="btnGoogle">用 Google 中文版核對<small>Kiểm tra bằng Google tiếng Trung</small></button>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="card tips">
+    <b>使用說明 / Hướng dẫn</b><br>
+    1. 長網址（google.com/maps/…）可直接轉換。<br>
+    2. 短網址（maps.app.goo.gl/…）：按「打開連結」，在瀏覽器開啟後，複製網址列的長網址再貼回來。<br>
+    3. 也可在 Google 地圖長按要寄的位置，複製出現的座標貼上。<br>
+    4. 自動結果來自 OpenStreetMap，<b>門牌號碼可能缺漏</b>，寄出前請按綠色按鈕用 Google 中文版核對。<br>
+    <span class="vi">Kết quả tự động có thể thiếu số nhà, hãy kiểm tra bằng nút màu xanh trước khi gửi.</span>
+  </div>
+</div>
+<div class="toast" id="toast">已複製 / Đã sao chép</div>
+
+<script>
+/*PARSER_START*/
+function parseInput(raw){
+  const text=(raw||"").trim();
+  const res={url:null,lat:null,lng:null,name:null,isShort:false,precise:false};
+  if(!text) return res;
+  const m=text.match(/https?:\/\/[^\s"'<>]+/i);
+  if(m) res.url=m[0];
+  let s=text;
+  try{s=decodeURIComponent(text.replace(/\+/g," "))}catch(e){}
+  const num="(-?\\d{1,3}\\.\\d+)";
+  const tries=[
+    [new RegExp("!3d"+num+"!4d"+num),true],
+    [new RegExp("[?&](?:q|query|ll|destination|daddr|center)=(?:loc:)?"+num+"\\s*,\\s*"+num),true],
+    [new RegExp("/maps/(?:search|place|dir)/(?:[^/]*/)?"+num+"\\s*,\\s*"+num),true],
+    [new RegExp("@"+num+","+num),false]
+  ];
+  for(const [re,precise] of tries){
+    const r=s.match(re);
+    if(r){res.lat=parseFloat(r[1]);res.lng=parseFloat(r[2]);res.precise=precise;break;}
+  }
+  if(res.lat===null && !res.url){
+    const r=s.match(new RegExp(num+"\\s*[,，\\s]\\s*"+num));
+    if(r){res.lat=parseFloat(r[1]);res.lng=parseFloat(r[2]);res.precise=true;}
+  }
+  if(res.lat!==null && (Math.abs(res.lat)>90||Math.abs(res.lng)>180)){res.lat=res.lng=null;}
+  const p=s.match(/\/maps\/place\/([^\/@?]+)/);
+  if(p && !/^-?\d/.test(p[1])) res.name=p[1].replace(/\+/g," ").trim();
+  if(res.url && /(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)/i.test(res.url)) res.isShort=true;
+  return res;
+}
+function formatTW(a){
+  if(!a) return "";
+  const city=a.city||a.county||a.state||"";
+  const dist=a.city_district||a.district||a.suburb||a.town||a.municipality||"";
+  const vil=a.village||a.quarter||a.neighbourhood||"";
+  const road=a.road||a.pedestrian||a.residential||"";
+  let hn=(a.house_number||"").trim();
+  if(hn && /^\d+(-\d+)?$/.test(hn)) hn+="號";
+  hn=hn.replace(/^(\d+)-(\d+)號$/,"$1之$2號");
+  const parts=[];
+  if(a.postcode) parts.push(a.postcode);
+  for(const x of [city,dist]) if(x && !parts.includes(x)) parts.push(x);
+  if(!road && vil) parts.push(vil);
+  if(road) parts.push(road);
+  if(hn) parts.push(hn);
+  return parts.join("");
+}
+/*PARSER_END*/
+
+const $=id=>document.getElementById(id);
+let current=null;
+
+function setStatus(msg,type){const el=$("status");el.textContent=msg;el.className="status "+(type||"");}
+function toast(){const t=$("toast");t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1300);}
+
+function googleZhUrl(){
+  if(!current) return null;
+  if(current.lat!==null) return "https://www.google.com/maps?q="+current.lat+","+current.lng+"&hl=zh-TW";
+  if(current.url){
+    const u=current.url;
+    return u+(u.includes("?")?"&":"?")+"hl=zh-TW";
+  }
+  return null;
+}
+
+async function convert(){
+  const raw=$("input").value;
+  current=parseInput(raw);
+  $("resultCard").classList.add("hidden");
+  if(!raw.trim()){setStatus("請先貼上連結\nVui lòng dán link trước","warn");return;}
+
+  if(current.lat===null){
+    if(current.isShort){
+      setStatus("這是短網址，無法直接讀取位置。\n請按下方「打開連結」，在瀏覽器開啟後複製網址列的長網址再貼回來。\nĐây là link rút gọn. Hãy mở link, sau đó sao chép link dài trên thanh địa chỉ và dán lại.","warn");
+      showOpenShort();
+    }else if(current.url){
+      setStatus("連結裡找不到座標。\n可以按「用 Google 中文版核對」直接看中文地址。\nKhông tìm thấy tọa độ trong link.","warn");
+      showResult("", "");
+    }else{
+      setStatus("看不懂這段文字，請貼 Google 地圖連結或座標。\nKhông nhận ra nội dung, hãy dán link Google Maps hoặc tọa độ.","bad");
+    }
+    return;
+  }
+
+  setStatus("查詢中… / Đang tìm…","");
+  $("btnConvert").disabled=true;
+  try{
+    const api="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=zh-TW&lat="+current.lat+"&lon="+current.lng;
+    const r=await fetch(api,{headers:{"Accept":"application/json"}});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    if(j.error) throw new Error(j.error);
+    const addr=formatTW(j.address)||j.display_name||"";
+    const a=j.address||{};
+    const missing=[];
+    if(!a.house_number) missing.push("門牌號碼");
+    if(!a.postcode) missing.push("郵遞區號");
+    let msg="轉換完成 / Đã chuyển xong";
+    if(missing.length) msg+="\n⚠ 缺少："+missing.join("、")+"，請用 Google 中文版核對後補上。\nThiếu số nhà / mã bưu điện, hãy kiểm tra lại.";
+    if(!current.precise) msg+="\n⚠ 這個連結只有地圖畫面中心點，位置可能不準。\nVị trí có thể không chính xác.";
+    setStatus(msg, missing.length||!current.precise ? "warn" : "ok");
+    showResult(addr, j.display_name||"");
+  }catch(e){
+    setStatus("自動查詢失敗（"+e.message+"）。\n請按「用 Google 中文版核對」查看中文地址。\nTra cứu tự động thất bại, hãy dùng nút Google.","bad");
+    showResult("","");
+  }finally{
+    $("btnConvert").disabled=false;
+  }
+}
+
+function showResult(addr,full){
+  $("zh").value=addr;
+  const bits=[];
+  if(current.name) bits.push("地點名稱："+current.name);
+  if(current.lat!==null) bits.push("座標："+current.lat+", "+current.lng);
+  if(full && full!==addr) bits.push("完整資料："+full);
+  $("meta").textContent=bits.join("\n");
+  $("meta").style.whiteSpace="pre-line";
+  $("btnCopy").disabled=!addr;
+  $("btnGoogle").innerHTML='用 Google 中文版核對<small>Kiểm tra bằng Google tiếng Trung</small>';
+  $("btnGoogle").dataset.mode="zh";
+  $("resultCard").classList.remove("hidden");
+}
+function showOpenShort(){
+  $("zh").value="";
+  $("meta").textContent="短網址："+current.url;
+  $("btnCopy").disabled=true;
+  $("btnGoogle").innerHTML='打開連結<small>Mở link</small>';
+  $("btnGoogle").dataset.mode="short";
+  $("resultCard").classList.remove("hidden");
+}
+
+$("btnConvert").onclick=convert;
+$("btnPaste").onclick=async()=>{
+  try{const t=await navigator.clipboard.readText();$("input").value=t;convert();}
+  catch(e){setStatus("瀏覽器不允許讀取剪貼簿，請手動貼上。\nHãy dán thủ công.","warn");$("input").focus();}
+};
+$("btnClear").onclick=()=>{$("input").value="";$("resultCard").classList.add("hidden");$("status").classList.add("hidden");current=null;$("input").focus();};
+$("btnCopy").onclick=async()=>{
+  const v=$("zh").value.trim(); if(!v) return;
+  try{await navigator.clipboard.writeText(v);}catch(e){$("zh").select();document.execCommand("copy");}
+  toast();
+};
+$("btnGoogle").onclick=()=>{
+  if($("btnGoogle").dataset.mode==="short"){window.open(current.url,"_blank");return;}
+  const u=googleZhUrl(); if(u) window.open(u,"_blank");
+};
+$("zh").addEventListener("input",()=>{$("btnCopy").disabled=!$("zh").value.trim();});
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))convert();});
+</script>
+</body>
+</html>
