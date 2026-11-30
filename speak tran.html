@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>越南語練習_v1.6</title>
+<title>口說錄音機_v1.7</title>
 <style>
 :root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--orange:#ff9f43}
 *{box-sizing:border-box}
@@ -43,6 +43,7 @@ input[type=text],select{background:var(--card2);color:var(--text);border:1px sol
 small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px}
 .vi2{font-size:12px;opacity:.75}
 .speedRow .vi2{margin-right:4px}
+.key{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--dim);vertical-align:middle}
 .pbtn.on{background:var(--yellow);color:#2a2000;border-color:var(--yellow)}
 .empty{padding:20px;color:var(--dim);text-align:center}
 .nav{display:flex;gap:8px;justify-content:center;margin-top:10px}
@@ -77,15 +78,21 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 </head>
 <body>
 <div class="wrap">
-<header><h1>🎙️ 越南語練習</h1><span class="ver">v1.6</span></header>
+<header><h1>🎙️ 越南語練習</h1><span class="ver">v1.7</span></header>
 
 <div class="main">
 <div class="left">
   <div class="card">
+    <div id="lessonRow" class="row hide" style="margin-bottom:8px">
+      <button id="lessonBtn" class="blue">📂 課文資料夾<small class="vi">Thư mục bài học</small></button>
+      <button id="lessonChange" class="hide" style="padding:6px 10px;font-size:14px">換資料夾<small class="vi">Đổi</small></button>
+      <select id="lessonSel" class="hide" style="flex:1;min-width:150px"></select>
+      <span id="lessonName" class="fileInfo"></span>
+    </div>
     <div class="row">
       <button id="loadSrt">📄 載入 SRT<small class="vi">Tải phụ đề</small></button>
-      <span id="srtName" class="fileInfo">未載入字幕</span>
-      <input type="file" id="srtFile" accept=".srt,text/plain" class="hide">
+      <span id="srtName" class="fileInfo">未載入字幕(可同時選 SRT 和音檔)</span>
+      <input type="file" id="srtFile" accept=".srt,text/plain,audio/*" multiple class="hide">
     </div>
     <div class="row" style="margin-top:8px">
       <button id="loadAud">🎵 載入課文音檔<small class="vi">Tải âm thanh bài học</small></button>
@@ -120,11 +127,16 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 
     <div id="recArea">
       <button id="recBtn">錄音<small class="vi">Ghi âm</small></button>
+      <div class="ver">快捷鍵 <span class="key">空白鍵 Space</span></div>
       <div id="timer">00:00.0</div>
       <div id="meter"><div id="meterBar"></div></div>
       <div id="status"></div>
     </div>
-    <button id="mineBtn" class="big" style="width:100%" disabled>▶ 試聽我的錄音<small class="vi">Nghe bản ghi của tôi</small></button>
+    <button id="mineBtn" class="big" style="width:100%" disabled>▶ 試聽我的錄音 <span class="key">P</span><small class="vi">Nghe bản ghi của tôi</small></button>
+    <div class="grid2" style="margin-top:10px">
+      <button id="saveBtn" class="big" disabled>💾 儲存<small class="vi">Lưu</small></button>
+      <button id="saveNextBtn" class="big ok" disabled>💾 儲存並下一段 <span class="key">Enter</span><small class="vi">Lưu & câu sau</small></button>
+    </div>
     <audio id="player" class="hide"></audio>
   </div>
 
@@ -144,11 +156,7 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
       <span id="dirName" class="fileInfo">未選擇:存到「下載」</span>
       <button id="dirClear" class="hide" style="padding:6px 10px;font-size:14px">取消<small class="vi">Bỏ chọn</small></button>
     </div>
-    <div class="grid2" style="margin-top:10px">
-      <button id="saveBtn" class="big" disabled>💾 儲存<small class="vi">Lưu</small></button>
-      <button id="saveNextBtn" class="big ok" disabled>💾 儲存並下一段<small class="vi">Lưu & câu sau</small></button>
-    </div>
-    <div class="hint">不滿意直接再按錄音重錄。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、Enter 儲存並下一段、← → 切換句子</div>
+    <div class="hint">不滿意直接再按錄音重錄。在檔名欄打完字按 Enter 或 Esc 離開欄位,快捷鍵才會生效。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、Enter 儲存並下一段、← → 切換句子</div>
   </div>
 
   <div class="card">
@@ -479,27 +487,30 @@ let playToken=0;
 $('loadSrt').onclick=()=>$('srtFile').click();
 $('loadAud').onclick=()=>$('audFile').click();
 $('srtFile').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{
-    const p=parseSrt(r.result);
-    if(!p.length){status('讀不到字幕內容,請確認是 SRT 檔');return;}
-    subs=p;cur=0;done.clear();
-    flagKey='vnflags:'+f.name;loadFlags();
-    $('srtName').textContent=f.name+'('+subs.length+' 句)';
-    $('subCard').classList.remove('hide');
-    renderList();showSub(0);
-  };
-  r.readAsText(f,'utf-8');
+  for(const f of e.target.files){
+    if(/\.srt$/i.test(f.name)||f.type==='text/plain'){const r=new FileReader();r.onload=()=>loadSrtText(r.result,f.name);r.readAsText(f,'utf-8');}
+    else loadAudio(f);
+  }
   e.target.value='';
 };
-$('audFile').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
+$('audFile').onchange=e=>{const f=e.target.files[0];if(f) loadAudio(f);e.target.value='';};
+function loadSrtText(txt,name){
+  const p=parseSrt(txt);
+  if(!p.length){status('讀不到字幕內容,請確認是 SRT 檔');return false;}
+  stopPlay();
+  subs=p;cur=0;done.clear();
+  flagKey='vnflags:'+name;loadFlags();
+  $('srtName').textContent=name+'('+subs.length+' 句)';
+  $('subCard').classList.remove('hide');
+  renderList();showSub(0);
+  return true;
+}
+function loadAudio(f){
+  stopPlay();
   if(orig.src) URL.revokeObjectURL(orig.src);
   orig.src=URL.createObjectURL(f);
   $('audName').textContent=f.name;
-  e.target.value='';
-};
+}
 function parseSrt(txt){
   txt=txt.replace(/^﻿/,'').replace(/\r\n?/g,'\n');
   const out=[];
@@ -804,7 +815,7 @@ async function toWav(b){
 // ---------- 快捷鍵 ----------
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b) b.blur();});
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'&&(e.target.type==='text'||e.target.type==='number')||e.target.tagName==='SELECT'){ if(e.key==='Enter'&&e.target.id==='fname'&&blob){e.preventDefault();save(true);} return; }
+  if(e.target.tagName==='INPUT'&&(e.target.type==='text'||e.target.type==='number')||e.target.tagName==='SELECT'){ if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.target.blur();} return; }
   const k=e.key.toLowerCase();
   if(e.code==='Space'){e.preventDefault();$('recBtn').click();}
   else if(e.key==='Enter'&&blob){e.preventDefault();save(true);}
@@ -842,6 +853,54 @@ if('showDirectoryPicker' in window){
   };
   $('dirClear').onclick=async()=>{dirH=null;dirOK=false;try{await kvSet('dir',null);}catch(e){}showDir();};
   kvGet('dir').then(h=>{if(h){dirH=h;ensurePerm(false);}}).catch(()=>{});
+}
+
+// ---------- 課文資料夾 ----------
+let lessonH=null,lessonFiles={};
+const stem=n=>n.replace(/\.[^.]+$/,'');
+const isAud=n=>/\.(mp3|m4a|wav|ogg|aac|flac|webm|mp4)$/i.test(n);
+async function openLesson(pickNew){
+  try{
+    if(pickNew||!lessonH){lessonH=await window.showDirectoryPicker({mode:'read'});await kvSet('lessonDir',lessonH);}
+    let p=await lessonH.queryPermission({mode:'read'});
+    if(p!=='granted') p=await lessonH.requestPermission({mode:'read'});
+    if(p!=='granted'){status('沒有讀取資料夾的權限');return;}
+  }catch(e){return;}
+  lessonFiles={};const srts=[];
+  for await(const [n,h] of lessonH.entries()){
+    if(h.kind!=='file') continue;
+    if(/\.srt$/i.test(n)){srts.push(n);lessonFiles[n]=h;}
+    else if(isAud(n)) lessonFiles[n]=h;
+  }
+  srts.sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}));
+  $('lessonChange').classList.remove('hide');
+  $('lessonName').textContent='📂 '+lessonH.name;
+  if(!srts.length){status('這個資料夾裡沒有 SRT 檔');$('lessonSel').classList.add('hide');return;}
+  const sel=$('lessonSel');sel.innerHTML='';
+  srts.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  sel.classList.remove('hide');
+  let last='';try{last=localStorage.getItem('vnLastSrt')||'';}catch(e){}
+  if(srts.includes(last)) sel.value=last;
+  await loadLesson(sel.value);
+}
+async function loadLesson(n){
+  try{
+    const txt=await (await lessonFiles[n].getFile()).text();
+    if(!loadSrtText(txt,n)) return;
+    try{localStorage.setItem('vnLastSrt',n);}catch(e){}
+    const auds=Object.keys(lessonFiles).filter(isAud);
+    let a=auds.find(x=>stem(x)===stem(n));
+    if(!a&&auds.length===1) a=auds[0];
+    if(a) loadAudio(await lessonFiles[a].getFile());
+    else{ $('audName').textContent='找不到同名音檔,請手動載入';orig.removeAttribute('src');}
+  }catch(e){status('讀取失敗:'+e.message);}
+}
+if('showDirectoryPicker' in window){
+  $('lessonRow').classList.remove('hide');
+  $('lessonBtn').onclick=()=>openLesson(false);
+  $('lessonChange').onclick=()=>openLesson(true);
+  $('lessonSel').onchange=()=>loadLesson($('lessonSel').value);
+  kvGet('lessonDir').then(h=>{if(h){lessonH=h;$('lessonName').textContent='📂 '+h.name+'(按「課文資料夾」讀取)';$('lessonChange').classList.remove('hide');}}).catch(()=>{});
 }
 updPreview();
 if(!navigator.mediaDevices||!window.MediaRecorder) status('這個瀏覽器不支援錄音,請改用 Chrome 或 Edge');
