@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.1",
-  "updatedAt": "2026-11-30T07:42:17.136Z",
+  "updatedAt": "2026-11-30T16:24:12.094Z",
   "tagList": [],
   "tools": [
     {
@@ -64,6 +64,19 @@
       "url": "adress_trans.html",
       "tags": [],
       "desc": "",
+      "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmx3ha4vwn9cq",
+      "icon": "🎙️",
+      "name": "口說練習",
+      "fileName": "speak tran.html",
+      "url": "speak tran.html",
+      "tags": [],
+      "desc": "對照SRT檔 跟音檔 去練習口說",
       "version": "",
       "status": "使用中",
       "note": "",
