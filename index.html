@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>工具管理器 v1.1</title>
+<meta name="theme-color" content="#0f1218">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>工具管理器 v1.2</title>
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('toolmgr_theme')||'dark';}catch(e){}
 </script>
@@ -35,6 +39,7 @@ header h1{margin:0;font-size:1.5em;font-weight:800}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
 .btn.small{min-height:40px;padding:0 12px}
+.btn[hidden]{display:none}
 .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
 .chip{min-height:42px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
@@ -121,6 +126,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
       <button class="btn" id="btnExport" type="button">⬇ 匯出 tools.json</button>
       <button class="btn" id="btnImport" type="button">⬆ 匯入 tools.json</button>
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
+      <button class="btn" id="btnInstall" type="button" hidden>📲 安裝成 App</button>
     </div>
     <div class="foot">
       <div id="meta"></div>
@@ -204,7 +210,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 <script id="defaultData" type="application/json">
 {
   "app": "工具管理器",
-  "managerVersion": "v1.1",
+  "managerVersion": "v1.2",
   "updatedAt": "2026-11-28T06:00:00.000Z",
   "tagList": [],
   "tools": [
@@ -220,8 +226,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 'use strict';
 
 /* ===== 管理工具自己的版本(改版時只改這裡) ===== */
-const VERSION = 'v1.1';
+const VERSION = 'v1.2';
 const CHANGELOG = [
+  {v:'v1.2', d:'2026-12-01', t:'改為 PWA:可安裝到手機主畫面與電腦、離線可開;新增 manifest.json、sw.js 與圖示;連網時一定載入最新 tools.json。'},
   {v:'v1.1', d:'2026-11-28', t:'移除備份與搜尋;標籤改為自訂標籤清單並固定在最上方;新增/管理標籤/匯出/匯入移到頁面最下方。'},
   {v:'v1.0', d:'2026-11-28', t:'初版:工具卡片、分類標籤、新增/編輯/刪除、釘選、讀取與匯出 tools.json、深色/淺色。'}
 ];
@@ -261,6 +268,7 @@ function fmtVer(v){ return /^v/i.test(v) ? v : 'v'+v; }
 function fmtDate(iso){ try{ return new Date(iso).toLocaleString('zh-TW',{hour12:false}); }catch(e){ return iso; } }
 function safeHref(u){ return /^\s*(javascript|data|vbscript):/i.test(u) ? '' : u; }
 function absUrl(u){ if(!u) return ''; try{ return new URL(u, location.href).href; }catch(e){ return u; } }
+function isApp(){ try{ return window.matchMedia('(display-mode: standalone)').matches; }catch(e){ return false; } }
 function uniq(a){ return Array.from(new Set(a)); }
 
 function clean(t){
@@ -393,7 +401,7 @@ function renderChips(){
 function card(t){
   const href = safeHref(t.url);
   const open = href
-    ? el('a',{class:'btn primary open', href:href, target:'_blank', rel:'noopener'}, '▶ 開啟')
+    ? el('a',{class:'btn primary open', href:href, target:isApp()?null:'_blank', rel:'noopener'}, '▶ 開啟')
     : el('span',{class:'btn open', 'aria-disabled':'true'}, '尚未設定網址');
   const badges = el('div',{class:'badges'});
   if(t.version) badges.append(el('span',{class:'badge', text:fmtVer(t.version)}));
@@ -595,6 +603,20 @@ async function init(){
   $('#newTag').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); addTagDraft(); } });
   $('#btnTagCancel').addEventListener('click', function(){ $('#tagDlg').close(); });
   $('#btnTagSave').addEventListener('click', saveTags);
+
+  /* PWA:安裝按鈕與離線快取(需 https 或 localhost) */
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredInstall = e; $('#btnInstall').hidden = false; });
+  window.addEventListener('appinstalled', function(){ deferredInstall = null; $('#btnInstall').hidden = true; toast('已安裝成 App'); });
+  $('#btnInstall').addEventListener('click', async function(){
+    if(!deferredInstall) return;
+    deferredInstall.prompt();
+    try{ await deferredInstall.userChoice; }catch(e){}
+    deferredInstall = null; $('#btnInstall').hidden = true;
+  });
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
 
   await load();
   render();
