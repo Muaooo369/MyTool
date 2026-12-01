@@ -1,8 +1,11 @@
 {
   "app": "工具管理器",
-  "managerVersion": "v1.1",
-  "updatedAt": "2026-11-30T16:49:35.472Z",
-  "tagList": [],
+  "managerVersion": "v1.2",
+  "updatedAt": "2026-11-30T17:04:38.292Z",
+  "tagList": [
+    "常用",
+    "語言學習"
+  ],
   "tools": [
     {
       "id": "t-url-copy",
@@ -10,7 +13,9 @@
       "name": "一鍵複製網址",
       "fileName": "一鍵複製網址.html",
       "url": "url-copy.html",
-      "tags": [],
+      "tags": [
+        "常用"
+      ],
       "desc": "整理網址與文字片段,一鍵複製。",
       "version": "1.9",
       "status": "使用中",
@@ -23,7 +28,9 @@
       "name": "發票稅金計算機",
       "fileName": "發票稅金計算機.html",
       "url": "invoice-tax-calc.html",
-      "tags": [],
+      "tags": [
+        "常用"
+      ],
       "desc": "三聯式發票:輸入未稅或總額,算出稅金與另一個金額。",
       "version": "",
       "status": "使用中",
@@ -36,10 +43,12 @@
       "name": "外語錄音工具",
       "fileName": "外語錄音工具.html",
       "url": "language-recorder.html",
-      "tags": [],
+      "tags": [
+        "語言學習"
+      ],
       "desc": "外語錄音練習工具。",
       "version": "",
-      "status": "使用中",
+      "status": "封存",
       "note": "",
       "pinned": false
     },
@@ -65,7 +74,7 @@
       "tags": [],
       "desc": "",
       "version": "",
-      "status": "使用中",
+      "status": "封存",
       "note": "",
       "pinned": false
     },
@@ -75,7 +84,9 @@
       "name": "口說練習",
       "fileName": "speak_tran.html",
       "url": "speak_tran.html",
-      "tags": [],
+      "tags": [
+        "語言學習"
+      ],
       "desc": "對照SRT檔 跟音檔 去練習口說",
       "version": "",
       "status": "使用中",
