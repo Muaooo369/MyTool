@@ -1,0 +1,16 @@
+{
+  "name": "口說錄音",
+  "short_name": "口說錄音",
+  "description": "錄音、自動命名、清單播放",
+  "lang": "zh-Hant",
+  "start_url": "./speak_rec.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121417",
+  "theme_color": "#121417",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
