@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-11-30T17:04:38.292Z",
+  "updatedAt": "2026-12-02T08:52:19.401Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -88,6 +88,19 @@
         "語言學習"
       ],
       "desc": "對照SRT檔 跟音檔 去練習口說",
+      "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmx5w0pxhtzu7",
+      "icon": "🎙️",
+      "name": "錄音APP",
+      "fileName": "speak_rec.html",
+      "url": "speak_rec.html",
+      "tags": [],
+      "desc": "",
       "version": "",
       "status": "使用中",
       "note": "",
