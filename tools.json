@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-02T08:52:19.401Z",
+  "updatedAt": "2026-12-02T09:30:56.290Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -38,21 +38,6 @@
       "pinned": true
     },
     {
-      "id": "t-recorder",
-      "icon": "🎙️",
-      "name": "外語錄音工具",
-      "fileName": "外語錄音工具.html",
-      "url": "language-recorder.html",
-      "tags": [
-        "語言學習"
-      ],
-      "desc": "外語錄音練習工具。",
-      "version": "",
-      "status": "封存",
-      "note": "",
-      "pinned": false
-    },
-    {
       "id": "tmx07jcm13ukn",
       "icon": "🎮",
       "name": "寶可夢問答",
@@ -62,19 +47,6 @@
       "desc": "",
       "version": "",
       "status": "使用中",
-      "note": "",
-      "pinned": false
-    },
-    {
-      "id": "tmx2ymy3yv2kh",
-      "icon": "🔧",
-      "name": "越南-中文住址轉換",
-      "fileName": "adress_trans.html",
-      "url": "adress_trans.html",
-      "tags": [],
-      "desc": "",
-      "version": "",
-      "status": "封存",
       "note": "",
       "pinned": false
     },
@@ -94,11 +66,11 @@
       "pinned": false
     },
     {
-      "id": "tmx5w0pxhtzu7",
+      "id": "tmx5xednkmry9",
       "icon": "🎙️",
       "name": "錄音APP",
-      "fileName": "speak_rec.html",
-      "url": "speak_rec.html",
+      "fileName": "rec/speak_rec.html",
+      "url": "rec/speak_rec.html",
       "tags": [],
       "desc": "",
       "version": "",
