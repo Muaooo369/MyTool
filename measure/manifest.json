@@ -2,7 +2,7 @@
   "name": "測距儀",
   "short_name": "測距儀",
   "description": "AR 即時測量與拍照測量",
-  "start_url": "./",
+  "start_url": "./measure.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

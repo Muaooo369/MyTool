@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121417">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>測距儀 v1.6</title>
+<title>測距儀 v1.7</title>
 <style>
 :root{--bg:#121417;--panel:#1c2026;--line:#2c323b;--text:#e8ecf1;--sub:#9aa4b2;--accent:#2dd4bf;--ref:#facc15;--danger:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -69,7 +69,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var
 </style>
 </head>
 <body>
-<header><h1>📏 測距儀</h1><span style="display:flex;align-items:center;gap:10px"><button class="btn sm hidden" id="btnInstall" style="min-height:38px;padding:6px 12px;font-size:15px">安裝</button><span class="ver">v1.6</span></span></header>
+<header><h1>📏 測距儀</h1><span style="display:flex;align-items:center;gap:10px"><button class="btn sm hidden" id="btnInstall" style="min-height:38px;padding:6px 12px;font-size:15px">安裝</button><span class="ver">v1.7</span></span></header>
 <main>
   <div class="tabs">
     <button class="tab on" data-tab="ar">AR 即時測量</button>
@@ -150,6 +150,8 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var
       <div class="card">
         <div class="step">測量結果</div>
         <ul class="res" id="photoResList"></ul>
+        <div class="row" style="margin-top:12px"><button class="btn main" id="pSave">💾 儲存結果圖</button></div>
+        <p class="sub" id="pSaveMsg"></p>
       </div>
     </div>
 
@@ -1255,6 +1257,73 @@ function convex4(q) {
   }
   return true;
 }
+
+/* ---------- 拍照模式：儲存結果圖（照片＋線條＋數字＋清單＋日期時間） ---------- */
+function labelBox(cx, x, y, text, color, fs) {
+  cx.font = `bold ${fs}px system-ui, sans-serif`;
+  const w = cx.measureText(text).width + fs * 0.8, h = fs * 1.5, W = cx.canvas.width;
+  x = Math.min(Math.max(x, w / 2 + 2), W - w / 2 - 2); y = Math.max(y, h / 2 + 2);
+  cx.fillStyle = 'rgba(0,0,0,.75)'; cx.beginPath();
+  cx.roundRect ? cx.roundRect(x - w/2, y - h/2, w, h, fs * 0.4) : cx.rect(x - w/2, y - h/2, w, h); cx.fill();
+  cx.fillStyle = color; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, x, y + fs * 0.05);
+}
+$('pSave').onclick = () => {
+  const done = segs.filter(sg => sg.length === 2);
+  if (!img || !done.length) { $('pSaveMsg').textContent = '還沒有量測結果，先量一段再儲存。'; return; }
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+  const u = Math.max(w, h) / 1000, P = p => [p.x * k, p.y * k];
+  const stroke = (pts, color, lw, close) => {
+    cx.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); if (close) cx.closePath();
+    cx.lineJoin = 'round'; cx.strokeStyle = 'rgba(0,0,0,.8)'; cx.lineWidth = lw + 3 * u; cx.stroke();
+    cx.strokeStyle = color; cx.lineWidth = lw; cx.stroke();
+  };
+  const dot = (p, color) => { const [x, y] = P(p); cx.fillStyle = color; cx.strokeStyle = '#000'; cx.lineWidth = 1.5 * u;
+    cx.beginPath(); cx.arc(x, y, 4 * u, 0, Math.PI * 2); cx.fill(); cx.stroke(); };
+  const fs = Math.round(18 * u);
+  // 參考物
+  let refText = '';
+  if (card) {
+    stroke(card, '#facc15', 2.5 * u, true);
+    const ctr = P({ x: card.reduce((a, p) => a + p.x, 0) / 4, y: card.reduce((a, p) => a + p.y, 0) / 4 });
+    labelBox(cx, ctr[0], ctr[1] - 28 * u, matchedName ? '參考：' + matchedName : '參考：卡片', '#facc15', Math.round(14 * u));
+    refText = '參考：' + (matchedName || '信用卡／悠遊卡') + '（8.56×5.40 cm）';
+  } else if (refPts.length === 2) {
+    stroke(refPts, '#facc15', 2.5 * u); refPts.forEach(p => dot(p, '#facc15'));
+    const m = P({ x: (refPts[0].x + refPts[1].x) / 2, y: (refPts[0].y + refPts[1].y) / 2 });
+    labelBox(cx, m[0], m[1] - 24 * u, '參考 ' + refLen() + ' cm', '#facc15', Math.round(14 * u));
+    refText = '參考：' + refName() + '（' + refLen() + ' cm）';
+  }
+  // 量測線
+  const lines = [];
+  done.forEach((sg, i) => {
+    const cm = measure(sg[0], sg[1]), t = cm ? fmt(cm) : '?';
+    stroke(sg, '#2dd4bf', 3.5 * u); sg.forEach(p => dot(p, '#2dd4bf'));
+    const a = P(sg[0]), b = P(sg[1]);
+    labelBox(cx, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 26 * u, `${i + 1}：${t}`, '#2dd4bf', fs);
+    lines.push(`第 ${i + 1} 段　${t}`);
+  });
+  // 左上角結果清單
+  const lf = Math.round(16 * u), lh = lf * 1.5, rows = ['測量結果', ...lines, ...(refText ? [refText] : [])];
+  cx.font = `bold ${lf}px system-ui, sans-serif`;
+  const bw = Math.max(...rows.map(r => cx.measureText(r).width)) + lf * 1.4, bh = rows.length * lh + lf * 0.8;
+  cx.fillStyle = 'rgba(0,0,0,.72)'; cx.beginPath();
+  cx.roundRect ? cx.roundRect(10 * u, 10 * u, bw, bh, lf * 0.5) : cx.rect(10 * u, 10 * u, bw, bh); cx.fill();
+  cx.textAlign = 'left'; cx.textBaseline = 'middle';
+  rows.forEach((r, i) => {
+    cx.fillStyle = i === 0 ? '#ffffff' : (i <= lines.length ? '#2dd4bf' : '#facc15');
+    cx.font = `${i === 0 || i <= lines.length ? 'bold' : '600'} ${i === rows.length - 1 && refText ? Math.round(lf * 0.85) : lf}px system-ui, sans-serif`;
+    cx.fillText(r, 10 * u + lf * 0.7, 10 * u + lf * 0.4 + lh * (i + 0.5));
+  });
+  // 右下角日期時間
+  const ts = '測距儀　' + stamp(), tf = Math.round(14 * u);
+  cx.font = `600 ${tf}px system-ui, sans-serif`; cx.textAlign = 'right'; cx.textBaseline = 'bottom';
+  cx.lineWidth = tf / 4; cx.strokeStyle = 'rgba(0,0,0,.8)'; cx.strokeText(ts, w - tf * 0.6, h - tf * 0.6);
+  cx.fillStyle = '#fff'; cx.fillText(ts, w - tf * 0.6, h - tf * 0.6);
+  c.toBlob(bl => { if (bl) { saveBlob(bl, `measure_photo_${stamp(false)}.jpg`); $('pSaveMsg').textContent = '📸 已存到「下載」資料夾（' + stamp() + '）'; } }, 'image/jpeg', 0.9);
+};
 
 /* ---------- PWA：離線快取與安裝 ---------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
