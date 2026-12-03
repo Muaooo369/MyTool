@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-02T09:30:56.290Z",
+  "updatedAt": "2026-12-03T14:18:08.793Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -71,6 +71,19 @@
       "name": "錄音APP",
       "fileName": "rec/speak_rec.html",
       "url": "rec/speak_rec.html",
+      "tags": [],
+      "desc": "",
+      "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmx7n3l08f1h6",
+      "icon": "📷",
+      "name": "AR測距",
+      "fileName": "measure.html",
+      "url": "measure/measure.html",
       "tags": [],
       "desc": "",
       "version": "",
