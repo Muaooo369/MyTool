@@ -1,5 +1,5 @@
-// 測距儀 v1.4 離線快取
-const CACHE = 'measure-v1.4';
+// 測距儀 v1.6 離線快取
+const CACHE = 'measure-v1.6';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
