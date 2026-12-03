@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121417">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>測距儀 v1.4</title>
+<title>測距儀 v1.6</title>
 <style>
 :root{--bg:#121417;--panel:#1c2026;--line:#2c323b;--text:#e8ecf1;--sub:#9aa4b2;--accent:#2dd4bf;--ref:#facc15;--danger:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -54,6 +54,14 @@ ul.res li b{color:var(--accent);font-size:22px}
 #arTop{position:absolute;top:0;left:0;right:0;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#000c,#0000);text-align:center}
 #arBig{font-size:40px;font-weight:800;color:var(--accent);text-shadow:0 2px 6px #000}
 #arHint{font-size:17px;color:#fff;text-shadow:0 1px 4px #000;margin-top:4px}
+#arShot{position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.45);color:#fff;font-size:28px}
+#arToast{position:absolute;left:16px;right:16px;top:45%;text-align:center;background:rgba(0,0,0,.8);color:#fff;padding:12px;border-radius:12px;font-size:16px;line-height:1.5;opacity:0;transition:opacity .3s;pointer-events:none}
+#arStamp{position:absolute;right:12px;bottom:12px;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
+#arOverlay.clean #arBar,#arOverlay.clean #arShot,#arOverlay.clean #arHint{display:none}
+.mcRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.mcRow img{width:86px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.mcName{flex:1 1 120px;font-weight:600}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#121417;color:var(--text);font-size:17px}
 #arBar{position:absolute;left:0;right:0;bottom:0;padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;background:linear-gradient(#0000,#000c)}
 #arBar .btn{flex:1;font-size:16px;padding:12px 6px}
 #arBar .btn.place{flex:2;font-size:19px}
@@ -61,7 +69,7 @@ ul.res li b{color:var(--accent);font-size:22px}
 </style>
 </head>
 <body>
-<header><h1>📏 測距儀</h1><span style="display:flex;align-items:center;gap:10px"><button class="btn sm hidden" id="btnInstall" style="min-height:38px;padding:6px 12px;font-size:15px">安裝</button><span class="ver">v1.4</span></span></header>
+<header><h1>📏 測距儀</h1><span style="display:flex;align-items:center;gap:10px"><button class="btn sm hidden" id="btnInstall" style="min-height:38px;padding:6px 12px;font-size:15px">安裝</button><span class="ver">v1.6</span></span></header>
 <main>
   <div class="tabs">
     <button class="tab on" data-tab="ar">AR 即時測量</button>
@@ -144,12 +152,47 @@ ul.res li b{color:var(--accent);font-size:22px}
         <ul class="res" id="photoResList"></ul>
       </div>
     </div>
+
+    <div class="card" id="myCardsBox">
+      <div class="step">我的卡片 <span class="sub" id="mcCount"></span></div>
+      <p class="sub">登記你常用的卡片（悠遊卡、信用卡等標準尺寸），之後拍照會優先認出它，放在瓷磚、白紙上也找得到。正面和背面可以分開登記。卡片只存在這支手機裡。</p>
+      <div id="mcList"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="mcCam">📷 拍照新增</button>
+        <button class="btn" id="mcPick">🖼 從相簿新增</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="mcExport">匯出備份</button>
+        <button class="btn sm" id="mcImport">匯入備份</button>
+      </div>
+      <input type="file" id="mcFileCam" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="mcFilePick" accept="image/*" class="hidden">
+      <input type="file" id="mcFileImport" accept=".json,application/json" class="hidden">
+    </div>
+
+    <div class="card hidden" id="regBox">
+      <div class="step">新增卡片：把四個黃點對準卡片的四個角</div>
+      <p class="sub" id="regStatus"></p>
+      <div id="regWrap" style="display:flex;justify-content:center;background:#0b0c0e;border-radius:12px;overflow:hidden"><canvas id="regCanvas" style="touch-action:none;display:block"></canvas></div>
+      <p class="sub" style="margin:10px 0 6px">拉正後的樣子（會用這張來比對）：</p>
+      <canvas id="regPreview" style="width:100%;max-width:428px;border-radius:8px;display:block;border:1px solid var(--line)"></canvas>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="regRot">↻ 轉 180°</button></div>
+      <label for="regName" style="margin-top:12px">名稱</label>
+      <input type="text" id="regName">
+      <div class="row" style="margin-top:12px">
+        <button class="btn main" id="regSave">儲存</button>
+        <button class="btn" id="regCancel">取消</button>
+      </div>
+    </div>
   </section>
 </main>
 
 <div id="arOverlay">
   <canvas id="arCanvas"></canvas>
   <div id="arTop"><div id="arBig">— cm</div><div id="arHint">請慢慢移動手機，掃描地面或桌面…</div></div>
+  <button id="arShot" aria-label="截圖">📸</button>
+  <div id="arToast"></div>
+  <div id="arStamp"></div>
   <div id="arBar">
     <button class="btn" id="arUndo">↩ 復原</button>
     <button class="btn main place" id="arPlace">＋ 放置點</button>
@@ -196,12 +239,14 @@ async function startAR() {
   overlay.style.display = 'block';
   try {
     xrSession = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: overlay }
+      requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay', 'camera-access'], domOverlay: { root: overlay }
     });
   } catch (e) { overlay.style.display = 'none'; alert('無法啟動 AR：' + e.message + '\n\n請確認：1. 用手機 Chrome 開啟（不是在 App 或其他瀏覽器裡）2. 網址是 https 開頭 3. Google Play Services for AR 已更新'); return; }
   const c = document.createElement('canvas');
   gl = c.getContext('webgl', { xrCompatible: true, alpha: true });
   xrSession.updateRenderState({ baseLayer: new XRWebGLLayer(xrSession, gl) });
+  try { xrBinding = window.XRWebGLBinding ? new XRWebGLBinding(xrSession, gl) : null; } catch (e) { xrBinding = null; }
+  setClean(false);
   xrRef = await xrSession.requestReferenceSpace('local');
   const viewer = await xrSession.requestReferenceSpace('viewer');
   hitSource = await xrSession.requestHitTestSource({ space: viewer });
@@ -219,6 +264,7 @@ $('arClear').onclick = () => { arCur = null; arSegs = []; };
 $('arExit').onclick = () => xrSession && xrSession.end();
 
 function onAREnd() {
+  setClean(false); xrBinding = null; capProg = null; capBuf = null;
   $('arOverlay').style.display = 'none';
   xrSession = null; hitSource = null;
   const list = $('arResList'); list.innerHTML = '';
@@ -234,6 +280,7 @@ function resizeAR() {
 addEventListener('resize', () => { if (xrSession) resizeAR(); });
 
 function arAddPoint() {
+  if (uiHidden) { setClean(false); return; }
   if (!reticle) return;
   const p = [reticle[12], reticle[13], reticle[14]];
   if (!arCur) arCur = p; else { arSegs.push({ a: arCur, b: p }); arCur = null; }
@@ -264,6 +311,7 @@ function onFrame(t, frame) {
   const hits = hitSource ? frame.getHitTestResults(hitSource) : [];
   reticle = hits.length ? hits[0].getPose(xrRef).transform.matrix : null;
   drawAR();
+  if (shotReq) { shotReq = false; doShot(v, layer); }
 }
 
 function drawLabel(ctx, x, y, text, color) {
@@ -378,7 +426,14 @@ async function runDetect() {
   detectState = 'detecting'; drawPhoto();
   await new Promise(r => setTimeout(r, 30));
   const im = img;
-  let found = [];
+  let found = [], hit = null;
+  matchedName = null;
+  try { hit = await matchMyCards(cv, im); } catch (e) { console.error(e); }
+  if (im !== img) return;
+  if (hit) {
+    const q = hit.q.map(p => ({ x: p[0], y: p[1] })); q.known = true;
+    cards = [q]; card = q; matchedName = hit.name; order.push('c'); detectState = 'done'; drawPhoto(); return;
+  }
   try { found = detectCards(cv, im); } catch (e) { console.error(e); }
   if (im !== img) return;
   cards = found;
@@ -398,21 +453,25 @@ function detectCards(cv, im) {
   const chs = new cv.MatVector(); cv.split(lab, chs); lab.delete();
   const G = cv.Mat.zeros(ch, cw, cv.CV_32F), edges = cv.Mat.zeros(ch, cw, cv.CV_8U);
   const gx = new cv.Mat(), gy = new cv.Mat(), mag = new cv.Mat(), e = new cv.Mat();
+  const faint = new cv.Mat(), b3 = new cv.Mat();
   for (let i = 0; i < 3; i++) {
     const m = chs.get(i);
-    cv.GaussianBlur(m, m, new cv.Size(5, 5), 0);
-    cv.Sobel(m, gx, cv.CV_32F, 1, 0); cv.Sobel(m, gy, cv.CV_32F, 0, 1);
+    cv.GaussianBlur(m, b3, new cv.Size(3, 3), 0);
+    cv.Sobel(b3, gx, cv.CV_32F, 1, 0); cv.Sobel(b3, gy, cv.CV_32F, 0, 1);
     cv.magnitude(gx, gy, mag); cv.max(G, mag, G);
+    if (i === 0) cv.Canny(b3, faint, 8, 24);   // 淡淡的邊（白卡放在白紙上）
+    cv.GaussianBlur(m, m, new cv.Size(5, 5), 0);
     for (const [lo, hi] of [[20, 60], [40, 120]]) { cv.Canny(m, e, lo, hi); cv.bitwise_or(edges, e, edges); }
     m.delete();
   }
+  b3.delete();
   chs.delete(); gx.delete(); gy.delete(); mag.delete(); e.delete();
   const Gd = G.data32F.slice(); G.delete();
 
   const cand = [], closed = new cv.Mat(), hull = new cv.Mat(), ap = new cv.Mat();
-  for (const ks of [3, 5, 9]) {
+  for (const [E, ks] of [[edges, 3], [edges, 5], [edges, 9], [faint, 3], [faint, 5]]) {
     const kern = cv.Mat.ones(ks, ks, cv.CV_8U);
-    cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, kern); kern.delete();
+    cv.morphologyEx(E, closed, cv.MORPH_CLOSE, kern); kern.delete();
     const cs = new cv.MatVector(), hier = new cv.Mat();
     cv.findContours(closed, cs, hier, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
     for (let i = 0; i < cs.size(); i++) {
@@ -434,7 +493,7 @@ function detectCards(cv, im) {
     }
     cs.delete(); hier.delete();
   }
-  closed.delete(); hull.delete(); ap.delete(); edges.delete();
+  closed.delete(); hull.delete(); ap.delete(); edges.delete(); faint.delete();
 
   // 分群（同一張卡片會被找到很多次）
   const groups = [];
@@ -451,15 +510,59 @@ function detectCards(cv, im) {
       if (Q && cardLike(Q) && polyArea(Q) < A * 0.55) { Q = order4(Q); res.push({ q: Q, a: polyArea(Q) }); break; }
     }
   });
-  // 拿掉卡片圖案裡面的小框
+  // 大框裡有小框：小框拉正後是卡片比例 → 大框是紙；否則小框只是卡片上的圖案
   res.sort((a, b) => b.a - a.a);
-  const fin = [];
+  let fin = [];
   res.forEach(r => {
     const c = centroid(r.q);
-    if (fin.some(f => inPolyArr(c, f.q) || Math.hypot(c[0] - centroid(f.q)[0], c[1] - centroid(f.q)[1]) < Math.sqrt(f.a) * 0.2)) return;
+    if (fin.some(f => Math.hypot(c[0] - centroid(f.q)[0], c[1] - centroid(f.q)[1]) < Math.sqrt(f.a) * 0.2)) return;
+    const outer = fin.find(f => inPolyArr(c, f.q));
+    if (outer) { if (innerIsCard(r.q, outer.q)) fin.splice(fin.indexOf(outer), 1); else return; }
     fin.push(r);
   });
+  // 卡片是圓角；紙張、紙箱、印刷圖案通常是尖角
+  fin.forEach(r => r.round = roundCorners(r.q, Gd, cw, ch));
+  const rounded = fin.filter(r => r.round >= 2);
+  fin = rounded;   // 沒有圓角的（瓷磚、紙張、紙箱）就不列出來
+  fin.sort((a, b) => b.round - a.round || b.a - a.a);
   return fin.slice(0, 6).map(r => r.q.map(p => ({ x: p[0] / k, y: p[1] / k })));
+}
+function innerIsCard(I, O) {
+  const s = [0, 1, 2, 3].map(i => Math.hypot(O[i][0] - O[(i+1)%4][0], O[i][1] - O[(i+1)%4][1]));
+  const lf = s[0] + s[2] >= s[1] + s[3];
+  for (const r of [1.414, 1.586, 1.3]) {
+    const [w, h] = lf ? [r, 1] : [1, r];
+    const H = homography(O, [[0, 0], [w, 0], [w, h], [0, h]]); if (!H) continue;
+    const P = I.map(p => applyH(H, { x: p[0], y: p[1] }));
+    const t = [0, 1, 2, 3].map(i => Math.hypot(P[i][0] - P[(i+1)%4][0], P[i][1] - P[(i+1)%4][1]));
+    const a = (t[0] + t[2]) / 2, b = (t[1] + t[3]) / 2;
+    if (Math.abs(Math.max(a, b) / Math.min(a, b) / 1.586 - 1) < 0.1) return true;
+  }
+  return false;
+}
+// 數有幾個角是圓角：從角的交點往內找，圓角的邊會在稍微裡面一點的地方
+function roundCorners(q, G, w, h) {
+  const bil = (x, y) => {
+    if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) return 0;
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
+    return G[i]*(1-fx)*(1-fy) + G[i+1]*fx*(1-fy) + G[i+w]*(1-fx)*fy + G[i+w+1]*fx*fy;
+  };
+  const s = [0, 1, 2, 3].map(i => Math.hypot(q[i][0] - q[(i+1)%4][0], q[i][1] - q[(i+1)%4][1]));
+  const L = Math.max((s[0] + s[2]) / 2, (s[1] + s[3]) / 2);
+  let cnt = 0;
+  for (let i = 0; i < 4; i++) {
+    const p = q[i], a = q[(i+3)%4], b = q[(i+1)%4];
+    let ax = a[0]-p[0], ay = a[1]-p[1], bx = b[0]-p[0], by = b[1]-p[1];
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); ax /= la; ay /= la; bx /= lb; by /= lb;
+    let dx = ax + bx, dy = ay + by; const ld = Math.hypot(dx, dy); dx /= ld; dy /= ld;
+    const vals = [], offs = [];
+    for (let o = -3; o <= 0.1 * L; o += 0.25) { offs.push(o); vals.push(bil(p[0] + dx*o, p[1] + dy*o)); }
+    const thr = Math.max(0.35 * Math.max(...vals), 25);
+    let j = -1;
+    for (let k = 0; k < vals.length; k++) if (vals[k] >= thr && (k === vals.length - 1 || vals[k] >= vals[k+1])) { j = k; break; }
+    if (j >= 0) { const r = offs[j] / L; if (r >= 0.005 && r <= 0.05) cnt++; }
+  }
+  return cnt;
 }
 function polyArea(q) { let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i+1) % q.length]; s += a[0]*b[1] - b[0]*a[1]; } return Math.abs(s) / 2; }
 function inPolyArr(p, q) {
@@ -475,7 +578,7 @@ function cardLike(q) {
   const s = [0, 1, 2, 3].map(i => Math.hypot(q[i][0] - q[(i+1)%4][0], q[i][1] - q[(i+1)%4][1]));
   if (Math.min(...s) < 15) return false;
   const a = (s[0] + s[2]) / 2, b = (s[1] + s[3]) / 2, r = Math.max(a, b) / Math.min(a, b);
-  return r > 1.3 && r < 1.95 && Math.max(s[0], s[2]) / Math.min(s[0], s[2]) < 1.6 && Math.max(s[1], s[3]) / Math.min(s[1], s[3]) < 1.6;
+  return r > 1.25 && r < 2.5 && Math.max(s[0], s[2]) / Math.min(s[0], s[2]) < 1.6 && Math.max(s[1], s[3]) / Math.min(s[1], s[3]) < 1.6;
 }
 function order4(q) { const c = centroid(q); return q.slice().sort((a, b) => Math.atan2(a[1]-c[1], a[0]-c[0]) - Math.atan2(b[1]-c[1], b[0]-c[0])); }
 // 沿著每條邊，從外往內找第一個明顯的邊緣（卡片外框），再擬合直線求四角
@@ -496,8 +599,11 @@ function refineEdges(q, G, w, h) {
     for (let t = 0.12; t <= 0.8801; t += 0.76 / 39) {
       const px = a[0] + (b[0]-a[0]) * t, py = a[1] + (b[1]-a[1]) * t, offs = [], vals = [];
       for (let o = Ro; o >= -Ri - 0.01; o -= 0.5) { offs.push(o); vals.push(bil(px + n[0]*o, py + n[1]*o)); }
-      const mx = Math.max(...vals); if (mx < 25) continue;
-      const thr = Math.max(0.35 * mx, 25);
+      const mx = Math.max(...vals);
+      const outer = vals.slice(0, Math.max(3, Math.floor(vals.length * 0.35))).sort((x, y) => x - y);
+      const nz = outer[Math.floor(outer.length / 2)];
+      const thr = Math.max(14, 4 * nz, Math.min(0.35 * mx, 50));
+      if (mx < thr) continue;
       let j = -1;
       for (let i = 0; i < vals.length; i++) if (vals[i] >= thr && (i === vals.length-1 || vals[i] >= vals[i+1]) && (i === 0 || vals[i] >= vals[i-1])) { j = i; break; }
       if (j < 0) continue;
@@ -552,7 +658,7 @@ function cardH() {
   if (!card) return null;
   const q = card.map(p => [p.x, p.y]);
   const s = [0, 1, 2, 3].map(i => Math.hypot(q[i][0] - q[(i+1)%4][0], q[i][1] - q[(i+1)%4][1]));
-  const longFirst = s[0] + s[2] >= s[1] + s[3];
+  const longFirst = card.known ? true : s[0] + s[2] >= s[1] + s[3];
   const [w, h] = longFirst ? [CARD_L, CARD_S] : [CARD_S, CARD_L];
   return homography(q, [[0, 0], [w, 0], [w, h], [0, h]]);
 }
@@ -677,7 +783,8 @@ function render() {
   else if (detectState === 'detecting') cs.textContent = '🔍 正在尋找照片裡的卡片…';
   else if (detectState === 'fail') cs.textContent = '影像辨識載入失敗（可能沒有網路），請手動點卡片長邊的兩端。';
   else if (detectState === 'manual') cs.textContent = '手動模式：請點卡片長邊的兩端。';
-  else if (detectState === 'done' && !cards.length) cs.textContent = '沒有找到卡片，請手動點卡片長邊的兩端。小技巧：把卡片放在顏色對比明顯的桌面上再拍。';
+  else if (detectState === 'done' && !cards.length) cs.textContent = '沒有找到卡片，請手動點卡片長邊的兩端。小技巧：到下方「我的卡片」登記你的卡，在瓷磚、白紙上也能認出來。';
+  else if (detectState === 'done' && card && matchedName) { cs.textContent = `✅ 認出「${matchedName}」，已自動修正斜拍`; cs.classList.add('ok'); }
   else if (detectState === 'done' && card) { cs.textContent = cards.length > 1 ? '✅ 已選擇卡片，已自動修正斜拍' : '✅ 找到卡片，已自動修正斜拍'; cs.classList.add('ok'); }
   else if (choosing()) cs.textContent = `找到 ${cards.length} 張卡片，請點選要當參考的那張`;
   else cs.textContent = '';
@@ -828,6 +935,326 @@ $('pUndo').onclick = () => {
 $('pClearSeg').onclick = () => { segs = []; order = order.filter(t => t !== 's'); sel = null; drawPhoto(); };
 $('pReset').onclick = () => { segs = []; refPts = []; sel = null; order = []; card = cards.length === 1 ? cards[0] : null; if (card) order.push('c'); drawPhoto(); };
 addEventListener('resize', () => { if (img) { layoutPhoto(); drawPhoto(); } });
+
+/* ---------- AR 截圖：相機畫面＋量測線＋日期時間 ---------- */
+let xrBinding = null, shotReq = false, uiHidden = false, capProg = null, capBuf = null, toastT = 0;
+function arToast(msg, ms = 2500) {
+  const t = $('arToast'); t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, ms);
+}
+function setClean(on) {
+  uiHidden = on; $('arOverlay').classList.toggle('clean', on);
+  $('arStamp').textContent = on ? '測距儀　' + stamp() : '';
+}
+$('arShot').addEventListener('beforexrselect', e => e.preventDefault());
+$('arShot').onclick = () => { shotReq = true; };
+function grabCamera(view, layer) {
+  const cam = view.camera; if (!cam || !xrBinding) return null;
+  const tex = xrBinding.getCameraImage(cam); if (!tex) return null;
+  const w = cam.width, h = cam.height;
+  if (!capProg) {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    capProg = gl.createProgram();
+    gl.attachShader(capProg, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}'));
+    gl.attachShader(capProg, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,uv);}'));
+    gl.linkProgram(capProg);
+    capBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, capBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  }
+  const ft = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ft);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ft, 0);
+  gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.useProgram(capProg); gl.bindBuffer(gl.ARRAY_BUFFER, capBuf);
+  const loc = gl.getAttribLocation(capProg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(gl.getUniformLocation(capProg, 't'), 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer); gl.deleteFramebuffer(fb); gl.deleteTexture(ft);
+  return { px, w, h };
+}
+function doShot(view, layer) {
+  let cam = null;
+  try { cam = grabCamera(view, layer); } catch (e) { console.warn(e); cam = null; }
+  if (!cam || !cam.w) { setClean(true); arToast('這支手機無法直接截圖：按鈕已隱藏，請用手機截圖（電源鍵＋音量下）。截完點一下畫面恢復按鈕。', 5000); return; }
+  const { px, w, h } = cam, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'), id = cx.createImageData(w, h);
+  for (let y = 0; y < h; y++) { const src = (h - 1 - y) * w * 4; id.data.set(px.subarray(src, src + w * 4), y * w * 4); }
+  for (let i = 3; i < id.data.length; i += 4) id.data[i] = 255;
+  cx.putImageData(id, 0, 0);
+  cx.drawImage(arCanvas, 0, 0, w, h);
+  const big = $('arBig').textContent, fs = Math.round(w / 18);
+  cx.font = `800 ${fs}px system-ui, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'top';
+  cx.lineWidth = fs / 6; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(big, w / 2, fs * 0.6); cx.fillStyle = '#2dd4bf'; cx.fillText(big, w / 2, fs * 0.6);
+  const ts = '測距儀　' + stamp(), f2 = Math.round(w / 32);
+  cx.font = `600 ${f2}px system-ui, sans-serif`; cx.textAlign = 'right'; cx.textBaseline = 'bottom';
+  cx.lineWidth = f2 / 5; cx.strokeText(ts, w - f2 * 0.6, h - f2 * 0.6); cx.fillStyle = '#fff'; cx.fillText(ts, w - f2 * 0.6, h - f2 * 0.6);
+  c.toBlob(b => { if (b) { saveBlob(b, `measure_${stamp(false)}.jpg`); arToast('📸 已存到「下載」資料夾'); } }, 'image/jpeg', 0.92);
+  navigator.vibrate && navigator.vibrate(40);
+}
+
+/* =========================================================
+   我的卡片：登記、比對（ORB 特徵比對）、匯出匯入
+   ========================================================= */
+const CARD_KEY = 'measure_mycards_v1', RW = 856, RH = 540;
+let myCards = [];
+try { myCards = JSON.parse(localStorage.getItem(CARD_KEY) || '[]'); } catch (e) { myCards = []; }
+const featCache = new Map();
+let matchedName = null;
+
+function saveCards() {
+  try { localStorage.setItem(CARD_KEY, JSON.stringify(myCards)); return true; }
+  catch (e) { alert('手機的儲存空間不足，卡片沒有存起來。可以刪掉幾張舊卡片再試。'); return false; }
+}
+function dropFeat(id) { const f = featCache.get(id); if (f && f.des) f.des.delete(); featCache.delete(id); }
+function stamp(sep = true) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return sep ? `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+             : `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  (document.fullscreenElement || document.body).appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function loadImage(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+
+function renderCardList() {
+  const box = $('mcList'); box.innerHTML = '';
+  $('mcCount').textContent = myCards.length ? `（${myCards.length} 張）` : '';
+  if (!myCards.length) { box.innerHTML = '<p class="sub">還沒有登記卡片。</p>'; return; }
+  myCards.forEach(c => {
+    const row = document.createElement('div'); row.className = 'mcRow';
+    row.innerHTML = `<img src="${c.img}" alt=""><div class="mcName">${c.name.replace(/</g, '&lt;')}</div>
+      <label class="chk"><input type="checkbox" ${c.on !== false ? 'checked' : ''}> 啟用</label>
+      <button class="btn sm" data-a="ren">改名</button><button class="btn sm warn" data-a="del">刪除</button>`;
+    row.querySelector('input').onchange = e => { c.on = e.target.checked; saveCards(); };
+    row.querySelector('[data-a=ren]').onclick = () => { const n = prompt('新的名稱', c.name); if (n && n.trim()) { c.name = n.trim(); saveCards(); renderCardList(); } };
+    row.querySelector('[data-a=del]').onclick = () => { if (confirm(`確定刪除「${c.name}」？`)) { myCards = myCards.filter(x => x !== c); dropFeat(c.id); saveCards(); renderCardList(); } };
+    box.appendChild(row);
+  });
+}
+renderCardList();
+
+$('mcCam').onclick = () => $('mcFileCam').click();
+$('mcPick').onclick = () => $('mcFilePick').click();
+$('mcFileCam').onchange = $('mcFilePick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openReg(f); };
+$('mcExport').onclick = () => {
+  if (!myCards.length) { alert('還沒有卡片可以匯出。'); return; }
+  saveBlob(new Blob([JSON.stringify({ app: 'measure', v: 1, cards: myCards })], { type: 'application/json' }), `measure_cards_${stamp(false)}.json`);
+};
+$('mcImport').onclick = () => $('mcFileImport').click();
+$('mcFileImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()), list = Array.isArray(data) ? data : data.cards;
+    let n = 0;
+    (list || []).forEach(c => { if (c && c.id && c.img && !myCards.some(x => x.id === c.id)) { myCards.push({ id: c.id, name: c.name || '匯入的卡片', on: c.on !== false, img: c.img }); n++; } });
+    if (saveCards()) { renderCardList(); alert(`匯入了 ${n} 張卡片。`); }
+  } catch (err) { alert('這個檔案無法匯入，請確認是測距儀匯出的備份檔。'); }
+};
+
+/* ---------- 登記新卡片 ---------- */
+const rc = $('regCanvas'), rctx = rc.getContext('2d');
+let regSrc = null, regPts = [], regS = 1, regDrag = -1, regRot = 0, regOut = null;
+
+async function openReg(file) {
+  const im = await loadImage(URL.createObjectURL(file));
+  const k = Math.min(1, 2000 / Math.max(im.width, im.height));
+  regSrc = document.createElement('canvas'); regSrc.width = Math.round(im.width * k); regSrc.height = Math.round(im.height * k);
+  regSrc.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, regSrc.width, regSrc.height);
+  const W = regSrc.width, H = regSrc.height;
+  regPts = [[W*0.3, H*0.35], [W*0.7, H*0.35], [W*0.7, H*0.65], [W*0.3, H*0.65]]; regRot = 0;
+  $('regName').value = '我的卡片 ' + (myCards.length + 1);
+  $('regBox').classList.remove('hidden');
+  layoutReg(); drawReg(); updatePreview();
+  $('regBox').scrollIntoView({ behavior: 'smooth' });
+  $('regStatus').textContent = '⏳ 正在自動尋找卡片…';
+  try {
+    const cv = await loadCV(), f = detectCards(cv, regSrc);
+    if (f.length) { regPts = f[0].map(p => [p.x, p.y]); $('regStatus').textContent = '已自動框出卡片，請確認四個黃點有沒有對準卡片的角。'; }
+    else $('regStatus').textContent = '沒有自動找到，請把四個黃點拖到卡片的四個角。';
+  } catch (e) { $('regStatus').textContent = '請把四個黃點拖到卡片的四個角。'; }
+  drawReg(); updatePreview();
+}
+function layoutReg() {
+  const maxW = $('regWrap').clientWidth || 300, maxH = innerHeight * 0.6;
+  regS = Math.min(maxW / regSrc.width, maxH / regSrc.height);
+  const w = regSrc.width * regS, h = regSrc.height * regS, d = devicePixelRatio || 1;
+  rc.style.width = w + 'px'; rc.style.height = h + 'px'; rc.width = Math.round(w * d); rc.height = Math.round(h * d);
+  rctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function drawReg() {
+  if (!regSrc) return;
+  const w = regSrc.width * regS, h = regSrc.height * regS;
+  rctx.drawImage(regSrc, 0, 0, w, h);
+  rctx.beginPath(); regPts.forEach((p, i) => i ? rctx.lineTo(p[0]*regS, p[1]*regS) : rctx.moveTo(p[0]*regS, p[1]*regS)); rctx.closePath();
+  rctx.fillStyle = 'rgba(250,204,21,.15)'; rctx.fill(); rctx.strokeStyle = '#000'; rctx.lineWidth = 4; rctx.stroke(); rctx.strokeStyle = '#facc15'; rctx.lineWidth = 2; rctx.stroke();
+  regPts.forEach(p => { rctx.strokeStyle = '#000'; rctx.lineWidth = 4; rctx.beginPath(); rctx.arc(p[0]*regS, p[1]*regS, 12, 0, Math.PI*2); rctx.stroke();
+    rctx.strokeStyle = '#facc15'; rctx.lineWidth = 2; rctx.stroke(); });
+  if (regDrag >= 0) {
+    const p = regPts[regDrag], x = p[0]*regS, y = p[1]*regS, R = 55, Z = 4;
+    let ly = y - 95; if (ly - R < 0) ly = y + 95;
+    const lx = Math.min(Math.max(x, R + 2), w - R - 2), sw = R*2 / (regS*Z);
+    rctx.save(); rctx.beginPath(); rctx.arc(lx, ly, R, 0, Math.PI*2); rctx.clip();
+    rctx.fillStyle = '#000'; rctx.fillRect(lx-R, ly-R, R*2, R*2);
+    rctx.drawImage(regSrc, p[0] - sw/2, p[1] - sw/2, sw, sw, lx-R, ly-R, R*2, R*2);
+    rctx.strokeStyle = '#ff3b3b'; rctx.lineWidth = 1.5; rctx.beginPath(); rctx.moveTo(lx-R, ly); rctx.lineTo(lx+R, ly); rctx.moveTo(lx, ly-R); rctx.lineTo(lx, ly+R); rctx.stroke();
+    rctx.restore(); rctx.strokeStyle = '#fff'; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(lx, ly, R, 0, Math.PI*2); rctx.stroke();
+  }
+}
+function regQuad() {
+  let o = order4(regPts.map(p => [p[0], p[1]]));
+  const s = [0, 1, 2, 3].map(i => Math.hypot(o[i][0] - o[(i+1)%4][0], o[i][1] - o[(i+1)%4][1]));
+  if (s[0] + s[2] < s[1] + s[3]) o = [o[1], o[2], o[3], o[0]];   // 長邊放橫的
+  if (regRot) o = [o[2], o[3], o[0], o[1]];
+  return o;
+}
+function warpCard(src, quad) {
+  const Hm = homography([[0, 0], [RW, 0], [RW, RH], [0, RH]], quad);
+  const out = document.createElement('canvas'); out.width = RW; out.height = RH;
+  if (!Hm) return out;
+  const sw = src.width, sh = src.height, sd = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, sw, sh).data;
+  const octx = out.getContext('2d'), od = octx.createImageData(RW, RH), D = od.data;
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+    const d = Hm[6]*x + Hm[7]*y + 1, u = (Hm[0]*x + Hm[1]*y + Hm[2]) / d, v = (Hm[3]*x + Hm[4]*y + Hm[5]) / d;
+    const o = (y * RW + x) * 4;
+    if (u < 0 || v < 0 || u >= sw - 1 || v >= sh - 1) { D[o+3] = 255; continue; }
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i = (y0 * sw + x0) * 4, j = i + sw * 4;
+    for (let c = 0; c < 3; c++) D[o+c] = sd[i+c]*(1-fx)*(1-fy) + sd[i+4+c]*fx*(1-fy) + sd[j+c]*(1-fx)*fy + sd[j+4+c]*fx*fy;
+    D[o+3] = 255;
+  }
+  octx.putImageData(od, 0, 0); return out;
+}
+function updatePreview() {
+  if (!regSrc) return;
+  regOut = warpCard(regSrc, regQuad());
+  const pv = $('regPreview'); pv.width = RW; pv.height = RH; pv.getContext('2d').drawImage(regOut, 0, 0);
+}
+function regPos(e) { const r = rc.getBoundingClientRect(); return [(e.clientX - r.left) / regS, (e.clientY - r.top) / regS]; }
+rc.addEventListener('pointerdown', e => {
+  if (!regSrc) return; e.preventDefault(); rc.setPointerCapture(e.pointerId);
+  const p = regPos(e); let bi = -1, bd = 40 / regS;
+  regPts.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } });
+  regDrag = bi; drawReg();
+});
+rc.addEventListener('pointermove', e => {
+  if (regDrag < 0) return; const p = regPos(e);
+  regPts[regDrag] = [Math.min(Math.max(p[0], 0), regSrc.width), Math.min(Math.max(p[1], 0), regSrc.height)]; drawReg();
+});
+const regUp = () => { if (regDrag < 0) return; regDrag = -1; drawReg(); updatePreview(); };
+rc.addEventListener('pointerup', regUp); rc.addEventListener('pointercancel', regUp);
+$('regRot').onclick = () => { regRot = regRot ? 0 : 1; updatePreview(); };
+$('regCancel').onclick = () => { $('regBox').classList.add('hidden'); regSrc = null; };
+$('regSave').onclick = () => {
+  if (!regOut) return;
+  const name = $('regName').value.trim() || ('我的卡片 ' + (myCards.length + 1));
+  const c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, on: true, img: regOut.toDataURL('image/jpeg', 0.85) };
+  myCards.push(c);
+  if (!saveCards()) { myCards.pop(); return; }
+  renderCardList(); $('regBox').classList.add('hidden'); regSrc = null;
+  $('myCardsBox').scrollIntoView({ behavior: 'smooth' });
+  if (img && isCardMode()) { card = null; cards = []; refPts = []; order = order.filter(t => t !== 'r' && t !== 'c'); runDetect(); }
+};
+addEventListener('resize', () => { if (regSrc && !$('regBox').classList.contains('hidden')) { layoutReg(); drawReg(); } });
+
+/* ---------- 比對登記過的卡片 ---------- */
+async function cardFeatures(cv, c) {
+  if (featCache.has(c.id)) return featCache.get(c.id);
+  const im = await loadImage(c.img);
+  // 大、中、小幾種尺寸都取特徵，照片裡卡片拍得小也比對得到
+  const pts = [], rows = [];
+  for (const sc of [1, 0.6, 0.36, 0.22]) {
+    const w = Math.round(RW * sc), h = Math.round(RH * sc), cvs = document.createElement('canvas');
+    cvs.width = w; cvs.height = h; cvs.getContext('2d').drawImage(im, 0, 0, w, h);
+    const m = cv.imread(cvs), g = new cv.Mat(); cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY); m.delete();
+    const orb = new cv.ORB(sc === 1 ? 800 : 500, 1.2, 4), kp = new cv.KeyPointVector(), des = new cv.Mat(), mask = new cv.Mat();
+    orb.detectAndCompute(g, mask, kp, des);
+    for (let i = 0; i < kp.size(); i++) { const p = kp.get(i).pt; pts.push([p.x / sc, p.y / sc]); }
+    if (des.rows) rows.push(des.data.slice());
+    g.delete(); kp.delete(); mask.delete(); orb.delete(); des.delete();
+  }
+  const all = new Uint8Array(rows.reduce((a, r) => a + r.length, 0)); let o = 0; rows.forEach(r => { all.set(r, o); o += r.length; });
+  const des = pts.length ? cv.matFromArray(pts.length, 32, cv.CV_8U, Array.from(all)) : new cv.Mat();
+  const f = { pts, des }; featCache.set(c.id, f); return f;
+}
+// 在一張畫布上找卡片：回傳 { n, q }（q 是畫布座標）
+function matchOn(cv, cvs, f, nfeat) {
+  const m = cv.imread(cvs), g = new cv.Mat(); cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY); m.delete();
+  const orb = new cv.ORB(nfeat), kp = new cv.KeyPointVector(), des = new cv.Mat(), mask = new cv.Mat();
+  orb.detectAndCompute(g, mask, kp, des); g.delete(); mask.delete(); orb.delete();
+  const qp = []; for (let i = 0; i < kp.size(); i++) { const p = kp.get(i).pt; qp.push([p.x, p.y]); } kp.delete();
+  let res = null;
+  if (des.rows >= 10 && f.des.rows >= 10) {
+    const bf = new cv.BFMatcher(cv.NORM_HAMMING, false), mv = new cv.DMatchVectorVector();
+    bf.knnMatch(f.des, des, mv, 2);
+    const good = [];
+    for (let i = 0; i < mv.size(); i++) { const mm = mv.get(i); if (mm.size() >= 2) { const a = mm.get(0), b = mm.get(1); if (a.distance < 0.75 * b.distance) good.push([a.queryIdx, a.trainIdx]); } }
+    mv.delete(); bf.delete();
+    if (good.length >= 12) {
+      const src = cv.matFromArray(good.length, 1, cv.CV_32FC2, good.flatMap(([a]) => f.pts[a]));
+      const dst = cv.matFromArray(good.length, 1, cv.CV_32FC2, good.flatMap(([, b]) => qp[b]));
+      const inl = new cv.Mat(), H = cv.findHomography(src, dst, cv.RANSAC, 3, inl);
+      src.delete(); dst.delete();
+      let n = 0; for (let i = 0; i < inl.rows; i++) if (inl.data[i]) n++;
+      inl.delete();
+      if (!H.empty() && n >= 12) {
+        const h = H.data64F;
+        const q = [[0, 0], [RW, 0], [RW, RH], [0, RH]].map(([x, y]) => { const d = h[6]*x + h[7]*y + h[8]; return [(h[0]*x + h[1]*y + h[2]) / d, (h[3]*x + h[4]*y + h[5]) / d]; });
+        if (convex4(q)) res = { n, q };
+      }
+      H.delete();
+    }
+  }
+  des.delete();
+  return res;
+}
+async function matchMyCards(cv, im) {
+  const list = myCards.filter(c => c.on !== false);
+  if (!list.length) return null;
+  // 第一階段：整張照片找大概位置
+  const k = Math.min(1, 2000 / Math.max(im.width, im.height));
+  const cvs = document.createElement('canvas'); cvs.width = Math.round(im.width * k); cvs.height = Math.round(im.height * k);
+  cvs.getContext('2d').drawImage(im, 0, 0, cvs.width, cvs.height);
+  let best = null;
+  for (const c of list) {
+    const f = await cardFeatures(cv, c);
+    const r = matchOn(cv, cvs, f, 6000);
+    if (r) { const q = r.q.map(p => [p[0] / k, p[1] / k]);
+      if (polyArea(q) > im.width * im.height * 0.0008 && (!best || r.n > best.n)) best = { n: r.n, q, name: c.name, f }; }
+  }
+  if (!best) return null;
+  // 第二階段：把卡片附近放大，用原始解析度再比對一次，四個角更準
+  try {
+    const xs = best.q.map(p => p[0]), ys = best.q.map(p => p[1]);
+    const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+    const x0 = Math.max(0, Math.min(...xs) - bw * 0.5), y0 = Math.max(0, Math.min(...ys) - bh * 0.5);
+    const x1 = Math.min(im.width, Math.max(...xs) + bw * 0.5), y1 = Math.min(im.height, Math.max(...ys) + bh * 0.5);
+    const sc = Math.min(2, 1200 / Math.max(x1 - x0, y1 - y0));
+    const crop = document.createElement('canvas'); crop.width = Math.round((x1 - x0) * sc); crop.height = Math.round((y1 - y0) * sc);
+    crop.getContext('2d').drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, crop.width, crop.height);
+    const r2 = matchOn(cv, crop, best.f, 4000);
+    if (r2 && r2.n >= 15) {
+      const q2 = r2.q.map(p => [p[0] / sc + x0, p[1] / sc + y0]);
+      const size = Math.hypot(bw, bh);
+      if (q2.every((p, i) => Math.hypot(p[0] - best.q[i][0], p[1] - best.q[i][1]) < size * 0.35)) { best.q = q2; best.n = Math.max(best.n, r2.n); }
+    }
+  } catch (e) { console.warn(e); }
+  return { n: best.n, q: best.q, name: best.name };
+}
+function convex4(q) {
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i+1)%4], c = q[(i+2)%4];
+    const cr = (b[0]-a[0]) * (c[1]-b[1]) - (b[1]-a[1]) * (c[0]-b[0]);
+    if (!isFinite(cr) || Math.abs(cr) < 1e-6) return false;
+    if (!sign) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) return false;
+  }
+  return true;
+}
 
 /* ---------- PWA：離線快取與安裝 ---------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
