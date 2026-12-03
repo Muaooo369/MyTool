@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121417">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>測距儀 v1.4</title>
+<style>
+:root{--bg:#121417;--panel:#1c2026;--line:#2c323b;--text:#e8ecf1;--sub:#9aa4b2;--accent:#2dd4bf;--ref:#facc15;--danger:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:17px}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0}
+.ver{color:var(--sub);font-size:14px}
+main{max-width:900px;margin:0 auto;padding:12px 16px 32px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:14px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:17px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--accent);color:#06201c;border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:14px 18px;border-radius:12px;border:1px solid var(--line);background:#262c34;color:var(--text);font-size:17px;font-weight:600;cursor:pointer;min-height:52px}
+.btn.main{background:var(--accent);color:#06201c;border-color:var(--accent)}
+.btn.warn{color:var(--danger)}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1 1 140px}
+.sub{color:var(--sub);font-size:15px;line-height:1.6}
+.msg{padding:12px;border-radius:10px;background:#2a2320;color:#fbbf24;font-size:15px;line-height:1.6}
+.msg.ok{background:#14302b;color:var(--accent)}
+select,input[type=number]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#121417;color:var(--text);font-size:17px}
+label{display:block;margin-bottom:6px;font-weight:600}
+.step{font-size:18px;font-weight:700;margin:4px 0 10px}
+#photoStep{min-height:3.2em}
+.step .y{color:var(--ref)}.step .g{color:var(--accent)}
+#canvasWrap{display:flex;justify-content:center;background:#0b0c0e;border-radius:12px;overflow:hidden}
+#photoCanvas{touch-action:none;display:block;max-width:100%}
+ul.res{list-style:none;padding:0;margin:0}
+ul.res li{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line);font-size:18px}
+ul.res li b{color:var(--accent);font-size:22px}
+.hidden{display:none!important}
+.btn.sm{min-height:44px;padding:8px 14px;flex:0 0 auto}
+.chk{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+#nudge{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+#nudge.dim{opacity:.4}
+#nudge .pad{display:flex;flex-direction:column;align-items:center;gap:4px}
+#nudge .pad div{display:flex;gap:4px}
+#nudge .btn.sm{width:52px}
+/* AR overlay */
+#arOverlay{position:fixed;inset:0;display:none;z-index:99}
+#arCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#arTop{position:absolute;top:0;left:0;right:0;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#000c,#0000);text-align:center}
+#arBig{font-size:40px;font-weight:800;color:var(--accent);text-shadow:0 2px 6px #000}
+#arHint{font-size:17px;color:#fff;text-shadow:0 1px 4px #000;margin-top:4px}
+#arBar{position:absolute;left:0;right:0;bottom:0;padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;background:linear-gradient(#0000,#000c)}
+#arBar .btn{flex:1;font-size:16px;padding:12px 6px}
+#arBar .btn.place{flex:2;font-size:19px}
+@media (min-width:700px){body{font-size:18px}.btn{font-size:18px}}
+</style>
+</head>
+<body>
+<header><h1>📏 測距儀</h1><span style="display:flex;align-items:center;gap:10px"><button class="btn sm hidden" id="btnInstall" style="min-height:38px;padding:6px 12px;font-size:15px">安裝</button><span class="ver">v1.4</span></span></header>
+<main>
+  <div class="tabs">
+    <button class="tab on" data-tab="ar">AR 即時測量</button>
+    <button class="tab" data-tab="photo">拍照測量</button>
+  </div>
+
+  <!-- AR -->
+  <section id="tab-ar">
+    <div class="card">
+      <div id="arStatus" class="msg">正在檢查手機是否支援 AR…</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn main" id="arStart" disabled>開始 AR 測量</button>
+      </div>
+      <p class="sub">用法：對準要量的東西，畫面中間的圓圈貼到表面上後，按「放置點」放 A 點，再移到 B 點按一次，就會顯示距離。也可以直接點畫面放點。<br>
+      小技巧：手機離物體約 30～100 公分、光線充足、表面有花紋比較準；白牆、反光或透明的表面不容易偵測。</p>
+    </div>
+    <div class="card" id="arResCard" style="display:none">
+      <div class="step">這次量到的結果</div>
+      <ul class="res" id="arResList"></ul>
+    </div>
+  </section>
+
+  <!-- 拍照 -->
+  <section id="tab-photo" class="hidden">
+    <div class="card">
+      <label for="refSel">參考物（照片裡要有它，並且跟要量的東西在同一個平面）</label>
+      <select id="refSel">
+        <option value="card">信用卡／悠遊卡（自動偵測）</option>
+        <option value="29.7">A4 紙 長邊 29.7 公分</option>
+        <option value="21.0">A4 紙 短邊 21.0 公分</option>
+        <option value="2.6">10 元硬幣 直徑 2.6 公分</option>
+        <option value="2.8">50 元硬幣 直徑 2.8 公分</option>
+        <option value="2.0">1 元硬幣 直徑 2.0 公分</option>
+        <option value="custom">自訂長度…</option>
+      </select>
+      <div id="customBox" class="hidden" style="margin-top:8px">
+        <input type="number" id="customLen" inputmode="decimal" step="0.1" min="0.1" placeholder="輸入參考物長度（公分）">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn main" id="btnCam">📷 拍照</button>
+        <button class="btn" id="btnPick">🖼 選照片</button>
+      </div>
+      <input type="file" id="fileCam" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="filePick" accept="image/*" class="hidden">
+      <p class="sub">選「信用卡／悠遊卡」時會自動找出卡片並修正斜拍。卡片要跟要量的東西放在同一個平面上，放在顏色對比明顯的桌面上更容易找到。</p>
+    </div>
+
+    <div id="photoArea" class="hidden">
+      <div class="card">
+        <div id="cvStatus" class="msg hidden" style="margin-bottom:10px"></div>
+        <div class="row hidden" id="cardBtns" style="margin-bottom:10px">
+          <button class="btn sm" id="btnRedetect">重新找卡片</button>
+          <button class="btn sm" id="btnManual">改用手動點兩端</button>
+        </div>
+        <div class="step" id="photoStep"></div>
+        <div class="row" style="align-items:center;margin-bottom:8px">
+          <button class="btn sm" id="zOut">－</button>
+          <button class="btn sm" id="zIn">＋</button>
+          <button class="btn sm" id="zFit">全圖</button>
+          <span class="sub" id="zLabel" style="flex:1 1 80px;text-align:center">縮放 1.0×</span>
+          <label class="chk"><input type="checkbox" id="snapOn" checked> 自動吸附邊角</label>
+        </div>
+        <div id="canvasWrap"><canvas id="photoCanvas"></canvas></div>
+        <div id="nudge">
+          <span class="sub">微調選取的點</span>
+          <div class="pad">
+            <button class="btn sm" data-d="U">▲</button>
+            <div><button class="btn sm" data-d="L">◀</button><button class="btn sm" data-d="D">▼</button><button class="btn sm" data-d="R">▶</button></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="pUndo">↩ 復原</button>
+          <button class="btn" id="pClearSeg">清除量測</button>
+          <button class="btn warn" id="pReset">全部重來</button>
+        </div>
+        <p class="sub">點一下放點；按住點可以拖曳（會出現放大鏡）；兩指可以放大縮小，單指拖曳空白處可以移動畫面。放點後會自動貼到附近的邊角，不想要可以取消勾選。卡片的 4 個角也可以拖曳微調。</p>
+      </div>
+      <div class="card">
+        <div class="step">測量結果</div>
+        <ul class="res" id="photoResList"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="arOverlay">
+  <canvas id="arCanvas"></canvas>
+  <div id="arTop"><div id="arBig">— cm</div><div id="arHint">請慢慢移動手機，掃描地面或桌面…</div></div>
+  <div id="arBar">
+    <button class="btn" id="arUndo">↩ 復原</button>
+    <button class="btn main place" id="arPlace">＋ 放置點</button>
+    <button class="btn" id="arClear">清除</button>
+    <button class="btn warn" id="arExit">結束</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = cm => cm >= 100 ? cm.toFixed(1) + ' cm（' + (cm/100).toFixed(2) + ' m）' : cm.toFixed(1) + ' cm';
+
+/* ---------- 分頁 ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $('tab-ar').classList.toggle('hidden', t.dataset.tab !== 'ar');
+  $('tab-photo').classList.toggle('hidden', t.dataset.tab !== 'photo');
+  if (t.dataset.tab === 'photo' && img) { layoutPhoto(); drawPhoto(); }
+});
+
+/* =========================================================
+   AR 模式（WebXR hit-test + DOM overlay，2D 畫布疊圖）
+   ========================================================= */
+let xrSession = null, xrRef = null, hitSource = null, gl = null;
+let VP = null, reticle = null, arCur = null, arSegs = [];
+const arCanvas = $('arCanvas'), actx = arCanvas.getContext('2d');
+
+async function checkAR() {
+  const st = $('arStatus');
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') { st.textContent = '目前是用本機檔案開啟，AR 模式無法使用。請把資料夾放到 GitHub Pages，用手機 Chrome 開 https 網址（也可以從那裡安裝成 App）。拍照測量不受影響。'; return; }
+  if (!window.isSecureContext) { st.textContent = 'AR 模式需要用 https 網址開啟（例如放在 GitHub Pages）。目前可以先用「拍照測量」。'; return; }
+  if (!navigator.xr) { st.textContent = '這個瀏覽器不支援 AR，請用手機的 Chrome 開啟。目前可以先用「拍照測量」。'; return; }
+  try {
+    const ok = await navigator.xr.isSessionSupported('immersive-ar');
+    if (ok) { st.textContent = '✅ 這支手機支援 AR 測量'; st.classList.add('ok'); $('arStart').disabled = false; }
+    else st.textContent = '這支手機或瀏覽器不支援 AR（需要 Google Play Services for AR）。可以改用「拍照測量」。';
+  } catch (e) { st.textContent = '檢查 AR 時發生錯誤：' + e.message; }
+}
+checkAR();
+
+$('arStart').onclick = startAR;
+async function startAR() {
+  const overlay = $('arOverlay');
+  overlay.style.display = 'block';
+  try {
+    xrSession = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: overlay }
+    });
+  } catch (e) { overlay.style.display = 'none'; alert('無法啟動 AR：' + e.message + '\n\n請確認：1. 用手機 Chrome 開啟（不是在 App 或其他瀏覽器裡）2. 網址是 https 開頭 3. Google Play Services for AR 已更新'); return; }
+  const c = document.createElement('canvas');
+  gl = c.getContext('webgl', { xrCompatible: true, alpha: true });
+  xrSession.updateRenderState({ baseLayer: new XRWebGLLayer(xrSession, gl) });
+  xrRef = await xrSession.requestReferenceSpace('local');
+  const viewer = await xrSession.requestReferenceSpace('viewer');
+  hitSource = await xrSession.requestHitTestSource({ space: viewer });
+  arSegs = []; arCur = null; reticle = null;
+  xrSession.addEventListener('select', arAddPoint);
+  xrSession.addEventListener('end', onAREnd);
+  resizeAR();
+  xrSession.requestAnimationFrame(onFrame);
+}
+// 按鈕不要同時觸發「點畫面放點」
+$('arBar').addEventListener('beforexrselect', e => e.preventDefault());
+$('arPlace').onclick = arAddPoint;
+$('arUndo').onclick = () => { if (arCur) arCur = null; else arSegs.pop(); };
+$('arClear').onclick = () => { arCur = null; arSegs = []; };
+$('arExit').onclick = () => xrSession && xrSession.end();
+
+function onAREnd() {
+  $('arOverlay').style.display = 'none';
+  xrSession = null; hitSource = null;
+  const list = $('arResList'); list.innerHTML = '';
+  arSegs.forEach((s, i) => list.insertAdjacentHTML('beforeend', `<li><span>第 ${i+1} 段</span><b>${fmt(dist3(s.a, s.b)*100)}</b></li>`));
+  $('arResCard').style.display = arSegs.length ? 'block' : 'none';
+}
+
+function resizeAR() {
+  const d = devicePixelRatio || 1;
+  arCanvas.width = innerWidth * d; arCanvas.height = innerHeight * d;
+  actx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', () => { if (xrSession) resizeAR(); });
+
+function arAddPoint() {
+  if (!reticle) return;
+  const p = [reticle[12], reticle[13], reticle[14]];
+  if (!arCur) arCur = p; else { arSegs.push({ a: arCur, b: p }); arCur = null; }
+  navigator.vibrate && navigator.vibrate(30);
+}
+
+function mul4(a, b) { const o = new Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; }
+  return o; }
+function dist3(a, b) { return Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]); }
+function proj(p) {
+  const m = VP, [x, y, z] = p;
+  const cx = m[0]*x + m[4]*y + m[8]*z + m[12], cy = m[1]*x + m[5]*y + m[9]*z + m[13], cw = m[3]*x + m[7]*y + m[11]*z + m[15];
+  if (cw <= 0.0001) return null;
+  return [(cx/cw + 1) / 2 * innerWidth, (1 - cy/cw) / 2 * innerHeight];
+}
+
+function onFrame(t, frame) {
+  const s = frame.session; s.requestAnimationFrame(onFrame);
+  const layer = s.renderState.baseLayer;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const pose = frame.getViewerPose(xrRef);
+  if (!pose) return;
+  const v = pose.views[0];
+  VP = mul4(v.projectionMatrix, v.transform.inverse.matrix);
+  const hits = hitSource ? frame.getHitTestResults(hitSource) : [];
+  reticle = hits.length ? hits[0].getPose(xrRef).transform.matrix : null;
+  drawAR();
+}
+
+function drawLabel(ctx, x, y, text, color) {
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 16, cw = ctx.canvas.width / (devicePixelRatio || 1);
+  x = Math.min(Math.max(x, w/2 + 2), cw - w/2 - 2); y = Math.max(y, 17);
+  ctx.fillStyle = 'rgba(0,0,0,.75)';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w/2, y - 15, w, 30, 8) : ctx.rect(x - w/2, y - 15, w, 30); ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 1);
+}
+function drawDot(ctx, p, color) { ctx.fillStyle = color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+function drawSeg3(a, b, color, label) {
+  const pa = proj(a), pb = proj(b);
+  if (!pa || !pb) return;
+  actx.strokeStyle = color; actx.lineWidth = 4; actx.setLineDash(label ? [] : [10, 8]);
+  actx.beginPath(); actx.moveTo(pa[0], pa[1]); actx.lineTo(pb[0], pb[1]); actx.stroke(); actx.setLineDash([]);
+  drawDot(actx, pa, color); drawDot(actx, pb, color);
+  drawLabel(actx, (pa[0]+pb[0])/2, (pa[1]+pb[1])/2 - 20, fmt(dist3(a, b)*100), color);
+}
+
+function drawAR() {
+  actx.clearRect(0, 0, innerWidth, innerHeight);
+  arSegs.forEach(s => drawSeg3(s.a, s.b, '#2dd4bf', true));
+  let big = arSegs.length ? fmt(dist3(arSegs.at(-1).a, arSegs.at(-1).b)*100) : '— cm';
+  if (reticle) {
+    const m = reticle, c = [m[12], m[13], m[14]];
+    // 畫在表面上的圓圈
+    actx.strokeStyle = '#fff'; actx.lineWidth = 3; actx.beginPath();
+    let first = true;
+    for (let i = 0; i <= 32; i++) {
+      const a = i / 32 * Math.PI * 2, lx = Math.cos(a) * 0.025, lz = Math.sin(a) * 0.025;
+      const p = proj([m[0]*lx + m[8]*lz + m[12], m[1]*lx + m[9]*lz + m[13], m[2]*lx + m[10]*lz + m[14]]);
+      if (!p) continue; first ? actx.moveTo(p[0], p[1]) : actx.lineTo(p[0], p[1]); first = false;
+    }
+    actx.stroke();
+    const pc = proj(c); if (pc) drawDot(actx, pc, '#fff');
+    if (arCur) { drawSeg3(arCur, c, '#facc15', false); big = fmt(dist3(arCur, c)*100); }
+    $('arHint').textContent = arCur ? '移到 B 點，按「放置點」' : '把圓圈對準 A 點，按「放置點」';
+  } else {
+    if (arCur) { const pa = proj(arCur); if (pa) drawDot(actx, pa, '#facc15'); }
+    $('arHint').textContent = '請慢慢移動手機，掃描地面或桌面…';
+  }
+  $('arBig').textContent = big;
+}
+
+/* =========================================================
+   拍照模式 v1.2：自動偵測卡片（OpenCV.js）＋透視修正
+   ========================================================= */
+const CARD_L = 8.56, CARD_S = 5.40;
+const CV_URLS = ['https://docs.opencv.org/4.10.0/opencv.js',
+                 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js'];
+const pc = $('photoCanvas'), pctx = pc.getContext('2d');
+let img = null, disp = null, base = 1, zoom = 1, ox = 0, oy = 0, W = 0, H = 0;
+let refPts = [], segs = [], order = [], sel = null, drag = null, dragOff = null, loupe = null;
+let cards = [], card = null, detectState = 'idle';   // idle / loading / detecting / done / fail
+let mode = null, tapStart = null, pinch0 = null, rafId = 0;
+const ptrs = new Map();
+
+$('btnCam').onclick = () => $('fileCam').click();
+$('btnPick').onclick = () => $('filePick').click();
+$('fileCam').onchange = $('filePick').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image();
+  im.onload = () => { img = im; resetAll(); $('photoArea').classList.remove('hidden'); layoutPhoto(); drawPhoto(); runDetect(); };
+  im.src = URL.createObjectURL(f); e.target.value = '';
+};
+$('refSel').onchange = () => { $('customBox').classList.toggle('hidden', $('refSel').value !== 'custom');
+  refPts = []; order = order.filter(t => t !== 'r'); card = null; cards = []; detectState = 'idle'; drawPhoto(); runDetect(); };
+$('customLen').oninput = drawPhoto;
+$('btnRedetect').onclick = () => { card = null; cards = []; refPts = []; order = order.filter(t => t !== 'r'); runDetect(); };
+$('btnManual').onclick = () => { card = null; cards = []; detectState = 'manual'; drawPhoto(); };
+
+const isCardMode = () => $('refSel').value === 'card';
+function refLen() {
+  const v = $('refSel').value;
+  if (v === 'card') return CARD_L;
+  const n = v === 'custom' ? parseFloat($('customLen').value) : parseFloat(v);
+  return n > 0 ? n : null;
+}
+function refName() { const v = $('refSel').value; return v === 'card' ? '卡片長邊' : v === 'custom' ? '自訂參考' : $('refSel').selectedOptions[0].text.split(' ')[0]; }
+function resetAll() { refPts = []; segs = []; order = []; sel = null; card = null; cards = []; detectState = 'idle'; }
+
+/* ---------- 載入 OpenCV.js ---------- */
+let cvPromise = null;
+function loadCV() {
+  if (cvPromise) return cvPromise;
+  cvPromise = (async () => {
+    for (const url of CV_URLS) {
+      try {
+        await new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        return await new Promise((res, rej) => {
+          let c = window.cv, done = false; const ok = m => { if (done) return; done = true; if (m && typeof m.then === 'function') { try { delete m.then; } catch (e) {} if (m.then) m.then = undefined; } window.cv = m; res(m); };
+          if (!c) return rej(new Error('no cv'));
+          if (c.Mat) return ok(c);
+          if (typeof c.then === 'function') c.then(m => ok(m));
+          c.onRuntimeInitialized = () => ok(c);
+          setTimeout(() => rej(new Error('timeout')), 30000);
+        });
+      } catch (e) { /* 換下一個網址 */ }
+    }
+    cvPromise = null; throw new Error('影像辨識元件載入失敗');
+  })();
+  return cvPromise;
+}
+
+async function runDetect() {
+  if (!img || !isCardMode()) { drawPhoto(); return; }
+  detectState = 'loading'; drawPhoto();
+  let cv;
+  try { cv = await loadCV(); } catch (e) { detectState = 'fail'; drawPhoto(); return; }
+  detectState = 'detecting'; drawPhoto();
+  await new Promise(r => setTimeout(r, 30));
+  const im = img;
+  let found = [];
+  try { found = detectCards(cv, im); } catch (e) { console.error(e); }
+  if (im !== img) return;
+  cards = found;
+  if (cards.length === 1) { card = cards[0]; order.push('c'); }
+  detectState = 'done'; drawPhoto();
+}
+
+/* ---------- 偵測卡片 v1.3：彩色邊緣 + 多種閉合 + 沿邊精修 ---------- */
+function detectCards(cv, im) {
+  const k = Math.min(1, 1000 / Math.max(im.width, im.height));
+  const cw = Math.round(im.width * k), ch = Math.round(im.height * k), A = cw * ch;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  c.getContext('2d').drawImage(im, 0, 0, cw, ch);
+  const rgba = cv.imread(c), rgb = new cv.Mat(), lab = new cv.Mat();
+  cv.cvtColor(rgba, rgb, cv.COLOR_RGBA2RGB); cv.cvtColor(rgb, lab, cv.COLOR_RGB2Lab);
+  rgba.delete(); rgb.delete();
+  const chs = new cv.MatVector(); cv.split(lab, chs); lab.delete();
+  const G = cv.Mat.zeros(ch, cw, cv.CV_32F), edges = cv.Mat.zeros(ch, cw, cv.CV_8U);
+  const gx = new cv.Mat(), gy = new cv.Mat(), mag = new cv.Mat(), e = new cv.Mat();
+  for (let i = 0; i < 3; i++) {
+    const m = chs.get(i);
+    cv.GaussianBlur(m, m, new cv.Size(5, 5), 0);
+    cv.Sobel(m, gx, cv.CV_32F, 1, 0); cv.Sobel(m, gy, cv.CV_32F, 0, 1);
+    cv.magnitude(gx, gy, mag); cv.max(G, mag, G);
+    for (const [lo, hi] of [[20, 60], [40, 120]]) { cv.Canny(m, e, lo, hi); cv.bitwise_or(edges, e, edges); }
+    m.delete();
+  }
+  chs.delete(); gx.delete(); gy.delete(); mag.delete(); e.delete();
+  const Gd = G.data32F.slice(); G.delete();
+
+  const cand = [], closed = new cv.Mat(), hull = new cv.Mat(), ap = new cv.Mat();
+  for (const ks of [3, 5, 9]) {
+    const kern = cv.Mat.ones(ks, ks, cv.CV_8U);
+    cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, kern); kern.delete();
+    const cs = new cv.MatVector(), hier = new cv.Mat();
+    cv.findContours(closed, cs, hier, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+    for (let i = 0; i < cs.size(); i++) {
+      const cnt = cs.get(i), area = cv.contourArea(cnt);
+      if (area >= A * 0.003 && area <= A * 0.5) {
+        for (const useHull of [false, true]) {
+          let src = cnt;
+          if (useHull) { cv.convexHull(cnt, hull, false, true); src = hull; }
+          for (const eps of [0.02, 0.04]) {
+            cv.approxPolyDP(src, ap, eps * cv.arcLength(src, true), true);
+            if (ap.rows === 4 && cv.isContourConvex(ap)) {
+              const d = ap.data32S, q = order4([[d[0], d[1]], [d[2], d[3]], [d[4], d[5]], [d[6], d[7]]]);
+              if (cardLike(q)) cand.push(q);
+            }
+          }
+        }
+      }
+      cnt.delete();
+    }
+    cs.delete(); hier.delete();
+  }
+  closed.delete(); hull.delete(); ap.delete(); edges.delete();
+
+  // 分群（同一張卡片會被找到很多次）
+  const groups = [];
+  cand.forEach(q => {
+    const c = centroid(q), ar = polyArea(q);
+    const g = groups.find(g => Math.hypot(g.c[0] - c[0], g.c[1] - c[1]) < Math.sqrt(g.a) * 0.2 && ar / g.a > 0.7 && ar / g.a < 1.43);
+    if (g) g.qs.push(q); else groups.push({ c, a: ar, qs: [q] });
+  });
+  const res = [];
+  groups.forEach(g => {
+    for (const q of g.qs) {
+      let Q = refineEdges(q, Gd, cw, ch);
+      if (Q) Q = refineEdges(order4(Q), Gd, cw, ch);
+      if (Q && cardLike(Q) && polyArea(Q) < A * 0.55) { Q = order4(Q); res.push({ q: Q, a: polyArea(Q) }); break; }
+    }
+  });
+  // 拿掉卡片圖案裡面的小框
+  res.sort((a, b) => b.a - a.a);
+  const fin = [];
+  res.forEach(r => {
+    const c = centroid(r.q);
+    if (fin.some(f => inPolyArr(c, f.q) || Math.hypot(c[0] - centroid(f.q)[0], c[1] - centroid(f.q)[1]) < Math.sqrt(f.a) * 0.2)) return;
+    fin.push(r);
+  });
+  return fin.slice(0, 6).map(r => r.q.map(p => ({ x: p[0] / k, y: p[1] / k })));
+}
+function polyArea(q) { let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i+1) % q.length]; s += a[0]*b[1] - b[0]*a[1]; } return Math.abs(s) / 2; }
+function inPolyArr(p, q) {
+  let inside = false;
+  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+    const a = q[i], b = q[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+function centroid(q) { return [q.reduce((s, p) => s + p[0], 0) / 4, q.reduce((s, p) => s + p[1], 0) / 4]; }
+function cardLike(q) {
+  const s = [0, 1, 2, 3].map(i => Math.hypot(q[i][0] - q[(i+1)%4][0], q[i][1] - q[(i+1)%4][1]));
+  if (Math.min(...s) < 15) return false;
+  const a = (s[0] + s[2]) / 2, b = (s[1] + s[3]) / 2, r = Math.max(a, b) / Math.min(a, b);
+  return r > 1.3 && r < 1.95 && Math.max(s[0], s[2]) / Math.min(s[0], s[2]) < 1.6 && Math.max(s[1], s[3]) / Math.min(s[1], s[3]) < 1.6;
+}
+function order4(q) { const c = centroid(q); return q.slice().sort((a, b) => Math.atan2(a[1]-c[1], a[0]-c[0]) - Math.atan2(b[1]-c[1], b[0]-c[0])); }
+// 沿著每條邊，從外往內找第一個明顯的邊緣（卡片外框），再擬合直線求四角
+function refineEdges(q, G, w, h) {
+  const bil = (x, y) => {
+    if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) return 0;
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
+    return G[i]*(1-fx)*(1-fy) + G[i+1]*fx*(1-fy) + G[i+w]*(1-fx)*fy + G[i+w+1]*fx*fy;
+  };
+  const cen = centroid(q), lines = [];
+  for (let s = 0; s < 4; s++) {
+    const a = q[s], b = q[(s+1)%4], L = Math.hypot(b[0]-a[0], b[1]-a[1]);
+    const d = [(b[0]-a[0]) / L, (b[1]-a[1]) / L];
+    let n = [-d[1], d[0]];
+    if (((a[0]+b[0])/2 - cen[0]) * n[0] + ((a[1]+b[1])/2 - cen[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    const nb = q[(s+2)%4], Ri = Math.max(4, 0.04 * L), Ro = Math.max(6, 0.12 * Math.hypot(nb[0]-b[0], nb[1]-b[1]));
+    let P = [];
+    for (let t = 0.12; t <= 0.8801; t += 0.76 / 39) {
+      const px = a[0] + (b[0]-a[0]) * t, py = a[1] + (b[1]-a[1]) * t, offs = [], vals = [];
+      for (let o = Ro; o >= -Ri - 0.01; o -= 0.5) { offs.push(o); vals.push(bil(px + n[0]*o, py + n[1]*o)); }
+      const mx = Math.max(...vals); if (mx < 25) continue;
+      const thr = Math.max(0.35 * mx, 25);
+      let j = -1;
+      for (let i = 0; i < vals.length; i++) if (vals[i] >= thr && (i === vals.length-1 || vals[i] >= vals[i+1]) && (i === 0 || vals[i] >= vals[i-1])) { j = i; break; }
+      if (j < 0) continue;
+      let o = offs[j];
+      if (j > 0 && j < vals.length - 1) { const y0 = vals[j-1], y1 = vals[j], y2 = vals[j+1], den = y0 - 2*y1 + y2; if (den < 0) o -= 0.5 * 0.5 * (y0 - y2) / den; }
+      P.push([px + n[0]*o, py + n[1]*o]);
+    }
+    if (P.length < 8) return null;
+    let line = null;
+    for (let it = 0; it < 3; it++) {
+      const mx = P.reduce((v, p) => v + p[0], 0) / P.length, my = P.reduce((v, p) => v + p[1], 0) / P.length;
+      let sxx = 0, syy = 0, sxy = 0; P.forEach(p => { const dx = p[0]-mx, dy = p[1]-my; sxx += dx*dx; syy += dy*dy; sxy += dx*dy; });
+      const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      line = { mx, my, dx: Math.cos(ang), dy: Math.sin(ang) };
+      if (it === 2) break;
+      const r = P.map(p => Math.abs((p[0]-mx) * -line.dy + (p[1]-my) * line.dx));
+      const cut = r.slice().sort((x, y) => x - y)[Math.floor(r.length * 0.75)];
+      const keep = P.filter((p, i) => r[i] <= cut + 1e-9);
+      if (keep.length >= 6) P = keep;
+    }
+    lines.push(line);
+  }
+  const Q = [], diag = Math.hypot(q[0][0]-q[2][0], q[0][1]-q[2][1]);
+  for (let s = 0; s < 4; s++) {
+    const L1 = lines[(s+3)%4], L2 = lines[s], den = L1.dx * L2.dy - L1.dy * L2.dx;
+    if (Math.abs(den) < 1e-6) return null;
+    const t = ((L2.mx - L1.mx) * L2.dy - (L2.my - L1.my) * L2.dx) / den;
+    const p = [L1.mx + t * L1.dx, L1.my + t * L1.dy];
+    if (Math.hypot(p[0] - q[s][0], p[1] - q[s][1]) > 0.15 * diag) return null;
+    Q.push(p);
+  }
+  return Q;
+}
+
+/* ---------- 透視修正：卡片四角 → 實際公分平面 ---------- */
+function homography(src, dst) {
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u*x, -u*y, u]);
+    A.push([0, 0, 0, x, y, 1, -v*x, -v*y, v]);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    if (Math.abs(A[c][c]) < 1e-12) return null;
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[8] / r[i]);
+}
+function cardH() {
+  if (!card) return null;
+  const q = card.map(p => [p.x, p.y]);
+  const s = [0, 1, 2, 3].map(i => Math.hypot(q[i][0] - q[(i+1)%4][0], q[i][1] - q[(i+1)%4][1]));
+  const longFirst = s[0] + s[2] >= s[1] + s[3];
+  const [w, h] = longFirst ? [CARD_L, CARD_S] : [CARD_S, CARD_L];
+  return homography(q, [[0, 0], [w, 0], [w, h], [0, h]]);
+}
+function applyH(h, p) { const d = h[6]*p.x + h[7]*p.y + 1; return [(h[0]*p.x + h[1]*p.y + h[2]) / d, (h[3]*p.x + h[4]*p.y + h[5]) / d]; }
+let Hcache = null;
+function measure(a, b) {
+  if (card && Hcache) { const pa = applyH(Hcache, a), pb = applyH(Hcache, b); return Math.hypot(pa[0]-pb[0], pa[1]-pb[1]); }
+  if (refPts.length === 2 && refLen()) {
+    const d = Math.hypot(refPts[0].x - refPts[1].x, refPts[0].y - refPts[1].y);
+    return d > 0 ? Math.hypot(a.x - b.x, a.y - b.y) * refLen() / d : null;
+  }
+  return null;
+}
+const needManualRef = () => !isCardMode() || detectState === 'manual' || detectState === 'fail' || (detectState === 'done' && !cards.length);
+const choosing = () => isCardMode() && detectState === 'done' && cards.length > 1 && !card;
+
+/* ---------- 版面 ---------- */
+function layoutPhoto() {
+  if (!img) return;
+  const maxW = $('canvasWrap').clientWidth, maxH = innerHeight * 0.65;
+  if (!maxW) return;
+  base = Math.min(maxW / img.width, maxH / img.height);
+  W = img.width * base; H = img.height * base;
+  const d = devicePixelRatio || 1;
+  pc.style.width = W + 'px'; pc.style.height = H + 'px';
+  pc.width = Math.round(W * d); pc.height = Math.round(H * d);
+  pctx.setTransform(d, 0, 0, d, 0, 0);
+  zoom = 1; ox = 0; oy = 0;
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  disp = document.createElement('canvas');
+  disp.width = Math.round(img.width * k); disp.height = Math.round(img.height * k);
+  disp.getContext('2d').drawImage(img, 0, 0, disp.width, disp.height);
+}
+const Sc = () => base * zoom;
+const toScr = p => [p.x * Sc() + ox, p.y * Sc() + oy];
+const toImg = (x, y) => ({ x: Math.min(Math.max((x - ox) / Sc(), 0), img.width), y: Math.min(Math.max((y - oy) / Sc(), 0), img.height) });
+function clampView() { const s = Sc(); ox = Math.min(0, Math.max(W - img.width * s, ox)); oy = Math.min(0, Math.max(H - img.height * s, oy)); }
+function setZoom(z, cx = W / 2, cy = H / 2) {
+  const p = { x: (cx - ox) / Sc(), y: (cy - oy) / Sc() };
+  zoom = Math.min(Math.max(z, 1), 15);
+  ox = cx - p.x * Sc(); oy = cy - p.y * Sc(); clampView(); drawPhoto();
+}
+$('zIn').onclick = () => setZoom(zoom * 1.6, ...(sel ? toScr(sel) : [W/2, H/2]));
+$('zOut').onclick = () => setZoom(zoom / 1.6, ...(sel ? toScr(sel) : [W/2, H/2]));
+$('zFit').onclick = () => setZoom(1);
+
+function drawPhoto() { if (rafId) return; rafId = requestAnimationFrame(() => { rafId = 0; render(); }); }
+function poly(q, stroke, fill, lw = 3) {
+  pctx.beginPath(); q.forEach((p, i) => { const [x, y] = toScr(p); i ? pctx.lineTo(x, y) : pctx.moveTo(x, y); }); pctx.closePath();
+  if (fill) { pctx.fillStyle = fill; pctx.fill(); }
+  pctx.strokeStyle = '#000'; pctx.lineWidth = lw + 3; pctx.stroke();
+  pctx.strokeStyle = stroke; pctx.lineWidth = lw; pctx.stroke();
+}
+function render() {
+  if (!img || $('photoArea').classList.contains('hidden')) return;
+  if (!disp || !W) layoutPhoto();
+  Hcache = cardH();
+  const s = Sc();
+  pctx.clearRect(0, 0, W, H);
+  pctx.imageSmoothingEnabled = zoom < 4;
+  pctx.drawImage(zoom > 1.5 ? img : disp, ox, oy, img.width * s, img.height * s);
+  const line = (a, b, color, text) => {
+    const pa = toScr(a), pb = toScr(b);
+    pctx.strokeStyle = '#000'; pctx.lineWidth = 5; pctx.beginPath(); pctx.moveTo(...pa); pctx.lineTo(...pb); pctx.stroke();
+    pctx.strokeStyle = color; pctx.lineWidth = 2; pctx.beginPath(); pctx.moveTo(...pa); pctx.lineTo(...pb); pctx.stroke();
+    if (text) drawLabel(pctx, (pa[0]+pb[0])/2, (pa[1]+pb[1])/2 - 20, text, color);
+  };
+  const dot = (p, color) => {
+    const [x, y] = toScr(p);
+    if (p === sel) { pctx.strokeStyle = '#fff'; pctx.lineWidth = 2; pctx.beginPath(); pctx.arc(x, y, 14, 0, Math.PI*2); pctx.stroke(); }
+    pctx.strokeStyle = '#000'; pctx.lineWidth = 4; pctx.beginPath();
+    pctx.moveTo(x-9, y); pctx.lineTo(x-3, y); pctx.moveTo(x+3, y); pctx.lineTo(x+9, y);
+    pctx.moveTo(x, y-9); pctx.lineTo(x, y-3); pctx.moveTo(x, y+3); pctx.lineTo(x, y+9); pctx.stroke();
+    pctx.strokeStyle = color; pctx.lineWidth = 2; pctx.stroke();
+    pctx.beginPath(); pctx.arc(x, y, 9, 0, Math.PI*2); pctx.stroke();
+  };
+
+  // 卡片
+  if (choosing()) {
+    cards.forEach((q, i) => {
+      poly(q, '#facc15', 'rgba(250,204,21,.18)');
+      const c = toScr({ x: q.reduce((a, p) => a + p.x, 0) / 4, y: q.reduce((a, p) => a + p.y, 0) / 4 });
+      pctx.fillStyle = '#facc15'; pctx.beginPath(); pctx.arc(c[0], c[1], 18, 0, Math.PI*2); pctx.fill();
+      pctx.fillStyle = '#000'; pctx.font = 'bold 20px system-ui'; pctx.textAlign = 'center'; pctx.textBaseline = 'middle'; pctx.fillText(i + 1, c[0], c[1] + 1);
+    });
+  }
+  if (card) {
+    poly(card, '#facc15', 'rgba(250,204,21,.15)');
+    card.forEach(p => dot(p, '#facc15'));
+    const c = toScr({ x: card.reduce((a, p) => a + p.x, 0) / 4, y: card.reduce((a, p) => a + p.y, 0) / 4 });
+    drawLabel(pctx, c[0], c[1] - 30, '卡片', '#facc15');
+  }
+  if (refPts.length === 2) line(refPts[0], refPts[1], '#facc15', refLen() ? '參考 ' + refLen() + ' cm' : '參考');
+  refPts.forEach(p => dot(p, '#facc15'));
+  segs.forEach(sg => {
+    if (sg.length === 2) { const cm = measure(sg[0], sg[1]); line(sg[0], sg[1], '#2dd4bf', cm ? fmt(cm) : '?'); }
+    sg.forEach(p => dot(p, '#2dd4bf'));
+  });
+
+  if (loupe) {
+    const [x, y] = toScr(loupe), R = 65, Z = 4;
+    let ly = y - 110; if (ly - R < 0) ly = y + 110;
+    const lx = Math.min(Math.max(x, R + 2), W - R - 2);
+    pctx.save(); pctx.beginPath(); pctx.arc(lx, ly, R, 0, Math.PI*2); pctx.clip();
+    pctx.fillStyle = '#000'; pctx.fillRect(lx - R, ly - R, R*2, R*2);
+    const sw = R*2 / (s * Z);
+    pctx.imageSmoothingEnabled = false;
+    pctx.drawImage(img, loupe.x - sw/2, loupe.y - sw/2, sw, sw, lx - R, ly - R, R*2, R*2);
+    pctx.strokeStyle = '#ff3b3b'; pctx.lineWidth = 1.5; pctx.beginPath();
+    pctx.moveTo(lx - R, ly); pctx.lineTo(lx - 6, ly); pctx.moveTo(lx + 6, ly); pctx.lineTo(lx + R, ly);
+    pctx.moveTo(lx, ly - R); pctx.lineTo(lx, ly - 6); pctx.moveTo(lx, ly + 6); pctx.lineTo(lx, ly + R); pctx.stroke();
+    pctx.restore();
+    pctx.strokeStyle = '#fff'; pctx.lineWidth = 3; pctx.beginPath(); pctx.arc(lx, ly, R, 0, Math.PI*2); pctx.stroke();
+  }
+
+  // 狀態與步驟
+  const cs = $('cvStatus'), st = $('photoStep');
+  cs.classList.toggle('hidden', !isCardMode());
+  $('cardBtns').classList.toggle('hidden', !isCardMode());
+  cs.classList.remove('ok');
+  if (detectState === 'loading') cs.textContent = '⏳ 正在載入影像辨識（第一次約 10MB，之後會快很多）…';
+  else if (detectState === 'detecting') cs.textContent = '🔍 正在尋找照片裡的卡片…';
+  else if (detectState === 'fail') cs.textContent = '影像辨識載入失敗（可能沒有網路），請手動點卡片長邊的兩端。';
+  else if (detectState === 'manual') cs.textContent = '手動模式：請點卡片長邊的兩端。';
+  else if (detectState === 'done' && !cards.length) cs.textContent = '沒有找到卡片，請手動點卡片長邊的兩端。小技巧：把卡片放在顏色對比明顯的桌面上再拍。';
+  else if (detectState === 'done' && card) { cs.textContent = cards.length > 1 ? '✅ 已選擇卡片，已自動修正斜拍' : '✅ 找到卡片，已自動修正斜拍'; cs.classList.add('ok'); }
+  else if (choosing()) cs.textContent = `找到 ${cards.length} 張卡片，請點選要當參考的那張`;
+  else cs.textContent = '';
+
+  const segDone = segs.length && segs.at(-1).length === 2;
+  if (isCardMode() && (detectState === 'loading' || detectState === 'detecting')) st.innerHTML = '請稍候，正在找卡片…';
+  else if (choosing()) st.innerHTML = '第 1 步：點一下要用的<span class="y">卡片</span>';
+  else if (!card && refPts.length < 2) st.innerHTML = `第 1 步：點一下<span class="y">參考物（${refName()}）</span>的兩端`;
+  else if (!card && !refLen()) st.innerHTML = '請先輸入自訂參考物的長度';
+  else if (!segDone) st.innerHTML = '第 2 步：點一下要量的 <span class="g">A 點</span>和 <span class="g">B 點</span>';
+  else st.innerHTML = '✅ 完成！可以拖曳或用方向鍵微調，或再點兩下量下一段';
+  $('zLabel').textContent = '縮放 ' + zoom.toFixed(1) + '×';
+  $('nudge').classList.toggle('dim', !sel);
+
+  const list = $('photoResList'); list.innerHTML = '';
+  segs.filter(sg => sg.length === 2).forEach((sg, i) => {
+    const cm = measure(sg[0], sg[1]);
+    list.insertAdjacentHTML('beforeend', `<li><span>第 ${i+1} 段</span><b>${cm ? fmt(cm) : '—'}</b></li>`);
+  });
+  if (!list.children.length) list.innerHTML = '<li class="sub">還沒有量測</li>';
+}
+
+/* ---------- 自動吸附：找附近的角，沒有角就找最明顯的邊 ---------- */
+let snapCv = null;
+function snap(p) {
+  if (!$('snapOn').checked || (card && card.includes(p))) return;
+  const r = Math.max(3, 16 / Sc());
+  const n = Math.min(Math.round(r * 2) + 1, 121);
+  const f = (2 * r) / n;
+  snapCv = snapCv || document.createElement('canvas');
+  snapCv.width = n; snapCv.height = n;
+  const c = snapCv.getContext('2d', { willReadFrequently: true });
+  c.clearRect(0, 0, n, n);
+  c.drawImage(img, p.x - r, p.y - r, 2 * r, 2 * r, 0, 0, n, n);
+  const d = c.getImageData(0, 0, n, n).data, g = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) g[i] = d[i*4] * 0.3 + d[i*4+1] * 0.59 + d[i*4+2] * 0.11;
+  const gx = new Float32Array(n * n), gy = new Float32Array(n * n);
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+    const i = y * n + x;
+    gx[i] = (g[i-n+1] + 2*g[i+1] + g[i+n+1]) - (g[i-n-1] + 2*g[i-1] + g[i+n-1]);
+    gy[i] = (g[i+n-1] + 2*g[i+n] + g[i+n+1]) - (g[i-n-1] + 2*g[i-n] + g[i-n+1]);
+  }
+  let bestC = -Infinity, ci = -1, bestE = 0, ei = -1, maxR = 0;
+  const mid = (n - 1) / 2;
+  for (let y = 3; y < n - 3; y++) for (let x = 3; x < n - 3; x++) {
+    let a = 0, b = 0, cc = 0;
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+      const j = (y + v) * n + x + u; a += gx[j]*gx[j]; b += gy[j]*gy[j]; cc += gx[j]*gy[j];
+    }
+    const R = a * b - cc * cc - 0.05 * (a + b) * (a + b);
+    const w = 1 - 0.6 * Math.hypot(x - mid, y - mid) / mid;
+    if (R > maxR) maxR = R;
+    if (R * w > bestC) { bestC = R * w; ci = y * n + x; }
+    const i = y * n + x, m = Math.hypot(gx[i], gy[i]) * w;
+    if (m > bestE) { bestE = m; ei = i; }
+  }
+  let t = -1;
+  if (ci >= 0 && bestC > 0 && maxR > 3e8) t = ci;
+  else if (ei >= 0 && bestE > 120) t = ei;
+  if (t < 0) return;
+  p.x = Math.min(Math.max(p.x - r + ((t % n) + 0.5) * f, 0), img.width);
+  p.y = Math.min(Math.max(p.y - r + (Math.floor(t / n) + 0.5) * f, 0), img.height);
+}
+
+/* ---------- 手勢 ---------- */
+function cssPos(e) { const r = pc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function allPts() { return [...(card || []), ...refPts, ...segs.flat()]; }
+function inPoly(p, q) {
+  let inside = false;
+  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+    const a = q[i], b = q[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+pc.addEventListener('pointerdown', e => {
+  if (!img) return; e.preventDefault(); pc.setPointerCapture(e.pointerId);
+  const c = cssPos(e); ptrs.set(e.pointerId, c);
+  if (ptrs.size === 2) {
+    drag = null; loupe = null; mode = 'pinch';
+    const [a, b] = [...ptrs.values()];
+    pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, zoom, ox, oy };
+    drawPhoto(); return;
+  }
+  if (ptrs.size > 2) return;
+  let best = null, bd = 30;
+  if (!choosing()) allPts().forEach(q => { const [x, y] = toScr(q), dd = Math.hypot(x - c.x, y - c.y); if (dd < bd) { bd = dd; best = q; } });
+  if (best) { const [x, y] = toScr(best); mode = 'drag'; drag = best; sel = best; loupe = best; dragOff = { x: x - c.x, y: y - c.y }; }
+  else { mode = 'tap'; tapStart = { x: c.x, y: c.y, ox, oy }; }
+  drawPhoto();
+});
+pc.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const c = cssPos(e); ptrs.set(e.pointerId, c);
+  if (mode === 'pinch' && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const ip = { x: (pinch0.mx - pinch0.ox) / (base * pinch0.zoom), y: (pinch0.my - pinch0.oy) / (base * pinch0.zoom) };
+    zoom = Math.min(Math.max(pinch0.zoom * d / pinch0.d, 1), 15);
+    ox = mx - ip.x * Sc(); oy = my - ip.y * Sc(); clampView();
+  } else if (mode === 'drag') {
+    const p = toImg(c.x + dragOff.x, c.y + dragOff.y); drag.x = p.x; drag.y = p.y;
+  } else if (mode === 'tap' && Math.hypot(c.x - tapStart.x, c.y - tapStart.y) > 8) mode = 'pan';
+  if (mode === 'pan') { ox = tapStart.ox + c.x - tapStart.x; oy = tapStart.oy + c.y - tapStart.y; clampView(); }
+  drawPhoto();
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  const c = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if (mode === 'tap' && e.type === 'pointerup') {
+    const p = toImg(c.x, c.y);
+    if (choosing()) {
+      const hit = cards.find(q => inPoly(p, q));
+      if (hit) { card = hit; order.push('c'); navigator.vibrate && navigator.vibrate(15); }
+    } else if (isCardMode() && (detectState === 'loading' || detectState === 'detecting')) {
+      /* 偵測中先不放點 */
+    } else {
+      if (!card && needManualRef() && refPts.length < 2) { refPts.push(p); order.push('r'); }
+      else { if (!segs.length || segs.at(-1).length === 2) segs.push([]); segs.at(-1).push(p); order.push('s'); }
+      snap(p); sel = p; navigator.vibrate && navigator.vibrate(15);
+    }
+  } else if (mode === 'drag') snap(drag);
+  if (mode === 'pinch' && ptrs.size === 1) mode = 'skip';
+  if (!ptrs.size) mode = null;
+  drag = null; loupe = null; drawPhoto();
+}
+pc.addEventListener('pointerup', endPtr);
+pc.addEventListener('pointercancel', endPtr);
+pc.addEventListener('wheel', e => { if (!img) return; e.preventDefault(); const c = cssPos(e); setZoom(zoom * (e.deltaY < 0 ? 1.25 : 0.8), c.x, c.y); }, { passive: false });
+
+document.querySelectorAll('#nudge [data-d]').forEach(b => b.onclick = () => {
+  if (!sel) return;
+  const [dx, dy] = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] }[b.dataset.d];
+  const st = 1 / Sc();
+  sel.x = Math.min(Math.max(sel.x + dx * st, 0), img.width);
+  sel.y = Math.min(Math.max(sel.y + dy * st, 0), img.height);
+  loupe = sel; drawPhoto(); clearTimeout(b._t); b._t = setTimeout(() => { loupe = null; drawPhoto(); }, 700);
+});
+
+$('pUndo').onclick = () => {
+  const t = order.pop(); if (!t) return;
+  if (t === 'r') refPts.pop();
+  else if (t === 'c') { if (cards.length > 1) card = null; else order.push('c'); }
+  else { segs.at(-1).pop(); if (!segs.at(-1).length) segs.pop(); }
+  sel = null; drawPhoto();
+};
+$('pClearSeg').onclick = () => { segs = []; order = order.filter(t => t !== 's'); sel = null; drawPhoto(); };
+$('pReset').onclick = () => { segs = []; refPts = []; sel = null; order = []; card = cards.length === 1 ? cards[0] : null; if (card) order.push('c'); drawPhoto(); };
+addEventListener('resize', () => { if (img) { layoutPhoto(); drawPhoto(); } });
+
+/* ---------- PWA：離線快取與安裝 ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btnInstall').classList.remove('hidden'); });
+$('btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('btnInstall').classList.add('hidden'); };
+addEventListener('appinstalled', () => $('btnInstall').classList.add('hidden'));
+</script>
+</body>
+</html>
