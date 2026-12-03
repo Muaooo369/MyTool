@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>口說錄音_v1.2</title>
+<title>口說錄音_v1.6</title>
 <meta name="theme-color" content="#121417">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--barH:118px}
+:root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--purple:#c084fc;--barH:118px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:17px}
@@ -19,57 +19,86 @@ button:disabled{opacity:.35;cursor:default}
 small.vi{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
 .vi2{font-size:12px;opacity:.75}
 .key{display:none;font-size:11px;font-weight:600;padding:1px 5px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--dim);vertical-align:middle;margin-left:4px}
-input[type=text],input[type=number],select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:17px}
+input[type=text],input[type=number],input[type=search],select,textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:17px;font-family:inherit}
 .dim{color:var(--dim);font-size:13px}
 .hide{display:none!important}
 
-/* 頂部 */
-header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;flex:1;max-width:360px}
-.seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-size:16px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid var(--line)}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;flex:1;max-width:480px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 4px;border-radius:9px;font-size:15px}
 .seg button.on{background:var(--acc);color:#fff}
-#gearBtn{margin-left:auto;width:46px;height:46px;padding:0;font-size:22px;border-radius:12px}
-.ver{color:var(--dim);font-size:12px}
+#gearBtn,#homeBtn{width:44px;height:44px;padding:0;font-size:20px;border-radius:12px;flex:none}
+.ver{color:var(--dim);font-size:11px;white-space:nowrap}
 
-/* 版面 */
 .cols{padding:12px;padding-bottom:calc(var(--barH) + 16px + env(safe-area-inset-bottom))}
-body.m-rec .colPlay{display:none}
-body.m-play .colRec{display:none}
-
-/* 錄音畫面 */
-.recPane{display:flex;flex-direction:column;gap:14px;align-items:stretch}
-#timer{text-align:center;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px;margin-top:6px}
-#wave{width:100%;height:110px;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
-#status{color:var(--yellow);font-size:15px;min-height:1.3em;text-align:center}
-.nameBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pane{display:none}
+body.m-idea .pIdea,body.m-rec .pRec,body.m-play .pPlay{display:block}
+.stack{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .nameRow{display:flex;align-items:center;gap:6px}
-#fname{flex:1;min-width:0;font-size:18px}
-#seq{width:64px;font-size:18px;padding:10px 6px;text-align:center}
-#extLbl{color:var(--dim);font-size:15px}
-.textSlot{min-height:110px;border:1px dashed var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;color:#4a515c;font-size:14px}
+.nameRow input[type=text]{flex:1;min-width:0;font-size:18px}
+.nameRow input[type=number]{width:64px;font-size:18px;padding:10px 6px;text-align:center}
+.extLbl{color:var(--dim);font-size:15px}
+
+/* 靈感 */
+.langRow{display:flex;gap:8px;align-items:center}
+.langRow button{flex:1;padding:8px}
+.langRow button.on{background:var(--purple);border-color:var(--purple);color:#1a0b2e}
+#ideaText{width:100%;min-height:180px;resize:vertical;font-size:19px;line-height:1.6}
+#ideaText.listening{border-color:var(--purple);box-shadow:0 0 0 2px rgba(192,132,252,.35)}
+#sttState{font-size:16px;text-align:center;border-radius:12px;padding:0;min-height:0}
+#sttState.sttOn{background:#3a1416;border:1px solid var(--red);color:#ffd5d5;padding:10px;font-weight:700}
+#sttState.sttOff:not(:empty){background:var(--card);border:1px solid var(--line);color:var(--dim);padding:10px;font-size:14px}
+#sttState .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#ideaWave{width:100%;height:56px;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#livePart{color:var(--purple);font-style:italic;font-size:18px;line-height:1.6;padding:2px 4px}
+#livePart::before{content:"辨識中… ";font-style:normal;font-size:12px;color:var(--dim)}
+.ideaTools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+#ideaSearch{flex:1;min-width:0}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.idea .top{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:12px;margin-bottom:6px}
+.idea .txt{font-size:17px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.idea .txt.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.idea .more2{background:none;border:0;color:var(--acc);padding:4px 0;font-size:14px}
+.idea .bot{display:flex;align-items:center;gap:6px;margin-top:6px}
+.idea .bot .sp{flex:1;display:flex;flex-wrap:wrap;gap:4px}
+.idea .bot button{padding:6px 10px;font-size:15px}
+.idea textarea{width:100%;min-height:120px;font-size:17px;line-height:1.6}
+.idea .acts2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.idea .acts2 button{flex:1;padding:8px 4px;font-size:14px}
+
+/* 錄音 */
+#timer{text-align:center;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px}
+#wave{width:100%;height:110px;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.status{color:var(--yellow);font-size:15px;min-height:1.3em;text-align:center}
 
 /* 標籤 */
-.tagBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:7px 12px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--text)}
 .chip.on{color:#111;border-color:transparent}
 .chip.add{border-style:dashed;color:var(--dim)}
 .chip.sm{padding:2px 8px;font-size:12px;cursor:default}
 .recTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-#filterBar{margin-bottom:10px}
+.filterBar{margin-bottom:10px}
 .tagEdit{padding:4px 10px 12px 58px;background:#1d3350;border-bottom:1px solid var(--line)}
 .tagMgr .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-/* 底部列 */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(18,20,23,.96);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));min-height:var(--barH)}
-body.m-rec #playBar,body.m-play #recBar{display:none}
-.recBar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
-.side{height:72px;font-size:17px;border-radius:16px}
-#recBtn{width:92px;height:92px;border-radius:50%;background:var(--red);border:6px solid #3a1d1f;color:#fff;font-size:17px;padding:0}
-#recBtn.on{animation:pulse 1s infinite;background:#c62828}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,79,.6)}50%{box-shadow:0 0 0 14px rgba(255,77,79,0)}}
-#saveBtn:not(:disabled){background:var(--green);border-color:var(--green);color:#06281a}
 
-/* 播放清單 */
+/* 底部列 */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(18,20,23,.96);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));min-height:var(--barH);display:none}
+body.m-idea #ideaBar,body.m-rec #recBar,body.m-play #playBar{display:grid}
+.tri{grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.side{height:72px;font-size:17px;border-radius:16px}
+.bigBtn{width:92px;height:92px;border-radius:50%;color:#fff;font-size:17px;padding:0}
+#recBtn{background:var(--red);border:6px solid #3a1d1f}
+#recBtn.on{animation:pulse 1s infinite;background:#c62828}
+#sttBtn{background:var(--purple);border:6px solid #2e1d3f;color:#1a0b2e}
+#sttBtn.on{animation:pulse 1s infinite;background:var(--red);border-color:#3a1d1f;color:#fff}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,79,.6)}50%{box-shadow:0 0 0 14px rgba(255,77,79,0)}}
+@keyframes pulseP{0%,100%{box-shadow:0 0 0 0 rgba(192,132,252,.6)}50%{box-shadow:0 0 0 14px rgba(192,132,252,0)}}
+#saveBtn:not(:disabled),#ideaSave:not(:disabled){background:var(--green);border-color:var(--green);color:#06281a}
+
+/* 錄音清單 */
 .listHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 #recList{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
 .rec{display:flex;align-items:center;gap:8px;padding:12px 10px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -84,8 +113,7 @@ body.m-rec #playBar,body.m-play #recBar{display:none}
 .acts{display:flex;gap:8px;padding:0 10px 12px 58px;background:#1d3350;border-bottom:1px solid var(--line)}
 .acts button{flex:1;padding:10px 4px;font-size:15px}
 .empty{padding:30px;color:var(--dim);text-align:center}
-/* 迷你播放器 */
-.playBar{display:flex;flex-direction:column;gap:8px}
+#playBar{grid-template-columns:1fr;gap:8px}
 #pbName{font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .pbRow{display:flex;align-items:center;gap:8px}
 #pbSeek{flex:1;accent-color:var(--acc)}
@@ -94,55 +122,102 @@ body.m-rec #playBar,body.m-play #recBar{display:none}
 .pbBtns .side{height:54px}
 #pbPlay{width:64px;height:64px;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff;font-size:24px;padding:0}
 
-/* 設定面板 */
-#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;transform:translateY(105%);transition:transform .22s}
-#sheet.open{transform:none}
-.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+/* 面板 */
+.bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;transform:translateY(105%);transition:transform .22s}
+.sheet.open{transform:none}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
 .fld{margin-bottom:14px}
 .fld .lbl{color:var(--dim);font-size:13px;margin-bottom:6px}
 .fld .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .fld select{flex:1}
 .fileInfo{color:var(--dim);font-size:13px;flex:1;min-width:120px}
+#mergeText{white-space:pre-wrap;line-height:1.7;font-size:17px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto}
 
-/* 電腦版:左清單右錄音,兩邊都顯示 */
 @media(min-width:900px){
   .key{display:inline-block}
-  .seg{display:none}
-  .cols{display:grid;grid-template-columns:1fr 440px;gap:16px;max-width:1300px;margin:0 auto;padding-bottom:16px}
-  body.m-rec .colPlay,body.m-play .colRec{display:block}
-  .colPlay,.colRec{display:block}
+  .cols{max-width:1300px;margin:0 auto;padding-bottom:16px}
+  body.m-rec .pPlay,body.m-play .pRec{display:block}
+  body.m-rec .cols,body.m-play .cols,body.m-idea .cols{display:grid;grid-template-columns:1fr 440px;gap:16px;align-items:start}
+  .pPlay,.pIdeaList{grid-column:1;grid-row:1}
+  .pRec,.pIdeaEd{grid-column:2;grid-row:1;position:sticky;top:76px}
   .bar{position:sticky;bottom:12px;border:1px solid var(--line);border-radius:16px;margin-top:14px}
-  body.m-rec #playBar,body.m-play #playBar{display:flex}
-  body.m-rec #recBar,body.m-play #recBar{display:grid}
-  .colRec{position:sticky;top:80px;align-self:start}
-  #sheet{left:auto;right:16px;bottom:auto;top:70px;width:420px;border-radius:16px;border:1px solid var(--line);transform:translateY(-10px);opacity:0;pointer-events:none;transition:all .18s}
-  #sheet.open{transform:none;opacity:1;pointer-events:auto}
+  body.m-rec #playBar,body.m-play #recBar{display:grid}
+  .sheet{left:auto;right:16px;bottom:auto;top:70px;width:440px;border-radius:16px;border:1px solid var(--line);transform:translateY(-10px);opacity:0;pointer-events:none;transition:all .18s}
+  .sheet.open{transform:none;opacity:1;pointer-events:auto}
+  #mergeSheet{width:640px}
 }
 </style>
 </head>
-<body class="m-rec">
+<body class="m-idea">
 
 <header>
+  <button id="homeBtn" class="hide" title="回首頁 Trang chủ">🏠</button>
   <div class="seg">
-    <button id="mRec" class="on">🎙️ 錄音<small class="vi">Ghi âm</small></button>
+    <button id="mIdea" class="on">📝 靈感<small class="vi">Ý tưởng</small></button>
+    <button id="mRec">🎙️ 錄音<small class="vi">Ghi âm</small></button>
     <button id="mPlay">📋 播放<small class="vi">Nghe lại</small></button>
   </div>
-  <span class="ver">口說錄音 v1.2</span>
+  <span class="ver">v1.6</span>
   <button id="gearBtn" title="設定 Cài đặt">⚙️</button>
 </header>
 
 <div class="cols">
-  <!-- 播放清單 -->
-  <div class="colPlay">
+
+  <!-- ===== 靈感:編輯 ===== -->
+  <div class="pane pIdea pIdeaEd">
+    <div class="stack">
+      <div class="langRow">
+        <span class="dim">辨識語言</span>
+        <button id="lZh" class="on">中文</button>
+        <button id="lVi">Tiếng Việt</button>
+      </div>
+      <div id="sttState"></div>
+      <canvas id="ideaWave"></canvas>
+      <textarea id="ideaText" placeholder="按下方 🎤 開始說話,也可以直接打字&#10;Nhấn 🎤 để nói"></textarea>
+      <div id="livePart" class="hide"></div>
+      <div class="box">
+        <div class="dim" style="margin-bottom:6px">檔名 <span class="vi2">Tên tệp</span></div>
+        <div class="nameRow">
+          <input type="text" id="ifname" enterkeyhint="done">
+          <input type="number" id="iseq" value="1" min="1" inputmode="numeric">
+          <span class="extLbl">.txt</span>
+        </div>
+      </div>
+      <div class="box">
+        <div class="dim" style="margin-bottom:8px">標籤 <span class="vi2">Nhãn</span></div>
+        <div class="chips" id="ideaTagChips"></div>
+      </div>
+      <div class="status" id="ideaStatus"></div>
+    </div>
+    <div id="ideaBar" class="bar tri">
+      <button id="ideaClear" class="side">🧹 清空<small class="vi">Xóa chữ</small></button>
+      <button id="sttBtn" class="bigBtn">🎤 說話<small class="vi">Nói</small></button>
+      <button id="ideaSave" class="side" disabled>💾 儲存<small class="vi">Lưu</small></button>
+    </div>
+  </div>
+
+  <!-- ===== 靈感:清單 ===== -->
+  <div class="pane pIdea pIdeaList">
+    <div class="listHead" style="margin-top:6px">
+      <div><b>📝 靈感清單</b> <span class="vi2">Danh sách ý tưởng</span> <span id="ideaCount" class="dim"></span></div>
+      <button id="mergeBtn" style="padding:8px 10px;font-size:14px">📄 合併閱讀<small class="vi">Đọc gộp</small></button>
+    </div>
+    <div class="ideaTools"><input type="search" id="ideaSearch" placeholder="🔍 搜尋 Tìm kiếm"></div>
+    <div class="chips filterBar" id="ideaFilter"></div>
+    <div id="ideaList"></div>
+  </div>
+
+  <!-- ===== 錄音清單 / 播放 ===== -->
+  <div class="pane pPlay">
     <div class="listHead">
       <div><b>📋 錄音清單</b> <span class="vi2">Danh sách</span> <span id="listCount" class="dim"></span></div>
       <button id="importBtn" style="padding:8px 10px;font-size:14px">📂 加入檔案<small class="vi">Thêm tệp</small></button>
       <input type="file" id="importFile" accept="audio/*" multiple class="hide">
     </div>
-    <div class="chips" id="filterBar"></div>
+    <div class="chips filterBar" id="recFilter"></div>
     <div id="recList"></div>
-    <div id="playBar" class="bar playBar">
+    <div id="playBar" class="bar">
       <div id="pbName">點一筆錄音開始播放 Chọn để phát</div>
       <div class="pbRow"><span class="pbTime" id="pbCur">0:00</span><input type="range" id="pbSeek" min="0" max="1000" value="0"><span class="pbTime" id="pbDur">0:00</span></div>
       <div class="pbBtns">
@@ -153,30 +228,28 @@ body.m-rec #playBar,body.m-play #recBar{display:none}
     </div>
   </div>
 
-  <!-- 錄音 -->
-  <div class="colRec">
-    <div class="recPane">
+  <!-- ===== 錄音 ===== -->
+  <div class="pane pRec">
+    <div class="stack">
       <div id="timer">00:00.0</div>
       <canvas id="wave"></canvas>
-      <div id="status"></div>
-      <div class="nameBox">
+      <div class="status" id="status"></div>
+      <div class="box">
         <div class="dim" style="margin-bottom:6px">檔名 <span class="vi2">Tên tệp</span></div>
         <div class="nameRow">
-          <input type="text" id="fname" value="" enterkeyhint="done">
-          <span class="dim">_</span>
-          <input type="number" id="seq" value="1" min="1" inputmode="numeric" title="流水號 Số thứ tự">
-          <span id="extLbl">.mp3</span>
+          <input type="text" id="fname" enterkeyhint="done">
+          <input type="number" id="seq" value="1" min="1" inputmode="numeric">
+          <span class="extLbl" id="extLbl">.mp3</span>
         </div>
       </div>
-      <div class="tagBox">
-        <div class="dim" style="margin-bottom:8px">標籤 <span class="vi2">Nhãn</span>(可多選,會套用到接下來存的錄音)</div>
+      <div class="box">
+        <div class="dim" style="margin-bottom:8px">標籤 <span class="vi2">Nhãn</span>(會套用到接下來存的錄音)</div>
         <div class="chips" id="recTagChips"></div>
       </div>
-      <div class="textSlot">(預留:轉文字)</div>
     </div>
-    <div id="recBar" class="bar recBar">
+    <div id="recBar" class="bar tri">
       <button id="mineBtn" class="side" disabled>▶ 試聽<span class="key">P</span><small class="vi">Nghe thử</small></button>
-      <button id="recBtn">錄音<small class="vi">Ghi âm</small></button>
+      <button id="recBtn" class="bigBtn">錄音<small class="vi">Ghi âm</small></button>
       <button id="saveBtn" class="side" disabled>💾 儲存<span class="key">Enter</span><small class="vi">Lưu</small></button>
     </div>
     <audio id="player" class="hide"></audio>
@@ -184,21 +257,30 @@ body.m-rec #playBar,body.m-play #recBar{display:none}
 </div>
 
 <!-- 設定 -->
-<div id="sheetBg" class="hide"></div>
-<div id="sheet">
+<div id="sheetBg" class="bg hide"></div>
+<div id="sheet" class="sheet">
   <div class="sheetHead"><b>⚙️ 設定 <span class="vi2">Cài đặt</span></b><button id="sheetClose">✕ 關閉<small class="vi">Đóng</small></button></div>
+  <div class="fld" id="saveWhere"></div>
   <div class="fld">
-    <div class="lbl">格式與音質 <span class="vi2">Định dạng / Chất lượng</span></div>
+    <div class="lbl">錄音格式與音質 <span class="vi2">Định dạng / Chất lượng</span></div>
     <div class="row">
-      <select id="fmt"><option value="mp3" selected>.mp3</option><option value="wav">.wav</option><option value="raw">原始 Gốc</option></select>
+      <select id="fmt"><option value="mp3" selected>.mp3</option><option value="wav">.wav</option><option value="raw">原始格式</option></select>
       <select id="kbps"><option value="128">128k</option><option value="96" selected>96k</option><option value="64">64k</option></select>
     </div>
   </div>
   <div class="fld">
-    <label><input type="checkbox" id="exportOn" checked> 存檔時同時下載/存到資料夾 <span class="vi2">Đồng thời tải về</span></label>
-    <div class="dim" style="margin-top:4px">不勾的話只存在清單裡,需要時再從清單下載。</div>
+    <div class="lbl">麥克風模式 <span class="vi2">Chế độ micro</span></div>
+    <div class="row"><select id="micMode">
+      <option value="voice" selected>降噪(建議)</option>
+      <option value="raw">原音(關閉降噪/回音消除/自動音量)</option>
+    </select></div>
+    <label style="display:block;margin-top:10px"><input type="checkbox" id="waveOn" checked> 錄音時顯示波形 <span class="vi2">Hiện sóng âm</span></label>
+    <div class="dim" id="micInfo" style="margin-top:6px"></div>
   </div>
-  <div class="fld hide" id="dirFld">
+  <div class="fld webOnly">
+    <label><input type="checkbox" id="exportOn"> 存檔時同時下載/存到資料夾 <span class="vi2">Đồng thời tải về</span></label>
+  </div>
+  <div class="fld hide webOnly" id="dirFld">
     <div class="lbl">儲存資料夾 <span class="vi2">Thư mục lưu</span>(電腦 Chrome / Edge)</div>
     <div class="row">
       <button id="dirBtn">📁 選擇<small class="vi">Chọn</small></button>
@@ -206,11 +288,24 @@ body.m-rec #playBar,body.m-play #recBar{display:none}
       <button id="dirClear" class="hide" style="padding:6px 10px;font-size:14px">取消<small class="vi">Bỏ chọn</small></button>
     </div>
   </div>
+  <div class="fld webOnly">
+    <button id="zipBtn" style="width:100%">📦 全部匯出 ZIP<small class="vi">Xuất tất cả</small></button>
+    <div class="dim" style="margin-top:4px">把所有錄音和靈感打包下載,偶爾備份一次。</div>
+  </div>
   <div class="fld tagMgr">
     <div class="lbl">管理標籤 <span class="vi2">Quản lý nhãn</span></div>
     <div id="tagMgr"></div>
   </div>
-  <div class="dim" style="line-height:1.6">錄音一律保存在清單裡。清除瀏覽器資料會一起清掉,重要的記得下載備份。<span class="pcOnly">電腦快捷鍵:空白鍵 錄音/停止、P 試聽、Enter 儲存。</span></div>
+  <div class="dim" style="line-height:1.6">電腦快捷鍵(錄音頁):空白鍵 錄音/停止、P 試聽、Enter 儲存。</div>
+</div>
+
+<!-- 合併閱讀 -->
+<div id="mergeBg" class="bg hide"></div>
+<div id="mergeSheet" class="sheet">
+  <div class="sheetHead"><b>📄 合併閱讀 <span class="vi2">Đọc gộp</span></b>
+    <div style="display:flex;gap:6px"><button id="mergeCopy">📋 複製<small class="vi">Sao chép</small></button><button id="mergeDl" class="webOnly">⬇ .txt</button><button id="mergeClose">✕</button></div></div>
+  <div class="dim" id="mergeInfo" style="margin-bottom:8px"></div>
+  <div id="mergeText"></div>
 </div>
 
 <script>function lamejs(){function X(c){return new Int32Array(c)}function K(c){return new Float32Array(c)}function ca(c){if(1==c.length)return K(c[0]);var k=c[0];c=c.slice(1);for(var n=[],u=0;u<k;u++)n.push(ca(c));return n}function Ia(c){if(1==c.length)return X(c[0]);var k=c[0];c=c.slice(1);for(var n=[],u=0;u<k;u++)n.push(Ia(c));return n}function dc(c){if(1==c.length)return new Int16Array(c[0]);var k=c[0];c=c.slice(1);for(var n=[],u=0;u<k;u++)n.push(dc(c));return n}function Ob(c){if(1==c.length)return Array(c[0]);
@@ -524,64 +619,421 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 <script>
 const $=id=>document.getElementById(id);
 const L=(zh,vi)=>zh+'<small class="vi">'+vi+'</small>';
+const CAP=window.Capacitor;
+const isApp=!!(CAP&&(CAP.isNativePlatform?CAP.isNativePlatform():CAP.getPlatform&&CAP.getPlatform()!=='web'));
+const FS=isApp&&CAP.Plugins?CAP.Plugins.Filesystem:null;
+const SRP=isApp&&CAP.Plugins?CAP.Plugins.SpeechRecognition:null;
+const DIR='工具箱/speak_rec';
+const AUD=/\.(mp3|m4a|wav|ogg|webm|aac)$/i;
 let stream=null,rec=null,chunks=[],blob=null,mime='',t0=0,recDur=0,tick=null,actx=null,analyser=null,raf=null;
 
-// ---------- 模式 / 設定面板 ----------
+// ---------- 模式 / 面板 ----------
+let mode='idea';
 function setMode(m){
-  document.body.classList.toggle('m-rec',m==='rec');document.body.classList.toggle('m-play',m==='play');
-  $('mRec').classList.toggle('on',m==='rec');$('mPlay').classList.toggle('on',m==='play');
-  if(m==='play') renderList();
+  mode=m;
+  ['idea','rec','play'].forEach(x=>document.body.classList.toggle('m-'+x,x===m));
+  $('mIdea').classList.toggle('on',m==='idea');$('mRec').classList.toggle('on',m==='rec');$('mPlay').classList.toggle('on',m==='play');
+  if(m==='play'||m==='rec') renderList();
+  if(m==='idea'){renderIdeas();setTimeout(()=>iw.size(),30);}
+  if(m==='rec') setTimeout(sizeCanvas,30);
   window.scrollTo(0,0);
 }
-$('mRec').onclick=()=>setMode('rec');
-$('mPlay').onclick=()=>{if(rec&&rec.state==='recording') stopRec();setMode('play');};
-function sheet(open){$('sheet').classList.toggle('open',open);$('sheetBg').classList.toggle('hide',!open);}
-$('gearBtn').onclick=()=>sheet(!$('sheet').classList.contains('open'));
-$('sheetClose').onclick=()=>sheet(false);$('sheetBg').onclick=()=>sheet(false);
+$('mIdea').onclick=()=>{if(rec&&rec.state==='recording') stopRec();setMode('idea');};
+$('mRec').onclick=()=>{sttStop();setMode('rec');};
+$('mPlay').onclick=()=>{if(rec&&rec.state==='recording') stopRec();sttStop();setMode('play');};
+function sheet(id,open){$(id).classList.toggle('open',open);$(id==='sheet'?'sheetBg':'mergeBg').classList.toggle('hide',!open);}
+$('gearBtn').onclick=()=>sheet('sheet',!$('sheet').classList.contains('open'));
+$('sheetClose').onclick=()=>sheet('sheet',false);$('sheetBg').onclick=()=>sheet('sheet',false);
+$('mergeClose').onclick=()=>sheet('mergeSheet',false);$('mergeBg').onclick=()=>sheet('mergeSheet',false);
+if(isApp){
+  document.querySelectorAll('.webOnly').forEach(e=>e.classList.add('hide'));
+  $('homeBtn').classList.remove('hide');$('homeBtn').onclick=()=>{location.href='../index.html';};
+  $('saveWhere').innerHTML='<div class="lbl">儲存位置 <span class="vi2">Nơi lưu</span></div><div>📁 Documents/'+DIR+'</div><div class="dim" style="margin-top:4px">錄音和靈感都直接存在這裡,檔案 App 看得到,刪除 App 檔案也還在。</div>';
+}else{
+  $('saveWhere').innerHTML='<div class="dim">網頁版:錄音和靈感存在這個瀏覽器裡,清除瀏覽器資料會一起清掉,記得偶爾「全部匯出」備份。</div>';
+}
 
 // ---------- 資料庫 ----------
 let dbP=null;
 function db(){
-  if(!dbP) dbP=new Promise((res,rej)=>{const r=indexedDB.open('speakRec',1);
-    r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('kv');d.createObjectStore('recs',{keyPath:'id'});};
+  if(!dbP) dbP=new Promise((res,rej)=>{const r=indexedDB.open('speakRec',2);
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if(!d.objectStoreNames.contains('recs')) d.createObjectStore('recs',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('ideas')) d.createObjectStore('ideas',{keyPath:'id'});};
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
   return dbP;
 }
-async function tx(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=()=>rej(t.error);});}
+async function tx(store,m,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,m);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=()=>rej(t.error);});}
 const kvSet=(k,v)=>tx('kv','readwrite',s=>v===null?s.delete(k):s.put(v,k));
 const kvGet=k=>tx('kv','readonly',s=>s.get(k));
-const recPut=r=>tx('recs','readwrite',s=>s.put(r));
-const recDel=id=>tx('recs','readwrite',s=>s.delete(id));
-const recAll=()=>tx('recs','readonly',s=>s.getAll());
+const put=(st,r)=>tx(st,'readwrite',s=>s.put(r));
+const del=(st,id)=>tx(st,'readwrite',s=>s.delete(id));
+const all=st=>tx(st,'readonly',s=>s.getAll());
+const newId=()=>Date.now()+'_'+Math.random().toString(36).slice(2,7);
 if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
-// ---------- 檔名 ----------
+// ---------- App 資料夾 ----------
+const fsPath=fn=>DIR+'/'+fn;
+function b64FromBlob(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b);});}
+function blobFromB64(d,type){const bin=atob(d);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);return new Blob([u],{type});}
+let fsReady=null;
+function fsInit(){if(!fsReady) fsReady=(async()=>{try{await FS.requestPermissions();}catch(e){} try{await FS.mkdir({path:DIR,directory:'DOCUMENTS',recursive:true});}catch(e){} })();return fsReady;}
+async function fsWrite(fn,data){
+  await fsInit();
+  if(typeof data==='string') await FS.writeFile({path:fsPath(fn),data,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+  else await FS.writeFile({path:fsPath(fn),data:await b64FromBlob(data),directory:'DOCUMENTS',recursive:true});
+}
+async function fsReadBlob(fn){const r=await FS.readFile({path:fsPath(fn),directory:'DOCUMENTS'});return blobFromB64(typeof r.data==='string'?r.data:'',/\.mp3$/i.test(fn)?'audio/mpeg':/\.wav$/i.test(fn)?'audio/wav':/\.m4a$/i.test(fn)?'audio/mp4':'audio/webm');}
+async function fsReadText(fn){const r=await FS.readFile({path:fsPath(fn),directory:'DOCUMENTS',encoding:'utf8'});return typeof r.data==='string'?r.data:'';}
+async function fsList(){await fsInit();try{const r=await FS.readdir({path:DIR,directory:'DOCUMENTS'});return (r.files||[]).map(f=>typeof f==='string'?{name:f}:f).filter(f=>f.type!=='directory');}catch(e){return null;}}
+async function fsRename(a,b){await FS.rename({from:fsPath(a),to:fsPath(b),directory:'DOCUMENTS',toDirectory:'DOCUMENTS'});}
+async function fsDelete(fn){try{await FS.deleteFile({path:fsPath(fn),directory:'DOCUMENTS'});}catch(e){}}
+// 把資料夾裡的檔案同步進清單(App 版)
+async function syncFolder(){
+  if(!isApp||!FS) return;
+  const files=await fsList();
+  if(!files) return; // 讀不到資料夾就不動清單
+  const names=new Set(files.map(f=>f.name));
+  const recs=await all('recs'),ideas=await all('ideas');
+  const rn=new Set(recs.map(r=>r.name+'.'+r.ext)),inames=new Set(ideas.map(i=>i.name+'.txt'));
+  for(const r of recs) if(!names.has(r.name+'.'+r.ext)) await del('recs',r.id);
+  for(const i of ideas) if(!names.has(i.name+'.txt')) await del('ideas',i.id);
+  for(const f of files){
+    const m=f.name.match(/^(.*)\.([^.]+)$/);if(!m) continue;
+    const t=f.mtime||f.ctime||Date.now();
+    if(AUD.test(f.name)&&!rn.has(f.name)) await put('recs',{id:newId(),name:m[1],ext:m[2].toLowerCase(),size:f.size||0,dur:0,created:t,tags:[],file:true});
+    else if(/\.txt$/i.test(f.name)&&!inames.has(f.name)){let text='';try{text=await fsReadText(f.name);}catch(e){} await put('ideas',{id:newId(),name:m[1],text,created:t,updated:t,tags:[]});}
+  }
+}
+
+// ---------- 檔名 / 流水號 ----------
 function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
 const clean=n=>n.replace(/[\\/:*?"<>|]/g,'_').trim();
-function baseName(){return clean($('fname').value)||today()+'_';}
-function fullName(){const b=baseName();return b+(/[_\-]$/.test(b)?'':'_')+Math.max(1,parseInt($('seq').value)||1);}
+function joinName(b,n){return b+(/[_\-]$/.test(b)?'':'_')+n;}
+function fullName(bEl,sEl,def){const b=clean($(bEl).value)||def;return joinName(b,Math.max(1,parseInt($(sEl).value)||1));}
+function nextSeq(base,names){
+  base=base||'';const esc=base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('^'+esc+(/[_\-]$/.test(base)?'':'_')+'(\\d+)$');
+  let mx=0;for(const n of names){const m=n.match(re);if(m) mx=Math.max(mx,+m[1]);}
+  return mx+1;
+}
+async function refreshSeq(which){
+  if(which!=='idea'){const n=(await all('recs')).map(r=>r.name);$('seq').value=nextSeq(clean($('fname').value)||today()+'_',n);}
+  if(which!=='rec'){const n=(await all('ideas')).map(r=>r.name);$('iseq').value=nextSeq(clean($('ifname').value)||today()+'_idea_',n);}
+}
+$('fname').value=today()+'_';$('ifname').value=today()+'_idea_';
+let seqT=null;
+$('fname').oninput=()=>{clearTimeout(seqT);seqT=setTimeout(()=>refreshSeq('rec'),300);};
+$('ifname').oninput=()=>{clearTimeout(seqT);seqT=setTimeout(()=>refreshSeq('idea'),300);};
 function rawExt(m){m=m||mime;return m.includes('mp4')?'m4a':m.includes('ogg')?'ogg':m.includes('mpeg')?'mp3':m.includes('wav')?'wav':'webm';}
 function curExt(){const fm=$('fmt').value;return fm==='raw'?rawExt():fm;}
 function updName(){$('extLbl').textContent='.'+curExt();}
-$('fname').value=today()+'_';
-$('fname').oninput=()=>{$('seq').value=1;};
 $('fmt').onchange=()=>{updName();kvSet('fmt',$('fmt').value).catch(()=>{});};
 $('kbps').onchange=()=>kvSet('kbps',$('kbps').value).catch(()=>{});
 
+// ---------- 標籤 ----------
+let tags=[],selA=new Set(),selI=new Set(),filterA=null,filterI=null;
+const TAGC=['#4ea1ff','#3ecf8e','#f5c451','#ff9f43','#c084fc','#ff6b9a','#2dd4bf','#a3e635'];
+const tagColor=t=>TAGC[Math.max(0,tags.indexOf(t))%TAGC.length];
+function chip(t,on,click,small){
+  const b=document.createElement('button');b.className='chip'+(on?' on':'')+(small?' sm':'');b.textContent=(small?'':'🏷️ ')+t;
+  if(on) b.style.background=tagColor(t);
+  if(click) b.onclick=e=>{e.stopPropagation();click();};
+  return b;
+}
+function addChip(after){
+  const b=document.createElement('button');b.className='chip add';b.textContent='＋ 新增 Thêm';
+  b.onclick=async e=>{e.stopPropagation();let t=prompt('新標籤名稱\nTên nhãn mới:');if(t===null) return;t=t.trim().slice(0,20);if(!t) return;
+    if(!tags.includes(t)){tags.push(t);}
+    if(after) await after(t);await saveTags();};
+  return b;
+}
+async function saveTags(){try{await kvSet('tags',tags);await kvSet('selA',[...selA]);await kvSet('selI',[...selI]);}catch(e){} renderTagUI();}
+function renderSel(boxId,set){
+  const c=$(boxId);c.innerHTML='';
+  tags.forEach(t=>c.appendChild(chip(t,set.has(t),()=>{set.has(t)?set.delete(t):set.add(t);saveTags();})));
+  c.appendChild(addChip(t=>{set.add(t);}));
+}
+function renderFilter(boxId,get,setF,after){
+  const c=$(boxId);c.innerHTML='';
+  if(!tags.length){c.classList.add('hide');return;}
+  c.classList.remove('hide');
+  const a=document.createElement('button');a.className='chip'+(get()?'':' on');a.textContent='全部 Tất cả';if(!get()) a.style.background='#e8eaed';
+  a.onclick=()=>{setF(null);after();};c.appendChild(a);
+  tags.forEach(t=>c.appendChild(chip(t,get()===t,()=>{setF(get()===t?null:t);after();})));
+}
+function renderTagUI(){
+  renderSel('recTagChips',selA);renderSel('ideaTagChips',selI);
+  renderFilter('recFilter',()=>filterA,v=>filterA=v,renderList);
+  renderFilter('ideaFilter',()=>filterI,v=>filterI=v,renderIdeas);
+  renderTagMgr();
+}
+function renderTagMgr(){
+  const c=$('tagMgr');c.innerHTML='';
+  if(!tags.length){c.innerHTML='<div class="dim">還沒有標籤,在錄音或靈感畫面按「＋ 新增」</div>';return;}
+  tags.forEach(t=>{
+    const r=document.createElement('div');r.className='row';
+    const sp=document.createElement('span');sp.style.flex='1';sp.appendChild(chip(t,true,null,true));
+    const ren=document.createElement('button');ren.textContent='✏️';ren.style.padding='6px 10px';
+    ren.onclick=async()=>{let n=prompt('標籤改名 Đổi tên nhãn:',t);if(n===null) return;n=n.trim().slice(0,20);if(!n||n===t||tags.includes(n)) return;
+      tags[tags.indexOf(t)]=n;for(const s of [selA,selI]) if(s.delete(t)) s.add(n);if(filterA===t) filterA=n;if(filterI===t) filterI=n;
+      for(const st of ['recs','ideas']) for(const x of await all(st)) if((x.tags||[]).includes(t)){x.tags=x.tags.map(y=>y===t?n:y);await put(st,x);}
+      await saveTags();renderList();renderIdeas();};
+    const dl=document.createElement('button');dl.textContent='🗑️';dl.style.padding='6px 10px';
+    dl.onclick=async()=>{if(!confirm('刪除標籤「'+t+'」?\n錄音和靈感不會被刪除,只是拿掉這個標籤。\nXóa nhãn này?')) return;
+      tags=tags.filter(x=>x!==t);selA.delete(t);selI.delete(t);if(filterA===t) filterA=null;if(filterI===t) filterI=null;
+      for(const st of ['recs','ideas']) for(const x of await all(st)) if((x.tags||[]).includes(t)){x.tags=x.tags.filter(y=>y!==t);await put(st,x);}
+      await saveTags();renderList();renderIdeas();};
+    r.append(sp,ren,dl);c.appendChild(r);
+  });
+}
+
+// ---------- 語音轉文字 ----------
+// base:開始前框裡已有的字;done:之前幾段已確定的字;cur:這一段已確定的字;part:正在辨識、還沒確定的字
+const stt={on:false,lang:'zh-TW',base:'',done:'',cur:'',part:'',web:null,accept:true,t0:0,timer:null,listeners:false};
+const normT=s=>(s||'').replace(/[\s，。！？、,.!?]/g,'').toLowerCase();
+function joinSeg(prev,seg){
+  seg=(seg||'').trim();if(!seg) return prev;
+  const p=normT(prev),q=normT(seg);
+  if(q&&p.endsWith(q)) return prev;                 // 同一句重複送來 → 不加
+  if(q.length>=4){                                  // 幾乎一樣(只差一兩個字)也當作重複
+    const tail=p.slice(-Math.ceil(q.length*1.5)-4);let j=0;
+    for(const ch of tail){if(ch===q[j]) j++;if(j===q.length) break;}
+    if(j===q.length) return prev;
+  }
+  if(!prev||/[\s\n，。！？,.!?、]$/.test(prev)) return prev+seg;
+  return prev+(stt.lang.startsWith('zh')?'，':', ')+seg;
+}
+function sttText(){return joinSeg(joinSeg(stt.base,stt.done),stt.cur);}
+function sttShow(){
+  $('ideaText').value=sttText();
+  $('livePart').textContent=stt.part;
+  $('livePart').classList.toggle('hide',!stt.part);
+  $('ideaSave').disabled=!(sttText()+stt.part).trim();
+}
+function sttUI(on){
+  const b=$('sttBtn');
+  b.classList.toggle('on',on);
+  b.innerHTML=on?L('⏹ 停止','Dừng'):L('🎤 說話','Nói');
+  $('ideaText').classList.toggle('listening',on);
+  $('ideaText').readOnly=on;
+  clearInterval(stt.timer);
+  iw.run(on);
+  const st=$('sttState');
+  if(on){
+    stt.t0=Date.now();
+    const upd=()=>{const s=Math.floor((Date.now()-stt.t0)/1000);st.innerHTML='<span class="dot"></span> 聆聽中 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' ・ 說完按「⏹ 停止」<span class="vi2"> Đang nghe</span>';};
+    upd();stt.timer=setInterval(upd,500);st.className='sttOn';
+  }else{
+    st.className='sttOff';
+    st.innerHTML=$('ideaText').value.trim()?'⏸ 已停止 ・ 可以修改文字、按「💾 儲存」,或再按「🎤 說話」接著講':'';
+  }
+}
+async function sttStart(){
+  if(rec&&rec.state==='recording') stopRec();
+  stt.base=$('ideaText').value;stt.done='';stt.cur='';stt.part='';stt.on=true;sttUI(true);sttShow();
+  if(SRP){
+    try{
+      const av=await SRP.available();if(av&&av.available===false) throw new Error('這支手機沒有語音辨識服務');
+      try{await SRP.requestPermissions();}catch(e){}
+      if(!stt.listeners){
+        stt.listeners=true;
+        SRP.addListener('partialResults',d=>{if(!stt.on||!stt.accept) return;stt.part=(d.matches&&d.matches[0])||'';stt.act=Date.now();sttShow();});
+        try{SRP.addListener('listeningState',s=>{
+          if(s.status==='started'){stt.accept=true;return;}
+          if(s.status==='stopped'){
+            stt.done=joinSeg(stt.done,stt.part);stt.part='';stt.accept=false;sttShow();   // 這段結束後晚到的結果一律忽略
+            if(stt.on) setTimeout(appStart,250);
+          }
+        });}catch(e){}
+      }
+      await appStart();
+    }catch(e){sttFail(e.message||String(e));}
+    return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){sttFail('這個瀏覽器不支援語音辨識,請用手機 Chrome');return;}
+  webStart(SR);
+}
+function webStart(SR){
+  const r=new SR();stt.web=r;stt.cur='';stt.part='';
+  r.lang=stt.lang;r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{
+    if(stt.web!==r) return;
+    // 每次都從這一段的全部結果重新組合,避免同一句被加兩次
+    let fin='',part='';
+    for(let i=0;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal) fin=joinSeg(fin,t); else part+=t;
+    }
+    if(fin!==stt.cur||part!==stt.part) stt.act=Date.now();
+    stt.cur=fin;stt.part=part;sttShow();
+  };
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed') sttFail('沒有麥克風或語音辨識權限');else if(e.error==='network') sttFail('語音辨識需要網路');};
+  r.onend=()=>{
+    if(stt.web!==r) return;
+    stt.done=joinSeg(joinSeg(stt.done,stt.cur),stt.part);stt.cur='';stt.part='';sttShow();
+    if(stt.on) setTimeout(()=>{if(stt.on) webStart(SR);},150);
+  };
+  try{r.start();}catch(e){sttFail(e.message);}
+}
+async function appStart(){
+  if(!stt.on) return;
+  stt.accept=true;
+  try{await SRP.start({language:stt.lang,maxResults:1,partialResults:true,popup:false});}
+  catch(e){if(stt.on) sttFail('語音辨識啟動失敗:'+(e.message||e));}
+}
+function sttFail(msg){stt.on=false;stt.accept=false;sttUI(false);$('sttState').textContent='⚠️ '+msg;}
+// 立刻停止:畫面馬上更新,不等手機回覆
+function sttStop(){
+  if(!stt.on) return;
+  stt.on=false;stt.accept=false;
+  const r=stt.web;stt.web=null;
+  if(r){try{r.onend=null;r.stop();}catch(e){}}
+  if(SRP){try{SRP.stop().catch(()=>{});}catch(e){}}
+  stt.done=joinSeg(joinSeg(stt.done,stt.cur),stt.part);stt.cur='';stt.part='';
+  sttShow();sttUI(false);
+}
+$('sttBtn').onclick=()=>stt.on?sttStop():sttStart();
+function setLang(l){const was=stt.on;if(was) sttStop();stt.lang=l;$('lZh').classList.toggle('on',l==='zh-TW');$('lVi').classList.toggle('on',l==='vi-VN');kvSet('lang',l).catch(()=>{});if(was) sttStart();}
+$('lZh').onclick=()=>setLang('zh-TW');$('lVi').onclick=()=>setLang('vi-VN');
+$('ideaText').oninput=()=>{$('ideaSave').disabled=!$('ideaText').value.trim();};
+$('ideaClear').onclick=()=>{if($('ideaText').value&&!confirm('清空目前的文字?\nXóa nội dung?')) return;sttStop();$('ideaText').value='';stt.base=stt.done=stt.cur=stt.part='';sttShow();$('ideaSave').disabled=true;$('ideaStatus').textContent='';$('sttState').textContent='';};
+
+// ---------- 靈感頁波形(聆聽指示,不是真實音量) ----------
+const iw={c:null,x:null,v:[],raf:0,last:0,
+  size(){const r=this.c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width) return;this.c.width=r.width*d;this.c.height=r.height*d;this.draw(false);},
+  draw(on){
+    const c=this.c,x=this.x,W=c.width,H=c.height,d=window.devicePixelRatio||1,bw=3*d,gap=3*d,n=Math.floor(W/(bw+gap));
+    if(!W) return;
+    x.clearRect(0,0,W,H);x.fillStyle='#323842';x.fillRect(0,H/2-d/2,W,d);
+    const a=this.v.slice(-n);
+    for(let i=0;i<a.length;i++){const h=Math.max(2*d,a[i]*(H-8*d)),px=W-(a.length-i)*(bw+gap);x.fillStyle=on?(a[i]>.3?'#c084fc':'#7c5aa6'):'#4a515c';x.fillRect(px,(H-h)/2,bw,h);}
+  },
+  run(on){
+    cancelAnimationFrame(this.raf);
+    if(!on){this.draw(false);return;}
+    this.v=[];
+    const f=t=>{
+      if(t-this.last>70){
+        const talk=Date.now()-(stt.act||0)<450;
+        this.v.push(talk?.35+Math.random()*.6:.05+Math.random()*.08);
+        if(this.v.length>600) this.v.splice(0,300);
+        this.last=t;this.draw(true);
+      }
+      this.raf=requestAnimationFrame(f);
+    };
+    this.raf=requestAnimationFrame(f);
+  }};
+iw.c=$('ideaWave');iw.x=iw.c.getContext('2d');
+window.addEventListener('resize',()=>iw.size());
+setTimeout(()=>iw.size(),50);
+
+// ---------- 靈感:儲存 / 清單 ----------
+async function saveIdea(){
+  sttStop();
+  const text=$('ideaText').value.trim();if(!text) return;
+  const name=fullName('ifname','iseq',today()+'_idea_'),fn=name+'.txt';
+  const ideas=await all('ideas');const dup=ideas.find(i=>i.name===name);
+  if(dup&&!confirm('已經有「'+fn+'」,要覆蓋嗎?\nĐã có tệp này, ghi đè?')) return;
+  try{
+    if(isApp) await fsWrite(fn,text);
+    else if($('exportOn').checked) await exportFile(new Blob(['﻿'+text],{type:'text/plain'}),fn,true);
+    await put('ideas',{id:dup?dup.id:newId(),name,text,created:dup?dup.created:Date.now(),updated:Date.now(),tags:[...selI],lang:stt.lang});
+    $('ideaText').value='';stt.base=stt.done=stt.cur=stt.part='';sttShow();$('sttState').textContent='';$('ideaSave').disabled=true;
+    $('ideaStatus').textContent='✅ 已儲存:'+fn+(isApp?'(→ 📁 '+DIR+')':'');
+    await refreshSeq('idea');renderIdeas();
+  }catch(e){$('ideaStatus').textContent='儲存失敗:'+(e.message||e);}
+}
+$('ideaSave').onclick=saveIdea;
+let ideaOpen=null,ideaEdit=null,ideaTagEdit=null,ideaExpand=new Set(),ideaShown=[];
+$('ideaSearch').oninput=()=>renderIdeas();
+async function renderIdeas(){
+  let ideas=[];try{ideas=await all('ideas');}catch(e){}
+  ideas.sort((a,b)=>b.created-a.created);
+  const q=$('ideaSearch').value.trim().toLowerCase();
+  ideaShown=ideas.filter(i=>(!filterI||(i.tags||[]).includes(filterI))&&(!q||(i.text+' '+i.name).toLowerCase().includes(q)));
+  $('ideaCount').textContent='('+ideas.length+')';
+  const box=$('ideaList');box.innerHTML='';
+  if(!ideaShown.length){box.innerHTML='<div class="empty">'+(ideas.length?'找不到符合的靈感':'還沒有靈感<br><span class="vi2">Chưa có ý tưởng</span>')+'</div>';return;}
+  for(const it of ideaShown){
+    const c=document.createElement('div');c.className='idea';
+    const top=document.createElement('div');top.className='top';
+    top.innerHTML='<span></span><span></span>';top.children[0].textContent=it.name;top.children[1].textContent=fmtDate(it.created);
+    c.appendChild(top);
+    if(ideaEdit===it.id){
+      const ta=document.createElement('textarea');ta.value=it.text;c.appendChild(ta);
+      const a=document.createElement('div');a.className='acts2';
+      a.innerHTML='<button class="ok">✅ 儲存修改<small class="vi">Lưu</small></button><button class="no">取消<small class="vi">Hủy</small></button>';
+      a.querySelector('.ok').onclick=async()=>{it.text=ta.value;it.updated=Date.now();try{if(isApp) await fsWrite(it.name+'.txt',it.text);}catch(e){} await put('ideas',it);ideaEdit=null;renderIdeas();};
+      a.querySelector('.no').onclick=()=>{ideaEdit=null;renderIdeas();};
+      c.appendChild(a);box.appendChild(c);setTimeout(()=>ta.focus(),50);continue;
+    }
+    const tx=document.createElement('div');tx.className='txt';tx.textContent=it.text;c.appendChild(tx);
+    if(!ideaExpand.has(it.id)&&(it.text.length>90||(it.text.match(/\n/g)||[]).length>3)){
+      tx.classList.add('clamp');
+      const m=document.createElement('button');m.className='more2';m.textContent='▼ 展開全文 Xem thêm';
+      m.onclick=()=>{ideaExpand.add(it.id);renderIdeas();};c.appendChild(m);
+    }
+    const bot=document.createElement('div');bot.className='bot';
+    const sp=document.createElement('div');sp.className='sp';(it.tags||[]).forEach(t=>sp.appendChild(chip(t,true,null,true)));
+    const cp=document.createElement('button');cp.textContent='📋';cp.title='複製 Sao chép';cp.onclick=()=>copyText(it.text,cp);
+    const rmb=document.createElement('button');rmb.textContent='🗑️';rmb.title='刪除 Xóa';rmb.onclick=()=>removeIdea(it);
+    const mo=document.createElement('button');mo.textContent='⋯';mo.onclick=()=>{ideaOpen=ideaOpen===it.id?null:it.id;ideaTagEdit=null;renderIdeas();};
+    bot.append(sp,cp,rmb,mo);c.appendChild(bot);
+    if(ideaOpen===it.id){
+      const a=document.createElement('div');a.className='acts2';
+      a.innerHTML='<button class="ed">✏️ 修改<small class="vi">Sửa</small></button><button class="tg">🏷️ 標籤<small class="vi">Nhãn</small></button>'+(isApp?'':'<button class="dl">⬇ 下載<small class="vi">Tải về</small></button>')+'<button class="rm">🗑️ 刪除<small class="vi">Xóa</small></button>';
+      a.querySelector('.ed').onclick=()=>{ideaEdit=it.id;ideaOpen=null;renderIdeas();};
+      a.querySelector('.tg').onclick=()=>{ideaTagEdit=ideaTagEdit===it.id?null:it.id;renderIdeas();};
+      if(!isApp) a.querySelector('.dl').onclick=()=>exportFile(new Blob(['﻿'+it.text],{type:'text/plain'}),it.name+'.txt',true);
+      a.querySelector('.rm').onclick=()=>removeIdea(it);
+      c.appendChild(a);
+      if(ideaTagEdit===it.id){
+        const te=document.createElement('div');te.className='chips';te.style.marginTop='8px';
+        tags.forEach(t=>te.appendChild(chip(t,(it.tags||[]).includes(t),async()=>{const s=new Set(it.tags||[]);s.has(t)?s.delete(t):s.add(t);it.tags=tags.filter(x=>s.has(x));await put('ideas',it);renderIdeas();})));
+        te.appendChild(addChip(async t=>{it.tags=[...new Set([...(it.tags||[]),t])];await put('ideas',it);renderIdeas();}));
+        c.appendChild(te);
+      }
+    }
+    box.appendChild(c);
+  }
+}
+async function removeIdea(it){
+  if(!confirm('確定刪除「'+it.name+'.txt」?\nXóa ý tưởng này?'+(isApp?'\n\n手機資料夾裡的檔案也會一起刪除。':''))) return;
+  if(isApp) await fsDelete(it.name+'.txt');
+  await del('ideas',it.id);ideaOpen=null;renderIdeas();refreshSeq('idea');
+}
+function copyText(t,btn){
+  const done=()=>{if(btn){const o=btn.textContent;btn.textContent='✅';setTimeout(()=>btn.textContent=o,1200);}};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,done));
+  else fallbackCopy(t,done);
+}
+function fallbackCopy(t,done){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
+function mergedText(){
+  return [...ideaShown].sort((a,b)=>a.created-b.created).map(i=>'【'+i.name+'】'+fmtDate(i.created)+((i.tags||[]).length?'  🏷️'+i.tags.join('、'):'')+'\n'+i.text).join('\n\n');
+}
+$('mergeBtn').onclick=()=>{
+  $('mergeInfo').textContent='目前篩選出 '+ideaShown.length+' 筆,由舊到新排列'+(filterI?'(標籤:'+filterI+')':'')+($('ideaSearch').value?'(搜尋:'+$('ideaSearch').value+')':'');
+  $('mergeText').textContent=mergedText()||'(沒有靈感)';
+  sheet('mergeSheet',true);
+};
+$('mergeCopy').onclick=()=>copyText(mergedText(),$('mergeCopy'));
+$('mergeDl').onclick=()=>exportFile(new Blob(['﻿'+mergedText()],{type:'text/plain'}),today()+'_idea_合併.txt',true);
+
 // ---------- 波形 ----------
 const cv=$('wave'),cx=cv.getContext('2d');let peaks=[],lastPush=0;
-function sizeCanvas(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);drawWave();}
+function sizeCanvas(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width) return;cv.width=r.width*d;cv.height=r.height*d;drawWave();}
 window.addEventListener('resize',sizeCanvas);
 function drawWave(){
   const W=cv.width,H=cv.height,d=window.devicePixelRatio||1,bw=4*d,gap=3*d,n=Math.floor(W/(bw+gap));
-  cx.clearRect(0,0,W,H);
-  cx.fillStyle='#323842';cx.fillRect(0,H/2-d/2,W,d);
-  const recOn=rec&&rec.state==='recording';
-  const arr=peaks.slice(-n);
+  if(!W) return;
+  cx.clearRect(0,0,W,H);cx.fillStyle='#323842';cx.fillRect(0,H/2-d/2,W,d);
+  const on=rec&&rec.state==='recording',arr=peaks.slice(-n);
   for(let i=0;i<arr.length;i++){
-    const v=arr[i],h=Math.max(2*d,v*(H-10*d));
-    const x=W-(arr.length-i)*(bw+gap);
-    cx.fillStyle=!recOn?'#4a6a8f':v>.92?'#ff4d4f':v>.7?'#f5c451':'#3ecf8e';
+    const v=arr[i],h=Math.max(2*d,v*(H-10*d)),x=W-(arr.length-i)*(bw+gap);
+    cx.fillStyle=!on?'#4a6a8f':v>.92?'#ff4d4f':v>.7?'#f5c451':'#3ecf8e';
     cx.fillRect(x,(H-h)/2,bw,h);
   }
 }
@@ -596,16 +1048,23 @@ async function startRec(){
   stopAll();
   try{
     if(!stream){
-      stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      actx=new (window.AudioContext||window.webkitAudioContext)();
-      analyser=actx.createAnalyser();analyser.fftSize=1024;
-      actx.createMediaStreamSource(stream).connect(analyser);
+      const raw=$('micMode').value==='raw';
+      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:!raw,noiseSuppression:!raw,autoGainControl:!raw}});
+      const tr=stream.getAudioTracks()[0],st=tr.getSettings?tr.getSettings():{};
+      $('micInfo').textContent='目前麥克風:'+(st.sampleRate?st.sampleRate+' Hz、':'')+'降噪'+(st.noiseSuppression?'開':'關');
+      if($('waveOn').checked){
+        try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback',sampleRate:st.sampleRate||undefined});}
+        catch(e){actx=new (window.AudioContext||window.webkitAudioContext)();}
+        analyser=actx.createAnalyser();analyser.fftSize=1024;
+        actx.createMediaStreamSource(stream).connect(analyser);
+      }
     }
-    if(actx.state==='suspended') await actx.resume();
+    if(actx&&actx.state==='suspended') await actx.resume();
   }catch(e){status('無法使用麥克風:請允許麥克風權限');return;}
   clearTake();
   mime=pickMime();
-  rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  const ro={audioBitsPerSecond:128000};if(mime) ro.mimeType=mime;
+  try{rec=new MediaRecorder(stream,ro);}catch(e){rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}
   mime=rec.mimeType||mime;updName();
   chunks=[];peaks=[];
   rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
@@ -613,13 +1072,11 @@ async function startRec(){
     blob=new Blob(chunks,{type:mime});
     $('player').src=URL.createObjectURL(blob);
     $('saveBtn').disabled=$('mineBtn').disabled=false;
-    status('錄好了:可以試聽、改檔名、儲存');
-    drawWave();
+    status('錄好了:可以試聽、改檔名、儲存');drawWave();
   };
-  rec.start();
-  t0=performance.now();
+  rec.start();t0=performance.now();
   tick=setInterval(()=>$('timer').textContent=fmtTime(performance.now()-t0),100);
-  meterLoop();
+  if(analyser) meterLoop(); else{peaks=[];drawWave();}
   $('recBtn').classList.add('on');$('recBtn').innerHTML=L('停止','Dừng');
   status('錄音中…');
 }
@@ -645,46 +1102,48 @@ function clearTake(){
   peaks=[];drawWave();
 }
 $('recBtn').onclick=()=>{rec&&rec.state==='recording'?stopRec():startRec();};
-$('mineBtn').onclick=()=>{
-  if(!blob) return;
-  const p=$('player');
-  if(!p.paused){p.pause();return;}
-  stopAll();p.currentTime=0;p.play().catch(()=>{});
-};
+$('mineBtn').onclick=()=>{if(!blob) return;const p=$('player');if(!p.paused){p.pause();return;}stopAll();p.currentTime=0;p.play().catch(()=>{});};
 $('player').onplay=()=>$('mineBtn').innerHTML=L('⏸ 停止','Dừng');
-$('player').onpause=$('player').onended=()=>$('mineBtn').innerHTML=L('▶ 試聽','Nghe thử')+'';
+$('player').onpause=$('player').onended=()=>$('mineBtn').innerHTML=L('▶ 試聽','Nghe thử');
 function fmtTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');}
 function status(t){$('status').textContent=t;}
+function releaseMic(){
+  if(rec&&rec.state==='recording') return;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  if(actx){try{actx.close();}catch(e){}actx=null;analyser=null;}
+  $('micInfo').textContent='設定已更換,下次錄音生效。';
+}
+$('micMode').onchange=()=>{kvSet('micMode',$('micMode').value).catch(()=>{});releaseMic();};
+$('waveOn').onchange=()=>{kvSet('waveOn',$('waveOn').checked).catch(()=>{});releaseMic();};
 
-// ---------- 儲存 ----------
+// ---------- 儲存錄音 ----------
 let saving=false;
 async function save(){
   if(!blob||saving) return;
   if(document.activeElement) document.activeElement.blur();
   saving=true;
   try{
-    const name=fullName();
-    const wantExport=$('exportOn').checked;
+    const name=fullName('fname','seq',today()+'_');
+    const wantExport=!isApp&&$('exportOn').checked;
     if(wantExport&&dirH) await ensurePerm(true);
-    let out=blob,ext;
-    const fm=$('fmt').value;
+    let out=blob,ext;const fm=$('fmt').value;
     if(fm==='wav'||fm==='mp3'){
       status('轉換成 '+fm.toUpperCase()+' 中…');
       try{out=fm==='wav'?await toWav(blob):await toMp3(blob,+$('kbps').value);ext=fm;}
       catch(e){status('轉換失敗,改存原始格式');ext=rawExt();}
     }else ext=rawExt();
     const fn=name+'.'+ext;
-    const all=await recAll();
-    const dup=all.find(r=>r.name+'.'+r.ext===fn);
-    if(dup&&!confirm('清單裡已經有「'+fn+'」,要覆蓋嗎?\nĐã có tệp này, ghi đè?')){status('已取消儲存 Đã hủy');return;}
-    await recPut({id:dup?dup.id:Date.now()+'_'+Math.random().toString(36).slice(2,7),name,ext,blob:out,size:out.size,dur:recDur,created:Date.now(),tags:[...selTags]});
+    const recs=await all('recs');const dup=recs.find(r=>r.name+'.'+r.ext===fn);
+    if(dup&&!confirm('已經有「'+fn+'」,要覆蓋嗎?\nĐã có tệp này, ghi đè?')){status('已取消儲存 Đã hủy');return;}
     let where='清單';
-    if(wantExport) where+=' + '+await exportFile(out,fn,true);
-    $('seq').value=Math.max(1,parseInt($('seq').value)||1)+1;
+    const r={id:dup?dup.id:newId(),name,ext,size:out.size,dur:recDur,created:Date.now(),tags:[...selA]};
+    if(isApp){await fsWrite(fn,out);r.file=true;where='📁 '+DIR;memBlob.set(r.id,out);}
+    else{r.blob=out;if(wantExport) where+=' + '+await exportFile(out,fn,true);}
+    await put('recs',r);
     clearTake();
-    status('✅ 已儲存:'+fn+(selTags.size?' 🏷️'+[...selTags].join('、'):'')+'(→ '+where+')');
-    renderList();
-  }catch(e){status('儲存失敗:'+e.message);}
+    status('✅ 已儲存:'+fn+(selA.size?' 🏷️'+[...selA].join('、'):'')+'(→ '+where+')');
+    await refreshSeq('rec');renderList();
+  }catch(e){status('儲存失敗:'+(e.message||e));}
   finally{saving=false;}
 }
 $('saveBtn').onclick=save;
@@ -692,39 +1151,30 @@ $('saveBtn').onclick=save;
 async function exportFile(out,fn,askOverwrite){
   if(dirH&&dirOK){
     try{
-      let exists=false;
-      try{await dirH.getFileHandle(fn);exists=true;}catch(e){}
-      if(exists&&askOverwrite&&!confirm('資料夾裡已經有「'+fn+'」,要覆蓋嗎?\nĐã có tệp này, ghi đè?')) return '資料夾(未覆蓋)';
-      const fh=await dirH.getFileHandle(fn,{create:true});
-      const w=await fh.createWritable();await w.write(out);await w.close();
+      let exists=false;try{await dirH.getFileHandle(fn);exists=true;}catch(e){}
+      if(exists&&askOverwrite&&!confirm('資料夾裡已經有「'+fn+'」,要覆蓋嗎?')) return '資料夾(未覆蓋)';
+      const fh=await dirH.getFileHandle(fn,{create:true});const w=await fh.createWritable();await w.write(out);await w.close();
       return '📁 '+dirH.name;
     }catch(e){}
   }
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(out);a.download=fn;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download=fn;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   return '下載';
 }
 
 // ---------- 轉檔 ----------
 async function decodeMono(b){
-  const ctx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  if(!window._decCtx) window._decCtx=new (window.AudioContext||window.webkitAudioContext)();
   const ab0=await b.arrayBuffer();
-  const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab0,res,rej));
-  const ch=buf.numberOfChannels,len=buf.length;
-  const data=new Float32Array(len);
+  const buf=await new Promise((res,rej)=>window._decCtx.decodeAudioData(ab0,res,rej));
+  const ch=buf.numberOfChannels,len=buf.length,data=new Float32Array(len);
   for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++) data[i]+=d[i]/ch;}
   return {data,sr:buf.sampleRate};
 }
 async function toMp3(b,kbps){
   let {data,sr}=await decodeMono(b);
   const ok=[48000,44100,32000,24000,22050,16000,12000,11025,8000];
-  if(!ok.includes(sr)){
-    const n=Math.round(data.length*44100/sr),r=new Float32Array(n),k=sr/44100;
-    for(let i=0;i<n;i++){const x=i*k,j=Math.floor(x),f=x-j;r[i]=(data[j]||0)*(1-f)+(data[j+1]||0)*f;}
-    data=r;sr=44100;
-  }
+  if(!ok.includes(sr)){const n=Math.round(data.length*44100/sr),r=new Float32Array(n),k=sr/44100;for(let i=0;i<n;i++){const x=i*k,j=Math.floor(x),f=x-j;r[i]=(data[j]||0)*(1-f)+(data[j+1]||0)*f;}data=r;sr=44100;}
   const pcm=new Int16Array(data.length);
   for(let i=0;i<data.length;i++){const s=Math.max(-1,Math.min(1,data[i]));pcm[i]=s<0?s*0x8000:s*0x7FFF;}
   const enc=new lamejs.Mp3Encoder(1,sr,kbps),parts=[];
@@ -744,115 +1194,68 @@ async function toWav(b){
   return new Blob([ab],{type:'audio/wav'});
 }
 
-// ---------- 清單 + 播放器 ----------
-const lp=new Audio();let list=[],curId=null,lpURL=null,openId=null,seeking=false,editTagId=null,filterTag=null;
-
-// ---------- 標籤 ----------
-let tags=[],selTags=new Set();
-const TAGC=['#4ea1ff','#3ecf8e','#f5c451','#ff9f43','#c084fc','#ff6b9a','#2dd4bf','#a3e635'];
-const tagColor=t=>TAGC[Math.max(0,tags.indexOf(t))%TAGC.length];
-function chip(t,on,click,small){
-  const b=document.createElement('button');b.className='chip'+(on?' on':'')+(small?' sm':'');b.textContent=(small?'':'🏷️ ')+t;
-  if(on) b.style.background=tagColor(t);
-  if(click) b.onclick=e=>{e.stopPropagation();click();}; else b.disabled=!small?false:false;
-  return b;
-}
-function addChip(after){
-  const b=document.createElement('button');b.className='chip add';b.textContent='＋ 新增 Thêm';
-  b.onclick=async e=>{e.stopPropagation();let t=prompt('新標籤名稱\nTên nhãn mới:');if(t===null) return;t=t.trim().slice(0,20);if(!t) return;
-    if(!tags.includes(t)){tags.push(t);await saveTags();}
-    if(after) await after(t);};
-  return b;
-}
-async function saveTags(){try{await kvSet('tags',tags);await kvSet('selTags',[...selTags]);}catch(e){} renderRecTags();renderTagMgr();renderFilter();}
-function renderRecTags(){
-  const c=$('recTagChips');c.innerHTML='';
-  tags.forEach(t=>c.appendChild(chip(t,selTags.has(t),()=>{selTags.has(t)?selTags.delete(t):selTags.add(t);saveTags();})));
-  c.appendChild(addChip(t=>{selTags.add(t);return saveTags();}));
-}
-function renderFilter(){
-  const c=$('filterBar');c.innerHTML='';
-  if(!tags.length){c.classList.add('hide');return;}
-  c.classList.remove('hide');
-  const all=document.createElement('button');all.className='chip'+(filterTag?'':' on');all.textContent='全部 Tất cả';if(!filterTag) all.style.background='#e8eaed';
-  all.onclick=()=>{filterTag=null;renderList();};c.appendChild(all);
-  tags.forEach(t=>c.appendChild(chip(t,filterTag===t,()=>{filterTag=filterTag===t?null:t;renderList();})));
-}
-function renderTagMgr(){
-  const c=$('tagMgr');c.innerHTML='';
-  if(!tags.length){c.innerHTML='<div class="dim">還沒有標籤,在錄音畫面按「＋ 新增」</div>';return;}
-  tags.forEach(t=>{
-    const r=document.createElement('div');r.className='row';
-    const sp=document.createElement('span');sp.style.flex='1';sp.appendChild(chip(t,true,null,true));
-    const ren=document.createElement('button');ren.textContent='✏️';ren.style.padding='6px 10px';
-    ren.onclick=async()=>{let n=prompt('標籤改名 Đổi tên nhãn:',t);if(n===null) return;n=n.trim().slice(0,20);if(!n||n===t||tags.includes(n)) return;
-      tags[tags.indexOf(t)]=n;if(selTags.delete(t)) selTags.add(n);if(filterTag===t) filterTag=n;
-      for(const x of await recAll()) if((x.tags||[]).includes(t)){x.tags=x.tags.map(y=>y===t?n:y);await recPut(x);}
-      await saveTags();renderList();};
-    const del=document.createElement('button');del.textContent='🗑️';del.style.padding='6px 10px';
-    del.onclick=async()=>{if(!confirm('刪除標籤「'+t+'」?\n錄音不會被刪除,只是拿掉這個標籤。\nXóa nhãn này?')) return;
-      tags=tags.filter(x=>x!==t);selTags.delete(t);if(filterTag===t) filterTag=null;
-      for(const x of await recAll()) if((x.tags||[]).includes(t)){x.tags=x.tags.filter(y=>y!==t);await recPut(x);}
-      await saveTags();renderList();};
-    r.append(sp,ren,del);c.appendChild(r);
-  });
-}
+// ---------- 錄音清單 + 播放器 ----------
+const lp=new Audio();let list=[],curId=null,lpURL=null,openId=null,seeking=false,editTagId=null;
+const memBlob=new Map();
 function stopAll(){lp.pause();$('player').pause();}
-function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
+function fmtSize(n){return !n?'':n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
 function fmtDur(s){if(!s||!isFinite(s)) return '0:00';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function fmtDate(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 async function renderList(){
-  try{list=await recAll();}catch(e){list=[];}
+  try{list=await all('recs');}catch(e){list=[];}
   list.sort((a,b)=>b.created-a.created);
-  renderFilter();
   $('listCount').textContent='('+list.length+')';
   const box=$('recList');box.innerHTML='';
-  if(!list.length){box.innerHTML='<div class="empty">還沒有錄音<br><span class="vi2">Chưa có bản ghi</span></div>';return;}
-  const shown=filterTag?list.filter(r=>(r.tags||[]).includes(filterTag)):list;
-  if(!shown.length){box.innerHTML='<div class="empty">這個標籤還沒有錄音</div>';return;}
+  const shown=filterA?list.filter(r=>(r.tags||[]).includes(filterA)):list;
+  if(!shown.length){box.innerHTML='<div class="empty">'+(list.length?'這個標籤還沒有錄音':'還沒有錄音<br><span class="vi2">Chưa có bản ghi</span>')+'</div>';return;}
   for(const r of shown){
     const d=document.createElement('div');d.className='rec'+(r.id===curId?' cur':'');
-    d.innerHTML='<div class="ic"></div><div class="info"><div class="nm"></div><div class="meta"></div></div><button class="more" title="更多 Thêm">⋯</button>';
+    d.innerHTML='<div class="ic"></div><div class="info"><div class="nm"></div><div class="meta"></div></div><button class="more">⋯</button>';
     d.querySelector('.ic').textContent=r.id===curId&&!lp.paused?'⏸':'▶';
     d.querySelector('.nm').textContent=r.name+'.'+r.ext;
     d.querySelector('.meta').textContent=[fmtDate(r.created),r.dur?fmtDur(r.dur):'',fmtSize(r.size)].filter(Boolean).join(' ・ ');
     if((r.tags||[]).length){const tg=document.createElement('div');tg.className='recTags';r.tags.forEach(t=>tg.appendChild(chip(t,true,null,true)));d.querySelector('.info').appendChild(tg);}
     d.onclick=e=>{if(e.target.closest('.more')) return;playRec(r);};
-    d.querySelector('.more').onclick=()=>{openId=openId===r.id?null:r.id;renderList();};
+    d.querySelector('.more').onclick=()=>{openId=openId===r.id?null:r.id;editTagId=null;renderList();};
     box.appendChild(d);
     if(openId===r.id){
       const a=document.createElement('div');a.className='acts';
-      a.innerHTML='<button class="ren">✏️ 改名<small class="vi">Đổi tên</small></button><button class="tg">🏷️ 標籤<small class="vi">Nhãn</small></button><button class="dl">⬇ 下載<small class="vi">Tải về</small></button><button class="del">🗑️ 刪除<small class="vi">Xóa</small></button>';
-      a.querySelector('.tg').onclick=()=>{editTagId=editTagId===r.id?null:r.id;renderList();};
+      a.innerHTML='<button class="ren">✏️ 改名<small class="vi">Đổi tên</small></button><button class="tg">🏷️ 標籤<small class="vi">Nhãn</small></button>'+(isApp?'':'<button class="dl">⬇ 下載<small class="vi">Tải về</small></button>')+'<button class="del">🗑️ 刪除<small class="vi">Xóa</small></button>';
       a.querySelector('.ren').onclick=()=>renameRec(r);
-      a.querySelector('.dl').onclick=async()=>{if(dirH) await ensurePerm(true);const w=await exportFile(r.blob,r.name+'.'+r.ext,true);toast('已匯出 → '+w);};
+      a.querySelector('.tg').onclick=()=>{editTagId=editTagId===r.id?null:r.id;renderList();};
+      if(!isApp) a.querySelector('.dl').onclick=async()=>{if(dirH) await ensurePerm(true);const w=await exportFile(r.blob,r.name+'.'+r.ext,true);$('pbName').textContent='已匯出 → '+w;};
       a.querySelector('.del').onclick=()=>deleteRec(r);
       box.appendChild(a);
       if(editTagId===r.id){
         const te=document.createElement('div');te.className='tagEdit chips';
-        tags.forEach(t=>te.appendChild(chip(t,(r.tags||[]).includes(t),async()=>{
-          const cur=new Set(r.tags||[]);cur.has(t)?cur.delete(t):cur.add(t);r.tags=tags.filter(x=>cur.has(x));await recPut(r);renderList();
-        })));
-        te.appendChild(addChip(async t=>{r.tags=[...new Set([...(r.tags||[]),t])];await recPut(r);renderList();}));
+        tags.forEach(t=>te.appendChild(chip(t,(r.tags||[]).includes(t),async()=>{const s=new Set(r.tags||[]);s.has(t)?s.delete(t):s.add(t);r.tags=tags.filter(x=>s.has(x));await put('recs',r);renderList();})));
+        te.appendChild(addChip(async t=>{r.tags=[...new Set([...(r.tags||[]),t])];await put('recs',r);renderList();}));
         box.appendChild(te);
       }
     }
   }
 }
-function toast(t){$('pbName').textContent=t;setTimeout(updPB,2500);}
-function playRec(r){
+async function getBlob(r){
+  if(r.blob) return r.blob;
+  if(memBlob.has(r.id)) return memBlob.get(r.id);
+  const b=await fsReadBlob(r.name+'.'+r.ext);memBlob.set(r.id,b);return b;
+}
+async function playRec(r){
   if(curId===r.id&&lp.src){lp.paused?lp.play():lp.pause();return;}
   stopAll();
-  if(lpURL) URL.revokeObjectURL(lpURL);
-  lpURL=URL.createObjectURL(r.blob);lp.src=lpURL;curId=r.id;
-  lp.play().catch(()=>toast('無法播放這個檔案'));
+  try{
+    const b=await getBlob(r);
+    if(lpURL) URL.revokeObjectURL(lpURL);
+    lpURL=URL.createObjectURL(b);lp.src=lpURL;curId=r.id;
+    await lp.play();
+  }catch(e){$('pbName').textContent='無法播放這個檔案';}
   renderList();updPB();
 }
 function step(d){
-  if(!list.length) return;
-  let k=list.findIndex(x=>x.id===curId);
-  k=k<0?0:k+d;
-  if(k>=0&&k<list.length) playRec(list[k]);
+  const shown=filterA?list.filter(r=>(r.tags||[]).includes(filterA)):list;
+  if(!shown.length) return;
+  let k=shown.findIndex(x=>x.id===curId);k=k<0?0:k+d;
+  if(k>=0&&k<shown.length) playRec(shown[k]);
 }
 function updPB(){
   const r=list.find(x=>x.id===curId);
@@ -862,97 +1265,129 @@ function updPB(){
   if(!seeking){$('pbCur').textContent=fmtDur(lp.currentTime);$('pbSeek').value=lp.duration?Math.round(lp.currentTime/lp.duration*1000):0;}
 }
 lp.ontimeupdate=updPB;lp.onloadedmetadata=updPB;
-lp.onplay=lp.onpause=()=>{updPB();document.querySelectorAll('.rec.cur .ic').forEach(x=>x.textContent=lp.paused?'▶':'⏸');};
-lp.onended=()=>{updPB();};
+lp.onplay=lp.onpause=lp.onended=()=>{updPB();document.querySelectorAll('.rec.cur .ic').forEach(x=>x.textContent=lp.paused?'▶':'⏸');};
 $('pbPlay').onclick=()=>{if(!lp.src){if(list.length) playRec(list[0]);return;}lp.paused?lp.play():lp.pause();};
-$('pbPrev').onclick=()=>step(-1);
-$('pbNext').onclick=()=>step(1);
+$('pbPrev').onclick=()=>step(-1);$('pbNext').onclick=()=>step(1);
 $('pbSeek').oninput=()=>{seeking=true;if(lp.duration) $('pbCur').textContent=fmtDur($('pbSeek').value/1000*lp.duration);};
 $('pbSeek').onchange=()=>{if(lp.duration) lp.currentTime=$('pbSeek').value/1000*lp.duration;seeking=false;};
 
 async function renameRec(r){
   const old=r.name+'.'+r.ext;
   let n=prompt('新的檔名(不用打副檔名)\nTên mới:',r.name);
-  if(n===null) return;
-  n=clean(n);if(!n||n===r.name) return;
+  if(n===null) return;n=clean(n);if(!n||n===r.name) return;
   const fn=n+'.'+r.ext;
-  const all=await recAll();
-  if(all.some(x=>x.id!==r.id&&x.name+'.'+r.ext===fn)){alert('清單裡已經有「'+fn+'」了\nTên này đã tồn tại');return;}
-  if(dirH&&await ensurePerm(true)){
-    try{
-      const fh=await dirH.getFileHandle(old);
-      let taken=false;try{await dirH.getFileHandle(fn);taken=true;}catch(e){}
-      if(!taken){
-        if(fh.move) await fh.move(fn);
-        else{const f=await fh.getFile();const nh=await dirH.getFileHandle(fn,{create:true});const w=await nh.createWritable();await w.write(f);await w.close();await dirH.removeEntry(old);}
-      }
-    }catch(e){}
-  }
-  r.name=n;await recPut(r);
-  renderList();updPB();
+  if((await all('recs')).some(x=>x.id!==r.id&&x.name+'.'+r.ext===fn)){alert('已經有「'+fn+'」了\nTên này đã tồn tại');return;}
+  try{
+    if(isApp) await fsRename(old,fn);
+    else if(dirH&&await ensurePerm(true)){
+      try{const fh=await dirH.getFileHandle(old);let taken=false;try{await dirH.getFileHandle(fn);taken=true;}catch(e){}
+        if(!taken){if(fh.move) await fh.move(fn);else{const f=await fh.getFile();const nh=await dirH.getFileHandle(fn,{create:true});const w=await nh.createWritable();await w.write(f);await w.close();await dirH.removeEntry(old);}}}catch(e){}
+    }
+  }catch(e){alert('改名失敗:'+(e.message||e));return;}
+  r.name=n;await put('recs',r);renderList();updPB();refreshSeq('rec');
 }
 async function deleteRec(r){
-  const fn=r.name+'.'+r.ext;
-  let inFolder=false;
-  if(dirH&&await ensurePerm(true)){try{await dirH.getFileHandle(fn);inFolder=true;}catch(e){}}
-  const msg='確定刪除「'+fn+'」?\nXóa tệp này?'+(inFolder?'\n\n資料夾「'+dirH.name+'」裡的同名檔案也會一起刪除,不會進資源回收筒。':'\n\n(已下載出去的檔案不受影響)');
+  const fn=r.name+'.'+r.ext;let inFolder=false;
+  if(!isApp&&dirH&&await ensurePerm(true)){try{await dirH.getFileHandle(fn);inFolder=true;}catch(e){}}
+  const msg='確定刪除「'+fn+'」?\nXóa tệp này?'+(isApp?'\n\n手機資料夾裡的檔案也會一起刪除。':inFolder?'\n\n資料夾「'+dirH.name+'」裡的同名檔案也會一起刪除。':'');
   if(!confirm(msg)) return;
   if(curId===r.id){lp.pause();lp.removeAttribute('src');curId=null;}
-  if(inFolder){try{await dirH.removeEntry(fn);}catch(e){}}
-  await recDel(r.id);openId=null;
-  renderList();updPB();
+  if(isApp) await fsDelete(fn);else if(inFolder){try{await dirH.removeEntry(fn);}catch(e){}}
+  await del('recs',r.id);memBlob.delete(r.id);openId=null;
+  renderList();updPB();refreshSeq('rec');
 }
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{
   for(const f of e.target.files){
-    const m=f.name.match(/^(.*?)(?:\.([^.]+))?$/);
-    await recPut({id:Date.now()+'_'+Math.random().toString(36).slice(2,7),name:m[1],ext:(m[2]||rawExt(f.type)).toLowerCase(),blob:f,size:f.size,dur:0,created:f.lastModified||Date.now()});
+    const m=f.name.match(/^(.*?)(?:\.([^.]+))?$/),ext=(m[2]||rawExt(f.type)).toLowerCase();
+    const r={id:newId(),name:m[1],ext,size:f.size,dur:0,created:f.lastModified||Date.now(),tags:[]};
+    if(isApp){await fsWrite(m[1]+'.'+ext,f);r.file=true;}else r.blob=f;
+    await put('recs',r);
   }
-  e.target.value='';renderList();
+  e.target.value='';renderList();refreshSeq('rec');
 };
 
-// ---------- 儲存資料夾(電腦 Chrome / Edge) ----------
+// ---------- 全部匯出 ZIP(網頁版) ----------
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h,nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c,nm);off+=30+nm.length+data.length;
+  }
+  const cs=cen.reduce((s,x)=>s+(x.byteLength||x.length),0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'});
+}
+$('zipBtn').onclick=async()=>{
+  const files=[];
+  for(const r of await all('recs')) if(r.blob) files.push({name:'錄音/'+r.name+'.'+r.ext,blob:r.blob});
+  for(const i of await all('ideas')) files.push({name:'靈感/'+i.name+'.txt',blob:new Blob(['﻿'+i.text])});
+  if(!files.length){alert('還沒有東西可以匯出');return;}
+  $('zipBtn').disabled=true;
+  try{const z=await makeZip(files);await exportFile(z,'口說錄音備份_'+today()+'.zip',true);}
+  finally{$('zipBtn').disabled=false;}
+};
+
+// ---------- 儲存資料夾(電腦 Chrome / Edge,網頁版) ----------
 let dirH=null,dirOK=false;
 async function ensurePerm(ask){
   if(!dirH) return false;
-  try{
-    let p=await dirH.queryPermission({mode:'readwrite'});
-    if(p!=='granted'&&ask) p=await dirH.requestPermission({mode:'readwrite'});
-    dirOK=p==='granted';
-  }catch(e){dirOK=false;}
+  try{let p=await dirH.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask) p=await dirH.requestPermission({mode:'readwrite'});dirOK=p==='granted';}catch(e){dirOK=false;}
   showDir();return dirOK;
 }
 function showDir(){
   $('dirClear').classList.toggle('hide',!dirH);
   $('dirName').textContent=!dirH?'未選擇:存到「下載」':dirOK?'存到:📁 '+dirH.name:'📁 '+dirH.name+'(存檔時會請你按允許)';
 }
-if('showDirectoryPicker' in window){
+if(!isApp&&'showDirectoryPicker' in window){
   $('dirFld').classList.remove('hide');
   $('dirBtn').onclick=async()=>{try{dirH=await window.showDirectoryPicker({mode:'readwrite'});await kvSet('dir',dirH);await ensurePerm(true);}catch(e){}};
   $('dirClear').onclick=async()=>{dirH=null;dirOK=false;try{await kvSet('dir',null);}catch(e){}showDir();};
   kvGet('dir').then(h=>{if(h){dirH=h;ensurePerm(false);}}).catch(()=>{});
 }
-kvGet('exportOn').then(v=>{if(v===false) $('exportOn').checked=false;}).catch(()=>{});
-kvGet('fmt').then(v=>{if(v){$('fmt').value=v;updName();}}).catch(()=>{});
-kvGet('kbps').then(v=>{if(v) $('kbps').value=v;}).catch(()=>{});
 $('exportOn').onchange=()=>kvSet('exportOn',$('exportOn').checked).catch(()=>{});
 
 // ---------- 快捷鍵(電腦) ----------
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b) b.blur();});
 document.addEventListener('keydown',e=>{
   const t=e.target;
-  if(t.tagName==='INPUT'&&(t.type==='text'||t.type==='number')||t.tagName==='SELECT'){ if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();t.blur();} return; }
-  if(e.key==='Escape'){sheet(false);return;}
+  if(t.tagName==='TEXTAREA') return;
+  if(t.tagName==='INPUT'&&/text|number|search/.test(t.type)||t.tagName==='SELECT'){ if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();t.blur();} return; }
+  if(e.key==='Escape'){sheet('sheet',false);sheet('mergeSheet',false);return;}
+  if(mode==='idea') return;
   const k=e.key.toLowerCase();
   if(e.code==='Space'){e.preventDefault();$('recBtn').click();}
   else if(e.key==='Enter'&&blob){e.preventDefault();save();}
   else if(k==='p'&&blob) $('mineBtn').click();
 });
 
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
-Promise.all([kvGet('tags'),kvGet('selTags')]).then(([t,s])=>{tags=Array.isArray(t)?t:[];selTags=new Set((Array.isArray(s)?s:[]).filter(x=>tags.includes(x)));}).catch(()=>{}).finally(()=>{renderRecTags();renderTagMgr();renderList();});
-sizeCanvas();updName();
-if(!navigator.mediaDevices||!window.MediaRecorder) status('這個瀏覽器不支援錄音,請改用 Chrome 或 Edge');
+// ---------- 啟動 ----------
+(async()=>{
+  try{
+    const [t,a,i,ex,fm,kb,mm,wo,lg]=await Promise.all(['tags','selA','selI','exportOn','fmt','kbps','micMode','waveOn','lang'].map(k=>kvGet(k).catch(()=>undefined)));
+    tags=Array.isArray(t)?t:[];
+    selA=new Set((Array.isArray(a)?a:[]).filter(x=>tags.includes(x)));selI=new Set((Array.isArray(i)?i:[]).filter(x=>tags.includes(x)));
+    if(ex===true) $('exportOn').checked=true;
+    if(fm) $('fmt').value=fm;if(kb) $('kbps').value=kb;if(mm) $('micMode').value=mm;if(wo===false) $('waveOn').checked=false;
+    if(lg) setLang(lg);
+  }catch(e){}
+  updName();renderTagUI();
+  if(isApp){try{await syncFolder();}catch(e){}}
+  await refreshSeq();
+  renderIdeas();renderList();
+})();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!isApp) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!navigator.mediaDevices||!window.MediaRecorder) status('這個瀏覽器不支援錄音');
 </script>
 </body>
 </html>
