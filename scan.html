@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>寄件編號掃描 v1.1</title>
+<title>寄件編號掃描 v1.2</title>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   :root{
@@ -49,7 +49,7 @@
 <div class="wrap">
   <header>
     <h1>寄件編號掃描</h1>
-    <span class="ver">v1.1</span>
+    <span class="ver">v1.2</span>
   </header>
 
   <div class="card">
@@ -127,7 +127,7 @@ renderRecent();
 
 function formats(){
   const F = Html5QrcodeSupportedFormats;
-  return [F.QR_CODE, F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.ITF, F.CODABAR, F.UPC_A, F.DATA_MATRIX];
+  return [F.QR_CODE];
 }
 
 function onDecoded(text){
@@ -135,6 +135,7 @@ function onDecoded(text){
   const trimmed = text.trim();
   $('code').value = trimmed;
   if(navigator.vibrate) navigator.vibrate(120);
+  if(!/^https?:\/\//i.test(trimmed)){ msg('讀到的不是網址，請對準 QR 碼再掃一次', 'warn'); return; }
   msg('已讀取', 'ok');
   if($('autoSend').checked) send();
 }
@@ -151,7 +152,7 @@ async function startScan(){
       async text => { await stopScan(); onDecoded(text); }, () => {});
     scanning = true;
     $('btnScan').textContent = '⏹ 停止掃描';
-    msg('對準 QR 碼…');
+    msg('對準 QR 碼（不是長條碼）…');
   }catch(e){
     $('reader').style.display = 'none';
     msg('無法開啟相機：' + e, 'err');
