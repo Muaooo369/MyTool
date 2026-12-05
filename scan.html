@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>寄件編號掃描 v1.4</title>
+<title>寄件編號掃描 v1.5</title>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   :root{
@@ -40,6 +40,7 @@
   .aim b::before{left:0;right:0;top:50%;height:2px;margin-top:-1px}
   .aim b::after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
   .scanArea{max-width:440px;margin:0 auto}
+  select{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111318;color:var(--text)}
   label{display:block;color:var(--dim);font-size:14px;margin:10px 0 4px}
   input[type=text],input[type=url],input[type=password]{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111318;color:var(--text)}
   #code{font-family:Consolas,monospace;font-size:16px}
@@ -65,24 +66,28 @@
 <div class="wrap">
   <header>
     <h1>寄件編號掃描</h1>
-    <span class="ver">v1.4</span>
+    <span class="ver">v1.5</span>
   </header>
 
   <div class="card">
     <div class="scanArea">
       <div id="camBox">
-        <div id="camIdle">按下方「開始掃描」<br>把 QR 碼對準框框中間</div>
+        <div id="camIdle">建議先用「拍照辨識」<br>即時掃描時把 QR 碼對準框框中間</div>
         <div id="reader"></div>
         <div class="aim"><i></i><i></i><i></i><i></i><b></b></div>
       </div>
       <div class="row" id="zoomRow" style="display:none;margin-top:10px">
         <button class="zb" data-z="1">1x</button><button class="zb" data-z="2">2x</button><button class="zb" data-z="3">3x</button>
       </div>
-      <div class="row" style="margin-top:10px">
-        <button class="main" id="btnScan">📷 開始掃描</button>
+      <div id="camRow" style="display:none;margin-top:10px">
+        <label for="camSel" style="margin-top:0">鏡頭（對不到焦就換一顆試試）</label>
+        <select id="camSel"></select>
       </div>
       <div class="row" style="margin-top:10px">
-        <button id="btnPhoto">🖼 拍照／選圖辨識</button>
+        <button class="main" id="btnPhoto">📸 拍照辨識（最好對焦）</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnScan">📷 即時掃描</button>
       </div>
       <div class="small" id="tip" style="display:none;margin-top:8px">QR 碼對準框框中間，離遠一點比較容易對焦；還是掃不到就用「拍照／選圖辨識」。</div>
     </div>
@@ -123,7 +128,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const LS = { url:'jbsm_url', key:'jbsm_key', auto:'jbsm_auto', recent:'jbsm_recent' };
+const LS = { url:'jbsm_url', key:'jbsm_key', auto:'jbsm_auto', recent:'jbsm_recent', cam:'jbsm_cam' };
 let scanner = null, scanning = false, rawText = '';
 
 function load(k, d){ try{ const v = localStorage.getItem(k); return v===null ? d : v; }catch(e){ return d; } }
@@ -173,20 +178,24 @@ async function startScan(){
   $('camIdle').style.display = 'none';
   scanner = new Html5Qrcode('reader', { formatsToSupport: formats(), verbose:false,
     experimentalFeatures:{ useBarCodeDetectorIfSupported:true } });
+  const camId = load(LS.cam, '');
+  const vc = { width:{ ideal:1920 }, height:{ ideal:1080 }, advanced:[{ focusMode:'continuous' }] };
+  if(camId) vc.deviceId = { exact: camId }; else vc.facingMode = 'environment';
   try{
-    await scanner.start({ facingMode:'environment' },
-      { fps:15, videoConstraints:{ facingMode:'environment', width:{ ideal:1920 }, height:{ ideal:1080 },
-        advanced:[{ focusMode:'continuous' }] } },
+    await scanner.start(camId ? { deviceId:{ exact: camId } } : { facingMode:'environment' },
+      { fps:15, videoConstraints: vc },
       async text => { await stopScan(); onDecoded(text); }, () => {});
     scanning = true;
     $('tip').style.display = 'block';
     setupZoom();
     $('btnScan').textContent = '⏹ 停止掃描';
     msg('對準 QR 碼（不是長條碼）…');
+    fillCameras();
   }catch(e){
     $('reader').style.display = 'none';
     $('camIdle').style.display = 'flex';
-    msg('無法開啟相機：' + e, 'err');
+    if(camId){ save(LS.cam, ''); msg('這顆鏡頭打不開，已改回預設，請再按一次即時掃描', 'err'); }
+    else msg('無法開啟相機：' + e, 'err');
   }
 }
 
@@ -197,7 +206,8 @@ async function stopScan(){
   $('zoomRow').style.display = 'none';
   $('tip').style.display = 'none';
   $('camIdle').style.display = 'flex';
-  $('btnScan').textContent = '📷 開始掃描';
+  $('camRow').style.display = 'none';
+  $('btnScan').textContent = '📷 即時掃描';
 }
 
 function setupZoom(){
@@ -223,6 +233,28 @@ function setupZoom(){
   $('zoomRow').style.display = 'flex';
   if(def) setZoom(2, def);
 }
+
+async function fillCameras(){
+  let cams = [];
+  try{ cams = await Html5Qrcode.getCameras(); }catch(e){ return; }
+  if(cams.length < 2) return;
+  const cur = load(LS.cam, '');
+  const sel = $('camSel');
+  sel.innerHTML = '<option value="">自動（後鏡頭）</option>';
+  cams.forEach((c, i) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = (c.label || ('鏡頭 ' + (i + 1)));
+    if(c.id === cur) o.selected = true;
+    sel.appendChild(o);
+  });
+  $('camRow').style.display = 'block';
+}
+$('camSel').onchange = async () => {
+  save(LS.cam, $('camSel').value);
+  await stopScan();
+  startScan();
+};
 
 $('btnScan').onclick = startScan;
 $('btnPhoto').onclick = async () => { await stopScan(); $('fileInput').click(); };
