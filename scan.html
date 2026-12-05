@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寄件編號掃描 v1.1</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#14161a; --card:#1e2128; --line:#2e333d; --text:#e8eaee; --dim:#9aa1ad;
+    --accent:#2bc4a8; --accent2:#1f8f7b; --warn:#f0b24a; --err:#ef6a6a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-size:17px;line-height:1.5}
+  .wrap{max-width:640px;margin:0 auto;padding:14px}
+  header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  h1{font-size:22px;margin:0}
+  .ver{color:var(--dim);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  button{font:inherit;border:none;border-radius:12px;padding:14px;cursor:pointer;color:#fff;background:#3a404c;width:100%}
+  button.main{background:var(--accent);color:#08231e;font-weight:700;font-size:20px}
+  button.send{background:var(--accent2);font-weight:700;font-size:20px}
+  button:disabled{opacity:.45}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  #reader{width:100%;border-radius:12px;overflow:hidden;margin-top:12px;display:none}
+  label{display:block;color:var(--dim);font-size:14px;margin:10px 0 4px}
+  input[type=text],input[type=url],input[type=password]{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111318;color:var(--text)}
+  #code{font-family:Consolas,monospace;font-size:16px}
+    .msg{margin-top:10px;font-weight:600;min-height:1.5em}
+  .ok{color:var(--accent)} .warn{color:var(--warn)} .err{color:var(--err)}
+  .switch{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--dim);font-size:15px}
+  .switch input{width:20px;height:20px}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+  li .c{font-family:Consolas,monospace;word-break:break-all}
+  li .t{color:var(--dim);white-space:nowrap}
+  details summary{cursor:pointer;color:var(--dim)}
+  .small{font-size:14px;color:var(--dim)}
+  @media (min-width:900px){
+    body{font-size:19px}
+    .wrap{max-width:760px;padding:24px}
+    h1{font-size:28px}
+    button{padding:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>寄件編號掃描</h1>
+    <span class="ver">v1.1</span>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <button class="main" id="btnScan">📷 開始掃描</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnPhoto">🖼 拍照／選圖辨識</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+    <div id="reader"></div>
+    <div id="fileReader" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <label for="code">掃到的網址</label>
+    <input type="text" id="code" autocomplete="off" placeholder="掃描後會出現在這裡">
+    <div style="margin-top:12px">
+      <button class="send" id="btnSend">送到試算表</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="autoSend"> 掃到就自動送出</label>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="small" style="margin-bottom:6px">最近送出</div>
+    <ul id="recent"></ul>
+  </div>
+
+  <div class="card">
+    <details id="setBox">
+      <summary>⚙ 設定</summary>
+      <label for="url">Apps Script 網址</label>
+      <input type="url" id="url" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="key">密碼（要跟 Apps Script 裡的一樣）</label>
+      <input type="password" id="key">
+      <div class="row" style="margin-top:12px">
+        <button id="btnSave">儲存設定</button>
+        <button id="btnTest">測試連線</button>
+      </div>
+      <div class="msg" id="setMsg"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const LS = { url:'jbsm_url', key:'jbsm_key', auto:'jbsm_auto', recent:'jbsm_recent' };
+let scanner = null, scanning = false, rawText = '';
+
+function load(k, d){ try{ const v = localStorage.getItem(k); return v===null ? d : v; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+$('url').value = load(LS.url, '');
+$('key').value = load(LS.key, '');
+$('autoSend').checked = load(LS.auto, '0') === '1';
+if(!$('url').value) $('setBox').open = true;
+
+function msg(text, cls){ const m = $('msg'); m.textContent = text; m.className = 'msg ' + (cls||''); }
+function setMsg(text, cls){ const m = $('setMsg'); m.textContent = text; m.className = 'msg ' + (cls||''); }
+
+function getRecent(){ try{ return JSON.parse(load(LS.recent, '[]')); }catch(e){ return []; } }
+function renderRecent(){
+  const list = getRecent();
+  $('recent').innerHTML = list.length ? '' : '<li class="small">還沒有紀錄</li>';
+  list.forEach(r => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="c"></span><span class="t"></span>';
+    li.querySelector('.c').textContent = r.code.length > 36 ? r.code.slice(0,36) + '…' : r.code;
+    li.querySelector('.t').textContent = r.time;
+    $('recent').appendChild(li);
+  });
+}
+renderRecent();
+
+function formats(){
+  const F = Html5QrcodeSupportedFormats;
+  return [F.QR_CODE, F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.ITF, F.CODABAR, F.UPC_A, F.DATA_MATRIX];
+}
+
+function onDecoded(text){
+  rawText = text;
+  const trimmed = text.trim();
+  $('code').value = trimmed;
+  if(navigator.vibrate) navigator.vibrate(120);
+  msg('已讀取', 'ok');
+  if($('autoSend').checked) send();
+}
+
+async function startScan(){
+  if(typeof Html5Qrcode === 'undefined'){ msg('掃描元件載入失敗，請確認有網路', 'err'); return; }
+  if(scanning){ await stopScan(); return; }
+  $('reader').style.display = 'block';
+  scanner = new Html5Qrcode('reader', { formatsToSupport: formats(), verbose:false,
+    experimentalFeatures:{ useBarCodeDetectorIfSupported:true } });
+  try{
+    await scanner.start({ facingMode:'environment' },
+      { fps:10, qrbox:(w,h)=>{ const s = Math.floor(Math.min(w,h)*0.75); return { width:s, height:s }; } },
+      async text => { await stopScan(); onDecoded(text); }, () => {});
+    scanning = true;
+    $('btnScan').textContent = '⏹ 停止掃描';
+    msg('對準 QR 碼…');
+  }catch(e){
+    $('reader').style.display = 'none';
+    msg('無法開啟相機：' + e, 'err');
+  }
+}
+
+async function stopScan(){
+  if(scanner && scanning){ try{ await scanner.stop(); scanner.clear(); }catch(e){} }
+  scanning = false;
+  $('reader').style.display = 'none';
+  $('btnScan').textContent = '📷 開始掃描';
+}
+
+$('btnScan').onclick = startScan;
+$('btnPhoto').onclick = async () => { await stopScan(); $('fileInput').click(); };
+$('fileInput').onchange = async e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  msg('辨識中…');
+  const fr = new Html5Qrcode('fileReader', { formatsToSupport: formats(), verbose:false });
+  try{
+    const text = await fr.scanFile(f, false);
+    onDecoded(text);
+  }catch(err){
+    msg('照片裡找不到條碼，請拍近一點、清楚一點', 'err');
+  }finally{
+    try{ fr.clear(); }catch(e){}
+    e.target.value = '';
+  }
+};
+
+async function send(){
+  const url = $('url').value.trim(), key = $('key').value;
+  const code = $('code').value.trim();
+  if(!url){ msg('請先到下方「設定」填入 Apps Script 網址', 'err'); $('setBox').open = true; return; }
+  if(!code){ msg('沒有網址', 'err'); return; }
+  if(getRecent().some(r => r.code === code) && !confirm('這個網址最近送過了，還要再送一次嗎？')) return;
+  $('btnSend').disabled = true;
+  msg('送出中…');
+  try{
+    const res = await fetch(url, { method:'POST', body: JSON.stringify({ key, url: code }) });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.msg || '失敗');
+    const list = getRecent();
+    const d = new Date();
+    list.unshift({ code, time: (d.getMonth()+1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') });
+    save(LS.recent, JSON.stringify(list.slice(0, 20)));
+    renderRecent();
+    msg('✅ 已寫入試算表', 'ok');
+    $('code').value = ''; rawText = '';
+  }catch(e){
+    msg('送出失敗：' + e.message, 'err');
+  }finally{
+    $('btnSend').disabled = false;
+  }
+}
+$('btnSend').onclick = send;
+$('autoSend').onchange = () => save(LS.auto, $('autoSend').checked ? '1' : '0');
+
+$('btnSave').onclick = () => {
+  save(LS.url, $('url').value.trim());
+  save(LS.key, $('key').value);
+  setMsg('已儲存', 'ok');
+};
+$('btnTest').onclick = async () => {
+  const url = $('url').value.trim();
+  if(!url){ setMsg('請先填網址', 'err'); return; }
+  setMsg('測試中…');
+  try{
+    const res = await fetch(url, { method:'POST', body: JSON.stringify({ key: $('key').value, test:true }) });
+    const data = await res.json();
+    setMsg(data.ok ? '✅ 連線正常，密碼正確' : '❌ ' + (data.msg || '失敗'), data.ok ? 'ok' : 'err');
+  }catch(e){
+    setMsg('❌ 連不上：' + e.message, 'err');
+  }
+};
+</script>
+</body>
+</html>
