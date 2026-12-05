@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>一鍵複製網址 v1.9</title>
+<title>一鍵複製網址 v1.12</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1420;--sf:#19202f;--sf2:#222b3e;--tx:#e8ebf3;--mu:#97a0b5;--ac:#f0b44c;--ok:#5fd0a0;--bd:#2c374d;--fs:16px;--fw:500}
 *{box-sizing:border-box}
@@ -60,6 +60,7 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
 .seg.on{border-color:var(--ac);color:var(--ac)}
 .drow{display:flex;gap:6px;margin-top:8px}
 .drow input{padding:8px}
+.blank{border-style:dashed;border-color:var(--ac)}
 /* 電腦版：字體加大加粗、雙欄 */
 @media(min-width:900px){
  :root{--fs:22px;--fw:700}
@@ -104,8 +105,9 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
   <div id="m-order">
   <label>貼上客戶資料</label>
   <textarea id="oin" style="min-height:170px"></textarea>
-  <div class="row"><button class="pri" id="ogo">整理</button><button id="odict">品名對照表</button><button id="oclr">清空</button></div>
+  <div class="row"><button class="pri" id="ogo">整理</button><button id="odict">品名對照表</button><button id="opin" hidden>釘選</button><button id="oclr">清空</button></div>
   <div id="owarn" class="warn" style="margin-top:8px"></div>
+  <div id="omiss" style="margin-top:4px;color:var(--mu);font-size:.85em"></div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="title" style="width:auto"> 姓名保留稱謂（小姐／先生）</label>
   <button class="big" id="orow">複製整列（貼到試算表）</button>
   <div class="list" id="oout"></div>
@@ -154,7 +156,7 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
 </dialog>
 
 <script>
-const VERSION='1.9';
+const VERSION='1.12';
 const K='linkbox-v1',KB='linkbox-snaps',KE='linkbox-lastexport';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
@@ -270,7 +272,7 @@ $('tclr').onclick=()=>{$('tin').value='';$('tout').innerHTML=''};
 
 /* ===== 訂單整理 ===== */
 const F=[['date','日期'],['name','姓名'],['phone','電話'],['addr','地址／超商'],['items','品項'],['typ','付款類型'],['amt','金額'],['vat','統編']];
-$('oout').innerHTML=F.map(([k,n])=>`<div class="item"><div class="info"><label style="margin:0 0 4px">${n}</label>${['phone','addr','vat'].includes(k)?`<textarea id="o_${k}" style="min-height:64px"></textarea>`:`<input id="o_${k}"${k==='typ'?' list="ptypes"':''}>`}</div><div class="btns"><button class="copy" data-oc="${k}">複製</button></div></div>`).join('');
+$('oout').innerHTML=F.map(([k,n])=>`<div class="item"><div class="info"><label style="margin:0 0 4px">${n}</label>${['phone','addr','items','vat'].includes(k)?`<textarea id="o_${k}" style="min-height:64px"></textarea>`:`<input id="o_${k}"${k==='typ'?' list="ptypes"':''}>`}</div><div class="btns"><button class="copy" data-oc="${k}">複製</button></div></div>`).join('');
 const today=()=>{const d=new Date();return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 const PH=/09\d{2}[-\s]?\d{3}[-\s]?\d{3,4}/;
 const LP=/(?<!\d)\(?(0[2-8]\d{0,2})(?:\)\s*|[-\s])(\d{3,4}[-\s]?\d{3,4})(?!\d)/;
@@ -309,6 +311,17 @@ function fmtAddr(a){
  const g=[],S1=st.length?st.join(' '):'',H1=hm.length?hm.join(' '):'';
  (first?[S1,H1]:[H1,S1]).forEach(x=>{if(x)g.push(x)});
  return g.join('\n');
+}
+function splitItems(l){
+ const okTok=t=>/^[^\dxX×*＊=＝\s]/.test(t)&&ITM.test(t);
+ let parts=l.split(/\s*[、，,；;]\s*/).filter(Boolean);
+ if(parts.length>1&&parts.every(t=>ITM.test(t)))return parts.flatMap(splitBySpace);
+ return splitBySpace(l);
+}
+function splitBySpace(l){
+ const okTok=t=>/^[^\dxX×*＊=＝\s]/.test(t)&&ITM.test(t);
+ const tk=l.trim().split(/\s+/);
+ return tk.length>1&&tk.every(okTok)?tk:[l];
 }
 const isNameTok=k=>/^[^\d\s]{2,5}$/.test(k)&&!ADR.test(k)&&!PAY.test(k)&&!ITM.test(k)&&!/運費|合計|統編|產品|品項|姓名|收件|電話|手機|地址|日期|門市|超商/.test(k);
 function parseOrder(t){
@@ -408,20 +421,113 @@ function parseOrder(t){
  if(pickup&&typ==='')typ='現金';
  if(typ==='?')typ=STORE.test(adr.join(' '))?'超商貨到付款':'宅配貨到付款';
  else if(typ==='')typ=STORE.test(adr.join(' '))?'超商貨到付款':'';
- return {date:date||today(),name,phone,addr:fmtAddr(adr),items:itm.map(l=>dictOrderItem(l.replace(/\s*=\s*\d[\d,]*\s*元?\s*$/,''))).join('、'),typ,amt,vat:[ttl,vat].filter(Boolean).join('\n'),warn};
+ return {date:date||today(),name,phone,addr:fmtAddr(adr),items:itm.flatMap(splitItems).map(l=>dictOrderItem(l.replace(/\s*=\s*\d[\d,]*\s*元?\s*$/,'')).trim()).filter(Boolean).join('\n'),typ,amt,vat:[ttl,vat].filter(Boolean).join('\n'),warn};
 }
+/* ===== 釘選浮窗（Document Picture-in-Picture，只有電腦版 Chrome / Edge） ===== */
+const pipState={win:null,checks:{}};
+const PIP_CSS=`
+:root{--bg:#0f1420;--sf:#19202f;--sf2:#222b3e;--tx:#e8ebf3;--mu:#97a0b5;--ac:#f0b44c;--ok:#5fd0a0;--bd:#2c374d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:700 18px/1.4 -apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;padding:8px 8px 24px}
+.top{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:0 0 8px;z-index:2}
+.top button{font:inherit;cursor:pointer;border-radius:10px;padding:12px 14px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx)}
+#pall{flex:1;background:var(--ac);color:#1a1405;border-color:var(--ac);font-weight:800}
+#pall.ok{background:var(--ok);border-color:var(--ok)}
+.pr{display:flex;gap:10px;align-items:stretch;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;user-select:none}
+.pr:hover{border-color:var(--ac)}
+.ck{flex:none;width:34px;border:2px solid var(--bd);border-radius:8px;background:transparent;color:#06241a;font:800 20px/1 inherit;cursor:pointer}
+.in{flex:1;min-width:0}
+.lb{font-size:.72em;color:var(--mu);font-weight:600}
+.vl{overflow-wrap:anywhere;white-space:pre-wrap}
+.pr.done{opacity:.5}
+.pr.done .ck{background:var(--ok);border-color:var(--ok)}
+.pr.empty{opacity:.45;cursor:default;border-style:dashed}
+.pr.empty:hover{border-color:var(--bd)}
+.pr.empty .ck{visibility:hidden}
+.pr.empty .vl{color:var(--mu);font-weight:500}
+#ptoast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ok);color:#06241a;padding:6px 16px;border-radius:99px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s}
+#ptoast.on{opacity:1}
+`;
+const PIP_HTML='<div class="top"><button id="pall">複製整列（貼到試算表）</button><button id="pclose">關閉浮窗</button></div><div id="plist"></div><div id="ptoast"></div>';
+function pipRows(){
+ const g=k=>$('o_'+k).value;
+ const lines=k=>g(k).split('\n').map(x=>x.trim()).filter(Boolean);
+ const R=[],add=(key,label,val)=>R.push({key,label,val:(val||'').trim()});
+ add('date','日期',g('date'));
+ add('name','姓名',g('name'));
+ {const a=lines('phone');if(!a.length)add('phone','電話','');a.forEach((x,i)=>add('phone'+i,a.length>1?'電話 '+(i+1):'電話',x))}
+ {const a=lines('addr');if(!a.length)add('addr','地址／超商','');a.forEach((x,i)=>add('addr'+i,a.length>1?(STORE.test(x)?'超商':'地址'):'地址／超商',x))}
+ add('items','品項',g('items'));
+ add('typ','付款類型',g('typ'));
+ add('amt','金額',g('amt'));
+ {const a=lines('vat');if(!a.length)add('vat','統編','');
+  a.forEach((x,i)=>add('vat'+i,a.length>1?(i===0?'統編抬頭':'統編號碼'):(/^\d{8}$/.test(x)?'統編':'統編抬頭'),x))}
+ return R;
+}
+function pipToast(m){const d=pipState.win&&pipState.win.document,t=d&&d.getElementById('ptoast');if(!t)return;t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1200)}
+async function pipCopy(text){
+ const w=pipState.win;let ok=false;
+ try{await w.navigator.clipboard.writeText(text);ok=true}catch(e){}
+ if(!ok){try{const ta=w.document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';w.document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,1e6);ok=w.document.execCommand('copy');ta.remove()}catch(e){}}
+ pipToast(ok?'已複製':'複製失敗，請改用主視窗複製');
+ return ok;
+}
+function renderPip(){
+ const w=pipState.win;if(!w||w.closed)return;
+ const d=w.document,list=d.getElementById('plist');if(!list)return;
+ const R=pipRows();
+ list.textContent='';
+ R.forEach(r=>{
+  const empty=!r.val,done=!empty&&pipState.checks[r.key]===r.val;
+  const el=d.createElement('div');el.className='pr'+(empty?' empty':'')+(done?' done':'');
+  const ck=d.createElement('button');ck.className='ck';ck.textContent=done?'✓':'';ck.title='標記完成／取消';
+  const box=d.createElement('div');box.className='in';
+  const lb=d.createElement('div');lb.className='lb';lb.textContent=r.label;
+  const vl=d.createElement('div');vl.className='vl';vl.textContent=empty?'（空白）':r.val;
+  box.append(lb,vl);el.append(ck,box);
+  ck.onclick=e=>{e.stopPropagation();if(empty)return;if(pipState.checks[r.key]===r.val)delete pipState.checks[r.key];else pipState.checks[r.key]=r.val;renderPip()};
+  el.onclick=async()=>{if(empty)return;if(await pipCopy(r.val)){pipState.checks[r.key]=r.val;renderPip()}};
+  list.append(el);
+ });
+}
+function updPinBtn(){const b=$('opin');b.textContent=pipState.win&&!pipState.win.closed?'取消釘選':'釘選'}
+async function togglePip(){
+ if(pipState.win&&!pipState.win.closed){pipState.win.close();return}
+ try{
+  const w=await documentPictureInPicture.requestWindow({width:460,height:640});
+  pipState.win=w;pipState.checks={};
+  const d=w.document,st=d.createElement('style');st.textContent=PIP_CSS;d.head.appendChild(st);
+  d.title='訂單';d.body.innerHTML=PIP_HTML;
+  d.getElementById('pclose').onclick=()=>w.close();
+  d.getElementById('pall').onclick=async e=>{const b=e.currentTarget;if(await pipCopy(rowText())){b.classList.add('ok');b.textContent='已複製整列';setTimeout(()=>{b.classList.remove('ok');b.textContent='複製整列（貼到試算表）'},1200)}};
+  w.addEventListener('pagehide',()=>{pipState.win=null;updPinBtn()});
+  updPinBtn();renderPip();
+ }catch(err){alert('無法開啟浮窗：'+(err&&err.message||err)+'\n請確認使用電腦版 Chrome，而且網址是 https 開頭。')}
+}
+if(window.documentPictureInPicture&&window.isSecureContext){$('opin').hidden=false;$('opin').onclick=togglePip}
+
 function doOrder(){
  const v=parseOrder($('oin').value);
  F.forEach(([k])=>$('o_'+k).value=v[k]);
  $('owarn').textContent=v.warn.join('；');
+ pipState.checks={};
+ markEmpty();
 }
+function markEmpty(){
+ const miss=[];
+ F.forEach(([k,n])=>{const el=$('o_'+k);el.placeholder='（空白）';const e=!el.value.trim();el.classList.toggle('blank',e);if(e)miss.push(n)});
+ $('omiss').textContent=$('oin').value.trim()&&miss.length?`沒讀到：${miss.join('、')}。複製整列時這些欄位會留空，貼上不會錯位。`:'';
+ renderPip();
+}
+$('oout').addEventListener('input',markEmpty);
 $('ogo').onclick=doOrder;
 $('oin').oninput=doOrder;
 $('title').onchange=doOrder;
-$('oclr').onclick=()=>{$('oin').value='';$('owarn').textContent='';F.forEach(([k])=>$('o_'+k).value='')};
+$('oclr').onclick=()=>{$('oin').value='';$('owarn').textContent='';F.forEach(([k])=>$('o_'+k).value='');markEmpty()};
 $('oout').onclick=e=>{const b=e.target.closest('[data-oc]');if(b)copy($('o_'+b.dataset.oc).value,b)};
 const cell=v=>{v=String(v).replace(/\t+/g,' ');return /[\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-$('orow').onclick=e=>copy(F.map(([k])=>cell($('o_'+k).value)).join('\t'),e.currentTarget);
+const rowText=()=>F.map(([k])=>cell($('o_'+k).value)).join('\t');
+$('orow').onclick=e=>copy(rowText(),e.currentTarget);
 
 /* ===== 進貨 ===== */
 function applyDict(text){
