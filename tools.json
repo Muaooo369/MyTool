@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-03T14:18:08.793Z",
+  "updatedAt": "2026-12-05T09:22:19.193Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -84,6 +84,19 @@
       "name": "AR測距",
       "fileName": "measure.html",
       "url": "measure/measure.html",
+      "tags": [],
+      "desc": "",
+      "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmxa7eunr7r7c",
+      "icon": "🔧",
+      "name": "掃碼",
+      "fileName": "scan.html",
+      "url": "scan.html",
       "tags": [],
       "desc": "",
       "version": "",
