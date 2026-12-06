@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-05T09:22:19.193Z",
+  "updatedAt": "2026-12-06T15:08:09.821Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -97,6 +97,19 @@
       "name": "掃碼",
       "fileName": "scan.html",
       "url": "scan.html",
+      "tags": [],
+      "desc": "",
+      "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmxbz7gm38v1j",
+      "icon": "🔍",
+      "name": "掃描名片",
+      "fileName": "bizcard.html",
+      "url": "bizcard.html",
       "tags": [],
       "desc": "",
       "version": "",
