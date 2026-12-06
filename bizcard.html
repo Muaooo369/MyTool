@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>名片辨識 v1.0</title>
+<style>
+:root{
+  --bg:#14161b;--card:#1e2129;--card2:#262a34;--line:#353a47;
+  --text:#e8eaf0;--sub:#9aa1b2;--accent:#2ec4b6;--accent2:#1f8f85;
+  --warn:#f0a73a;--warnbg:#3a2c14;--err:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;font-size:17px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 80px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:1.35rem;margin:0}
+h1 small{font-size:.8rem;color:var(--sub);font-weight:normal;margin-left:6px}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:8px 12px;font-size:1rem;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 10px;color:var(--accent)}
+.hint{color:var(--sub);font-size:.88rem;line-height:1.5}
+a{color:var(--accent)}
+input[type=text],input[type=password],textarea{width:100%;background:var(--card2);color:var(--text);
+  border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;font-family:inherit}
+textarea{resize:vertical;min-height:48px}
+input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1;min-width:160px}
+button{font-family:inherit}
+.btn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;
+  padding:11px 16px;font-size:1rem;cursor:pointer;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#06201d;border:none;font-weight:bold}
+.btn.primary:disabled{background:#3b4a49;color:#7d8b8a;cursor:not-allowed}
+.btn.big{width:100%;padding:16px;font-size:1.15rem}
+.btn.danger{color:var(--err)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{background:var(--card2);border:2px dashed var(--line);border-radius:12px;padding:10px;
+  min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}
+.slot.drag{border-color:var(--accent)}
+.slot .label{font-weight:bold}
+.slot img{max-width:100%;max-height:180px;border-radius:8px;display:block}
+.slot .x{position:absolute;top:6px;right:6px;background:#000a;border:none;color:#fff;
+  border-radius:50%;width:30px;height:30px;font-size:1rem;cursor:pointer}
+.slot .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.slot .btns .btn{padding:9px 12px;font-size:.95rem}
+.field{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;margin-bottom:9px}
+.field label{color:var(--sub);font-size:.95rem}
+.field.unsure input,.field.unsure textarea{background:var(--warnbg);border-color:var(--warn)}
+.field.unsure label{color:var(--warn)}
+.field.unsure label::after{content:" ⚠";}
+.copy{padding:10px 14px}
+.status{margin-top:10px;font-size:.95rem;min-height:1.2em}
+.status.err{color:var(--err)}
+.status.ok{color:var(--accent)}
+.spinner{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--accent);
+  border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.legend{font-size:.88rem;color:var(--warn);margin:0 0 10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#06201d;
+  padding:10px 18px;border-radius:20px;font-weight:bold;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+@media (max-width:520px){
+  html,body{font-size:16px}
+  .slots{grid-template-columns:1fr}
+  .field{grid-template-columns:1fr auto}
+  .field label{grid-column:1/-1;margin-bottom:-4px}
+  .actions{grid-template-columns:1fr}
+}
+@media (min-width:900px){
+  html,body{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>名片辨識<small>v1.0</small></h1>
+    <button class="icon-btn" id="btnSettings">⚙ 設定</button>
+  </header>
+
+  <!-- 設定 -->
+  <div class="card hidden" id="settings">
+    <h2>Gemini 金鑰</h2>
+    <p class="hint">到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 用 Google 帳號登入 → 按「Create API key」→ 複製後貼在下面。<br>
+    金鑰只存在這台裝置的瀏覽器裡，不會出現在檔案中。</p>
+    <div class="row" style="margin-bottom:8px">
+      <input type="password" id="keyInput" placeholder="貼上金鑰（AIza 開頭）" autocomplete="off">
+      <button class="btn" id="btnEye">👁</button>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btnSaveKey">儲存金鑰</button>
+      <button class="btn danger" id="btnDelKey">刪除金鑰</button>
+    </div>
+    <p class="hint" style="margin-top:14px">模型（一般不用改）：</p>
+    <div class="row">
+      <input type="text" id="modelInput" placeholder="gemini-flash-latest">
+      <button class="btn" id="btnSaveModel">儲存</button>
+    </div>
+    <div class="status" id="setStatus"></div>
+  </div>
+
+  <!-- 圖片 -->
+  <div class="card">
+    <h2>1. 名片照片</h2>
+    <div class="slots">
+      <div class="slot" data-i="0">
+        <div class="label">正面</div>
+        <div class="btns">
+          <button class="btn" data-act="cam">📷 拍照</button>
+          <button class="btn" data-act="pick">🖼 選圖片</button>
+        </div>
+      </div>
+      <div class="slot" data-i="1">
+        <div class="label">背面（選填）</div>
+        <div class="btns">
+          <button class="btn" data-act="cam">📷 拍照</button>
+          <button class="btn" data-act="pick">🖼 選圖片</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">電腦上可以直接 Ctrl+V 貼上截圖，或把圖片拖進框裡。</p>
+    <input type="file" accept="image/*" capture="environment" id="fileCam" class="hidden">
+    <input type="file" accept="image/*" id="filePick" class="hidden">
+  </div>
+
+  <button class="btn primary big" id="btnRun" disabled>🔍 開始辨識</button>
+  <div class="status" id="runStatus"></div>
+
+  <!-- 結果 -->
+  <div class="card hidden" id="result" style="margin-top:14px">
+    <h2>2. 辨識結果（可直接修改）</h2>
+    <p class="legend hidden" id="legend">⚠ 黃色欄位是 AI 不太確定的，請對照名片確認。</p>
+    <div id="fields"></div>
+    <div class="actions">
+      <button class="btn primary" id="btnRow">📋 整列複製（客戶表）</button>
+      <button class="btn" id="btnAll">📄 複製全部文字</button>
+    </div>
+    <p class="hint" style="margin-top:10px">整列複製的欄位順序：日期、姓名、電話、住址、購買品項、付款方式、金額、統編（公司名稱放在統編欄）。購買品項／付款方式／金額留空。</p>
+    <button class="btn big" id="btnReset" style="margin-top:8px">🔄 下一張名片</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIELDS=[
+  {k:'name',t:'姓名'},
+  {k:'company',t:'公司名稱'},
+  {k:'title',t:'職稱'},
+  {k:'mobile',t:'手機'},
+  {k:'phone',t:'市話'},
+  {k:'address',t:'地址',multi:true},
+  {k:'taxId',t:'統編'},
+  {k:'email',t:'Email'},
+  {k:'line',t:'LINE'},
+  {k:'fax',t:'傳真'},
+  {k:'website',t:'網站'},
+  {k:'other',t:'其他',multi:true}
+];
+const DEFAULT_MODEL='gemini-flash-latest';
+const $=id=>document.getElementById(id);
+const images=[null,null]; // {b64,mime,url}
+let camTarget=0;
+
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function lsSet(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch(e){return false}}
+function getKey(){return lsGet('bc_gemini_key')}
+function getModel(){return lsGet('bc_gemini_model')||DEFAULT_MODEL}
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1300)}
+function setStatus(el,msg,cls){el.className='status'+(cls?' '+cls:'');el.innerHTML=msg}
+
+/* ---------- 設定 ---------- */
+function refreshSettings(){
+  $('keyInput').value=getKey();
+  $('modelInput').value=lsGet('bc_gemini_model');
+  if(!getKey()) $('settings').classList.remove('hidden');
+}
+$('btnSettings').onclick=()=>$('settings').classList.toggle('hidden');
+$('btnEye').onclick=()=>{const i=$('keyInput');i.type=i.type==='password'?'text':'password'};
+$('btnSaveKey').onclick=()=>{
+  const v=$('keyInput').value.trim();
+  if(!v){setStatus($('setStatus'),'請先貼上金鑰','err');return}
+  if(lsSet('bc_gemini_key',v)){setStatus($('setStatus'),'已儲存 ✓','ok');setTimeout(()=>$('settings').classList.add('hidden'),700)}
+  else setStatus($('setStatus'),'這個瀏覽器無法儲存，請改用 Chrome 開啟','err');
+  updateRunBtn();
+};
+$('btnDelKey').onclick=()=>{
+  if(!confirm('確定刪除這台裝置上的金鑰？'))return;
+  lsSet('bc_gemini_key','');$('keyInput').value='';setStatus($('setStatus'),'已刪除','ok');updateRunBtn();
+};
+$('btnSaveModel').onclick=()=>{lsSet('bc_gemini_model',$('modelInput').value.trim());setStatus($('setStatus'),'模型已儲存：'+getModel(),'ok')};
+
+/* ---------- 圖片 ---------- */
+function renderSlot(i){
+  const s=document.querySelector('.slot[data-i="'+i+'"]');
+  const label=i===0?'正面':'背面（選填）';
+  if(images[i]){
+    s.innerHTML='<button class="x" title="移除">✕</button><img src="'+images[i].url+'" alt="">';
+    s.querySelector('.x').onclick=()=>{images[i]=null;renderSlot(i);updateRunBtn()};
+  }else{
+    s.innerHTML='<div class="label">'+label+'</div><div class="btns"><button class="btn" data-act="cam">📷 拍照</button><button class="btn" data-act="pick">🖼 選圖片</button></div>';
+    bindSlotBtns(s,i);
+  }
+}
+function bindSlotBtns(s,i){
+  s.querySelectorAll('[data-act]').forEach(b=>{
+    b.onclick=()=>{camTarget=i;const f=b.dataset.act==='cam'?$('fileCam'):$('filePick');f.value='';f.click()};
+  });
+}
+document.querySelectorAll('.slot').forEach(s=>{
+  const i=+s.dataset.i;bindSlotBtns(s,i);
+  s.addEventListener('dragover',e=>{e.preventDefault();s.classList.add('drag')});
+  s.addEventListener('dragleave',()=>s.classList.remove('drag'));
+  s.addEventListener('drop',e=>{e.preventDefault();s.classList.remove('drag');
+    const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImage(f,i)});
+});
+$('fileCam').onchange=e=>{const f=e.target.files[0];if(f)loadImage(f,camTarget)};
+$('filePick').onchange=e=>{const f=e.target.files[0];if(f)loadImage(f,camTarget)};
+document.addEventListener('paste',e=>{
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+  const items=e.clipboardData&&e.clipboardData.items;if(!items)return;
+  for(const it of items){if(it.type.startsWith('image/')){
+    const f=it.getAsFile();const i=images[0]?(images[1]?0:1):0;loadImage(f,i);e.preventDefault();return}}
+});
+
+function loadImage(file,i){
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    const max=1600;let w=img.naturalWidth,h=img.naturalHeight;
+    const r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+    const data=c.toDataURL('image/jpeg',0.88);
+    URL.revokeObjectURL(url);
+    images[i]={b64:data.split(',')[1],mime:'image/jpeg',url:data};
+    renderSlot(i);updateRunBtn();
+  };
+  img.onerror=()=>{toast('這張圖片讀不出來');URL.revokeObjectURL(url)};
+  img.src=url;
+}
+function updateRunBtn(){$('btnRun').disabled=!(images[0]||images[1])}
+
+/* ---------- 電話格式 ---------- */
+const AREA3=['0836','0826','037','049','082','089'];
+function fmtOne(raw){
+  let s=raw.trim();if(!s)return s;
+  s=s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  let ext='';const m=s.match(/(?:#|分機|ext\.?|轉)\s*(\d+)\s*$/i);
+  if(m){ext='#'+m[1];s=s.slice(0,m.index)}
+  let d=s.replace(/[^\d+]/g,'');
+  if(d.startsWith('+886'))d='0'+d.slice(4);else if(d.startsWith('886')&&d.length>=11)d='0'+d.slice(3);
+  d=d.replace(/\+/g,'');
+  if(d.startsWith('0')&&d.length>=9&&d.length<=10&&!/^(0800|0809|0204)/.test(d)){
+    if(/^09\d{8}$/.test(d))return d.slice(0,4)+'-'+d.slice(4,7)+'-'+d.slice(7)+ext;
+    let ac=AREA3.find(a=>d.startsWith(a))||d.slice(0,2);
+    const rest=d.slice(ac.length);
+    const body=rest.length===8?rest.slice(0,4)+'-'+rest.slice(4):rest.length===7?rest.slice(0,3)+'-'+rest.slice(3):rest;
+    return ac+'-'+body+ext;
+  }
+  if(/^0800\d{6}$/.test(d))return d.slice(0,4)+'-'+d.slice(4,7)+'-'+d.slice(7)+ext;
+  return raw.trim();
+}
+function fmtPhones(v){
+  if(!v)return '';
+  return v.split(/\s*(?:\/|、|,|，|;|；|\n)\s*/).filter(Boolean).map(fmtOne).join(' / ');
+}
+
+/* ---------- Gemini ---------- */
+const PROMPT=`你會收到一張名片的照片（可能有正面和背面兩張）。請讀出名片上的資料，輸出 JSON。
+規則：
+- 只填名片上真的有的資料，沒有就填空字串，不要猜或自己編造。
+- 文字一律用繁體中文原樣照抄；英文、數字照抄；全形數字轉半形。
+- name：人名（中文名優先；若只有英文名就填英文名）。
+- company：公司或店家名稱（中文優先，有英文名可放在 other）。
+- mobile：手機號碼；phone：市話（含分機寫成 #分機）。多支號碼用「 / 」隔開。
+- address：完整地址（縣市＋區＋路名門牌＋樓層）；有多個地址時用「 / 」隔開。
+- taxId：統一編號（8 位數字）。
+- line：LINE ID。website：網址。fax：傳真號碼。
+- other：上面欄位放不下但重要的資訊（例如英文名、營業項目、營業時間），簡短即可。
+- uncertain：把你沒把握的欄位名稱（例如 "name","address"）列在這個陣列，例如手寫、模糊、被遮住或字太小的。`;
+const SCHEMA={type:'OBJECT',properties:{
+  name:{type:'STRING'},company:{type:'STRING'},title:{type:'STRING'},mobile:{type:'STRING'},
+  phone:{type:'STRING'},fax:{type:'STRING'},address:{type:'STRING'},taxId:{type:'STRING'},
+  email:{type:'STRING'},line:{type:'STRING'},website:{type:'STRING'},other:{type:'STRING'},
+  uncertain:{type:'ARRAY',items:{type:'STRING'}}
+},required:['name','company','mobile','phone','address','uncertain']};
+
+async function callGemini(model,key){
+  const parts=[{text:PROMPT}];
+  images.forEach((im,i)=>{if(im){parts.push({text:i===0?'【正面】':'【背面】'});parts.push({inline_data:{mime_type:im.mime,data:im.b64}})}});
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{role:'user',parts}],
+      generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:SCHEMA}})
+  });
+  let body={};try{body=await res.json()}catch(e){}
+  return {status:res.status,body};
+}
+async function findFlashModel(key){
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  if(!res.ok)return '';
+  const j=await res.json();
+  const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+    .map(m=>m.name.replace('models/',''))
+    .filter(n=>/flash/.test(n)&&!/(lite|tts|image|audio|live|embedding|preview|exp|thinking)/.test(n));
+  list.sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+  return list[0]||'';
+}
+function errMsg(status,body){
+  const m=(body&&body.error&&body.error.message)||'';
+  if(status===400&&/API key not valid|API_KEY_INVALID/i.test(m))return '金鑰不正確，請到 ⚙ 設定 重新貼上。';
+  if(status===403)return '這把金鑰沒有權限使用 Gemini，請到 AI Studio 重新產生一組。';
+  if(status===429)return '使用太頻繁或今天的免費額度用完了，請過一會兒再試。';
+  if(status>=500)return 'Google 伺服器忙碌中，請再按一次辨識。';
+  return '辨識失敗（'+status+'）'+(m?'：'+m:'');
+}
+function parseJSON(body){
+  const parts=body&&body.candidates&&body.candidates[0]&&body.candidates[0].content&&body.candidates[0].content.parts;
+  if(!parts)return null;
+  const txt=parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
+  try{return JSON.parse(txt)}catch(e){}
+  const m=txt.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e){}}
+  return null;
+}
+
+$('btnRun').onclick=async()=>{
+  const key=getKey();
+  if(!key){$('settings').classList.remove('hidden');setStatus($('runStatus'),'請先在上方貼上並儲存金鑰','err');return}
+  if(!navigator.onLine){setStatus($('runStatus'),'目前沒有網路，連上網路後再試','err');return}
+  $('btnRun').disabled=true;
+  setStatus($('runStatus'),'<span class="spinner"></span>辨識中，大約幾秒…');
+  try{
+    let model=getModel();
+    let r=await callGemini(model,key);
+    if(r.status===404||(r.status===400&&/model|not found|not supported/i.test((r.body.error||{}).message||'')&&!/API key/i.test((r.body.error||{}).message||''))){
+      setStatus($('runStatus'),'<span class="spinner"></span>正在尋找可用的模型…');
+      const alt=await findFlashModel(key);
+      if(alt&&alt!==model){model=alt;r=await callGemini(model,key);if(r.status===200){lsSet('bc_gemini_model',model)}}
+    }
+    if(r.status!==200){setStatus($('runStatus'),errMsg(r.status,r.body),'err');return}
+    const data=parseJSON(r.body);
+    if(!data){setStatus($('runStatus'),'AI 回傳的內容看不懂，請再按一次辨識。','err');return}
+    showResult(data);
+    setStatus($('runStatus'),'完成 ✓','ok');
+  }catch(e){
+    setStatus($('runStatus'),'連線失敗，請檢查網路後再試。','err');
+  }finally{updateRunBtn()}
+};
+
+/* ---------- 結果 ---------- */
+function showResult(d){
+  d.mobile=fmtPhones(d.mobile);d.phone=fmtPhones(d.phone);d.fax=fmtPhones(d.fax);
+  const uns=(d.uncertain||[]).map(s=>String(s).trim());
+  const box=$('fields');box.innerHTML='';
+  FIELDS.forEach(f=>{
+    const v=(d[f.k]||'').toString().trim();
+    const div=document.createElement('div');
+    div.className='field'+(uns.includes(f.k)?' unsure':'');
+    const id='f_'+f.k;
+    div.innerHTML='<label for="'+id+'">'+f.t+'</label>'+
+      (f.multi?'<textarea id="'+id+'" rows="2"></textarea>':'<input type="text" id="'+id+'">')+
+      '<button class="btn copy">複製</button>';
+    const inp=div.querySelector(f.multi?'textarea':'input');inp.value=v;
+    inp.addEventListener('input',()=>div.classList.remove('unsure'));
+    div.querySelector('.copy').onclick=()=>copyText(inp.value,f.t);
+    box.appendChild(div);
+  });
+  $('legend').classList.toggle('hidden',!uns.length);
+  $('result').classList.remove('hidden');
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function val(k){const e=$('f_'+k);return e?e.value.trim().replace(/\s*\n\s*/g,' '):''}
+function today(){const d=new Date();return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()}
+$('btnRow').onclick=()=>{
+  const tel=[val('mobile'),val('phone')].filter(Boolean).join(' / ');
+  const co=[val('company'),val('taxId')].filter(Boolean).join(' ');
+  copyText([today(),val('name'),tel,val('address'),'','','',co].join('\t'),'整列');
+};
+$('btnAll').onclick=()=>{
+  const lines=FIELDS.map(f=>val(f.k)?f.t+'：'+val(f.k):'').filter(Boolean);
+  copyText(lines.join('\n'),'全部文字');
+};
+$('btnReset').onclick=()=>{
+  images[0]=images[1]=null;renderSlot(0);renderSlot(1);updateRunBtn();
+  $('result').classList.add('hidden');setStatus($('runStatus'),'');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+async function copyText(t,label){
+  if(!t){toast('這欄是空的');return}
+  try{await navigator.clipboard.writeText(t)}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove();
+  }
+  toast('已複製'+(label?'：'+label:''));
+}
+
+refreshSettings();updateRunBtn();
+</script>
+</body>
+</html>
