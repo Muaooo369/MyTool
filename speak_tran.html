@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>口說練習_v1.9</title>
+<title>口說練習_v1.11</title>
 <style>
 :root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--orange:#ff9f43}
 *{box-sizing:border-box}
@@ -63,6 +63,16 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 .hint{color:var(--dim);font-size:13px;margin-top:8px;line-height:1.6}
 #log{font-size:14px;color:var(--dim);max-height:140px;overflow:auto}
 #log div{padding:3px 0}
+.gap{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#2a2410;color:var(--yellow);font-size:14px;border-bottom:1px solid var(--line)}
+.gap .gl{flex:1}
+.gap button{padding:3px 9px;font-size:13px}
+#shiftPanel{border:1px solid var(--yellow);border-radius:10px;padding:10px;margin-bottom:8px;background:#1f1c12}
+#shiftPanel .sh{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+#shiftPanel .sh button{padding:7px 10px;font-size:15px}
+#shiftPanel input[type=number]{width:70px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:15px}
+#shiftInfo{font-size:15px}
+#shiftBtn.on{background:var(--yellow);color:#2a2000;border-color:var(--yellow)}
+#syncBtn{background:var(--yellow);color:#2a2000;border-color:var(--yellow)}
 .hide{display:none!important}
 @media(min-width:900px){
   body{font-size:18px}
@@ -78,11 +88,15 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 </head>
 <body>
 <div class="wrap">
-<header><h1>🎙️ 口說練習</h1><span class="ver">v1.9</span></header>
+<header><h1>🎙️ 口說練習</h1><span class="ver">v1.11</span></header>
 
 <div class="main">
 <div class="left">
   <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <button id="builtinBtn" class="ok" style="pointer-events:none">📚 內建課文<small class="vi">Bài học có sẵn</small></button>
+      <select id="builtinSel" style="flex:1;min-width:150px"><option value="">— 選擇課文 Chọn bài —</option></select>
+    </div>
     <div id="lessonRow" class="row hide" style="margin-bottom:8px">
       <button id="lessonBtn" class="blue">📂 課文資料夾<small class="vi">Thư mục bài học</small></button>
       <button id="lessonChange" class="hide" style="padding:6px 10px;font-size:14px">換資料夾<small class="vi">Đổi</small></button>
@@ -104,7 +118,30 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
   <div class="card hide" id="subCard">
     <div id="subTop">
       <div id="subMeta"></div>
-      <label class="ver"><input type="checkbox" id="onlyFlag"> 只看不熟 <span class="vi2">Chỉ xem câu chưa thuộc</span></label>
+      <div class="row">
+        <button id="shiftBtn" style="padding:6px 10px;font-size:14px">⏱ 時間校正<small class="vi">Chỉnh thời gian</small></button>
+        <label class="ver"><input type="checkbox" id="onlyFlag"> 只看不熟 <span class="vi2">Chỉ xem câu chưa thuộc</span></label>
+      </div>
+    </div>
+    <div id="shiftPanel" class="hide">
+      <div id="shiftInfo"></div>
+      <div class="sh">
+        <button id="syncBtn">🎯 這句從「現在播放位置」開始 <span class="key">S</span><small class="vi">Câu này bắt đầu từ đây</small></button>
+      </div>
+      <div class="ver" style="margin-top:4px">用法:先選好句子 → 按「課文從頭播」→ 聽到這句的開頭時按 🎯(或 S 鍵)。這句和後面全部會一起移過去。</div>
+      <div class="sh"><span class="ver">這句和後面全部<br>Câu này & sau:</span>
+        <button data-d="-1">−1 秒</button><button data-d="-0.1">−0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1 秒</button>
+      </div>
+      <div class="sh"><span class="ver">在這句前插入空白<br>Chèn khoảng trống:</span>
+        <input type="number" id="gapSec" value="10" step="0.5"><span class="ver">秒</span>
+        <button id="gapAdd">➕ 插入<small class="vi">Chèn</small></button>
+        <button id="gapAll">全部往後移<small class="vi">Dời tất cả</small></button>
+      </div>
+      <div class="sh">
+        <button id="shiftExport">💾 下載校正後的 SRT<small class="vi">Tải SRT đã chỉnh</small></button>
+        <button id="shiftReset">↺ 全部還原<small class="vi">Khôi phục</small></button>
+      </div>
+      <div class="ver" style="margin-top:6px">校正會自動記住,下次載入同一個 SRT 會自動套用。Tự động lưu.</div>
     </div>
     <div id="list"></div>
     <div class="nav">
@@ -156,7 +193,7 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
       <span id="dirName" class="fileInfo">未選擇:存到「下載」</span>
       <button id="dirClear" class="hide" style="padding:6px 10px;font-size:14px">取消<small class="vi">Bỏ chọn</small></button>
     </div>
-    <div class="hint">不滿意直接再按錄音重錄。在檔名欄打完字按 Enter 或 Esc 離開欄位,快捷鍵才會生效。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、Enter 儲存並下一段、← → 切換句子</div>
+    <div class="hint">不滿意直接再按錄音重錄。在檔名欄打完字按 Enter 或 Esc 離開欄位,快捷鍵才會生效。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、S 對準時間、Enter 儲存並下一段、← → 切換句子</div>
   </div>
 
   <div class="card">
@@ -477,8 +514,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 </script>
 <script>
 const $=id=>document.getElementById(id);
+// ---------- 內建字幕(VN10-04、VN12-04 的 Buzz 字幕少了開頭 10 秒,預設往後移 10 秒)----------
+const LESSONS=[{"id": "VN09-04", "file": "VN09-04 (transcribed on 20-Nov-2026 15-07-34).srt", "shift": {}, "srt": "1\n00:00:00,000 --> 00:00:07,700\nSử trang huy hoa\n\n2\n00:00:10,180 --> 00:00:16,100\nChào em. Xin hỏi, bây giờ còn phòng đơn không?\n\n3\n00:00:16,320 --> 00:00:22,320\nDạ, hiện tại bên em vẫn còn phòng đơn ạ.\n\n4\n00:00:22,500 --> 00:00:27,040\nQuý khách sẽ ở lại trong bao lâu ạ?\n\n5\n00:00:27,040 --> 00:00:38,040\nTôi ở đây 5 ngày. Cho tôi hỏi có phòng nào có thể nhìn ra ngoài thành phố được không ạ?\n\n6\n00:00:38,040 --> 00:00:53,040\nDạ! Tuy là mùa du lịch đông khách, nhưng em sẽ cố gắng sắp xếp cho quý khách. Lạm ơn cho em xem hộ chiếu của anh.\n\n7\n00:00:53,040 --> 00:00:59,040\nĐể tôi xách hành lý giúp quý khách ạ.\n\n8\n00:00:59,040 --> 00:01:15,039\nCảm ơn anh. À, anh ơi, làm ơn cho tôi hỏi ở đây có thể đổi tiền không ạ? Tôi muốn đổi một ít tiền đô sang tiền Việt.\n\n9\n00:01:15,040 --> 00:01:23,040\nCó ạ! Quý khách có thể đổi tiền tại quầy ngoại tệ trên tầng 2?\n\n10\n00:01:23,040 --> 00:01:25,040\nTrên trăng xụ\n\n11\n00:01:25,040 --> 00:01:30,040\nChào em! Xin hỏi bây giờ còn phòng đơn không?\n\n12\n00:01:30,040 --> 00:01:36,040\nDạ! Hiện tại bên em vẫn còn phòng đơn ạ. Quý khách sẽ ở lại trong bao lâu ạ?\n\n13\n00:01:36,040 --> 00:01:43,040\nTôi ở đây 5 ngày. Cho tôi hỏi có phòng nào có thể nhìn ra ngoài thành phố được không ạ?\n\n14\n00:01:43,040 --> 00:01:53,040\nDạ! Tuy là mùa du lịch đông khách nhưng em sẽ cố gắng sắp xếp cho quý khách. Lạm ơn cho em xem hộ chiếu của anh.\n\n15\n00:01:53,040 --> 00:02:08,040\nĐể tôi xách hành lý giúp quý khách ạ. Cảm ơn anh. À, anh ơi, làm ơn cho tôi hỏi ở đây có thể đổi tiền không ạ? Tôi muốn đổi một ít tiền đô sang tiền Việt.\n\n16\n00:02:08,039 --> 00:02:13,040\nCó ạ! Quý khách có thể đổi tiền tại quan ngoại tệ trên tầng 2.\n\n"}, {"id": "VN10-04", "file": "VN10-04 (transcribed on 08-Dec-2026 20-48-43).srt", "shift": {"0": 10}, "srt": "1\n00:00:00,000 --> 00:00:04,000\nHẹ đến rồi. Bạn tính đi đâu du lịch không?\n\n2\n00:00:04,000 --> 00:00:08,000\nTôi đang định đi Việt Nam du lịch.\n\n3\n00:00:08,000 --> 00:00:12,000\nBạn đi Việt Nam bao giờ chưa?\n\n4\n00:00:12,000 --> 00:00:16,000\nTôi thường xuyên đi công tác ở Việt Nam.\n\n5\n00:00:16,000 --> 00:00:20,000\nBạn muốn đi cho tôi đi không?\n\n6\n00:00:20,000 --> 00:00:24,000\nTôi không muốn đi đâu.\n\n7\n00:00:24,000 --> 00:00:28,000\nTôi thường xuyên đi công tác ở Việt Nam.\n\n8\n00:00:28,000 --> 00:00:32,000\nBạn muốn đi chỗ nào của Việt Nam?\n\n9\n00:00:32,000 --> 00:00:36,000\nTôi chưa quyết định.\n\n10\n00:00:36,000 --> 00:00:42,000\nTheo bạn, nếu lần đầu đi Việt Nam du lịch, thì nên đi đâu?\n\n11\n00:00:42,000 --> 00:00:46,000\nCuối tuần sau, tôi chuẩn bị đi Đà Nẵng du lịch.\n\n12\n00:00:46,000 --> 00:00:50,000\nBạn muốn đi cùng không?\n\n13\n00:00:50,000 --> 00:00:54,000\nBạn đang tính đi Đà Nẵng hả?\n\n14\n00:00:54,000 --> 00:01:02,000\nTôi nghe nói Đà Nẵng là một trong những phong cảnh đẹp và nổi tiếng ở Việt Nam.\n\n15\n00:01:02,000 --> 00:01:08,000\nỪ, đúng rồi. Đà Nẵng đẹp lắm.\n\n16\n00:01:08,000 --> 00:01:14,000\nĐến Đà Nẵng, bạn nhất định phải đi cả phố cổ Hội An nữa.\n\n17\n00:01:14,000 --> 00:01:20,000\nMới nhắc đến thôi, mà đã muốn bay ngay đến đó.\n\n18\n00:01:20,000 --> 00:01:26,000\nVậy có gì bạn cho tôi đi cùng với nhé?\n\n19\n00:01:26,000 --> 00:01:30,000\nTrên trang xụ\n\n20\n00:01:30,000 --> 00:01:34,000\nĐinh ơi, hẹ đến rồi. Bạn tính đi đâu du lịch không?\n\n21\n00:01:34,000 --> 00:01:40,000\nTôi đang định đi Việt Nam du lịch. Bạn đi Việt Nam bao giờ chưa?\n\n22\n00:01:40,000 --> 00:01:46,000\nTôi thường xuyên đi công tác ở Việt Nam. Bạn muốn đi chỗ nào của Việt Nam?\n\n23\n00:01:46,000 --> 00:01:48,000\nTôi chưa quyết định.\n\n24\n00:01:48,000 --> 00:01:52,000\nTheo bạn, nếu lần đầu đi Việt Nam du lịch thì nên đi đâu?\n\n25\n00:01:52,000 --> 00:01:58,000\nCuối tuần sau, tôi chuẩn bị đi Đà Nẵng du lịch. Bạn muốn đi cùng không?\n\n26\n00:01:58,000 --> 00:02:02,000\nBạn đang tính đi Đà Nẵng hả?\n\n27\n00:02:02,000 --> 00:02:06,000\nTôi nghe nói Đà Nẵng là một trong những phong cảnh đẹp và nổi tiếng ở Việt Nam.\n\n28\n00:02:06,000 --> 00:02:10,000\nỪ, đúng rồi. Đà Nẵng đẹp lắm.\n\n29\n00:02:10,000 --> 00:02:14,000\nĐến Đà Nẵng, bạn nhất định phải đi cả phố cổ Hội An nữa.\n\n30\n00:02:14,000 --> 00:02:22,000\nMới nhắc đến thôi mà đã muốn bay ngay đến đó. Vậy có gì, bạn cho tôi đi cùng với nhé.\n\n"}, {"id": "VN11-04", "file": "VN11-04 (transcribed on 29-Nov-2026 13-07-15).srt", "shift": {}, "srt": "1\n00:00:00,000 --> 00:00:08,000\nSử trang huy hòa\n\n2\n00:00:08,000 --> 00:00:11,000\nMansook\n\n3\n00:00:11,000 --> 00:00:19,000\nEm ơi, làm ơn cho chị hỏi Bu Điện Trung tâm ở đâu?\n\n4\n00:00:19,000 --> 00:00:23,000\nChị đi thẳng, qua một ngã tư đi tiếp.\n\n5\n00:00:23,000 --> 00:00:27,000\nĐến ngã tư thứ hai thì quẹo phải.\n\n6\n00:00:27,000 --> 00:00:33,000\nĐó là đường công xã Paris là sẽ nhìn thấy Bu Điện Trung tâm.\n\n7\n00:00:33,000 --> 00:00:36,000\nTừ đây đến đó bao xa?\n\n8\n00:00:36,000 --> 00:00:39,000\nKhoảng một km.\n\n9\n00:00:39,000 --> 00:00:48,000\nÀ, vậy em có biết đường đến Thư viện Quốc gia đi như thế nào không em?\n\n10\n00:00:48,000 --> 00:00:55,000\nChị đi thẳng, đến ngã tư trước mặt, quẹo trái, sau đó đi thẳng.\n\n11\n00:00:55,000 --> 00:01:06,000\nQua hai ngã tư nữa, đến ngã tư thứ ba, quẹo phải, đi khoảng một trăm mét Thư viện Quốc gia ở bên tay trái.\n\n12\n00:01:06,000 --> 00:01:11,000\nTừ đây đến đó bằng xe máy mất bao lâu?\n\n13\n00:01:11,000 --> 00:01:16,000\nKhông lâu lắm ạ, khoảng hai mươi phút thôi.\n\n14\n00:01:16,000 --> 00:01:19,000\nCảm ơn em nhiều nhé!\n\n15\n00:01:19,000 --> 00:01:22,000\nDạ, không có gì ạ.\n\n16\n00:01:22,000 --> 00:01:32,000\nCá kia của Quangом키자기 là h Martine.\n\n17\n00:01:32,000 --> 00:01:34,000\nV extended then m................ .....\n\n18\n00:01:34,000 --> 00:01:43,000\nQuang giờ là lúcesta on sificar tôi EDGS à?\n\n19\n00:01:43,000 --> 00:01:51,000\nEl, Flora, fabulous strive Zero\n\n20\n00:01:51,000 --> 00:02:07,000\nChị đi thẳng, đến ngã tư trước mặt, quẹo trái, sau đó đi thẳng, qua hai ngã tư nữa, đến ngã tư thứ ba, quẹo phải, đi khoảng 100m Thư viện Quốc gia ở bên tay trái.\n\n21\n00:02:07,000 --> 00:02:11,000\nTừ đây đến đó bằng xe máy mất bao lâu?\n\n22\n00:02:11,000 --> 00:02:15,000\nKhông lâu lắm ạ, khoảng 20 phút thôi.\n\n23\n00:02:15,000 --> 00:02:17,000\nCảm ơn em nhiều nhé.\n\n24\n00:02:17,000 --> 00:02:19,000\nDạ, không có gì ạ.\n\n"}, {"id": "VN12-04", "file": "VN12-04 (transcribed on 08-Dec-2026 20-51-15).srt", "shift": {"0": 10}, "srt": "1\n00:00:00,000 --> 00:00:04,000\nThực đơn của anh chị đây ạ!\n\n2\n00:00:04,000 --> 00:00:12,000\nQuán này món nào cũng ngon. Hôm nay tôi muốn gọi lẩu hải sản.\n\n3\n00:00:12,000 --> 00:00:16,000\nVậy tôi gọi lẩu hải sản.\n\n4\n00:00:16,000 --> 00:00:20,000\nVậy tôi gọi lẩu hải sản.\n\n5\n00:00:20,000 --> 00:00:24,000\nVậy tôi gọi lẩu hải sản.\n\n6\n00:00:24,000 --> 00:00:28,000\nHôm nay tôi muốn gọi lẩu hải sản.\n\n7\n00:00:28,000 --> 00:00:32,000\nVậy tôi gọi lẩu bò đi.\n\n8\n00:00:32,000 --> 00:00:36,000\nChúng ta có nên gọi thêm gì nữa không?\n\n9\n00:00:36,000 --> 00:00:40,000\nThôi, chúng ta cứ gọi như vậy trước đi.\n\n10\n00:00:40,000 --> 00:00:44,000\nNếu thiếu thì mình lại gọi thêm.\n\n11\n00:00:44,000 --> 00:00:48,000\nLỡ ăn không hết lại lãng phí thức ăn.\n\n12\n00:00:48,000 --> 00:00:50,000\nOk.\n\n13\n00:00:50,000 --> 00:00:52,000\nChào anh ơi!\n\n14\n00:00:52,000 --> 00:00:58,000\nCho em một lẩu hải sản và một lẩu bò.\n\n15\n00:00:58,000 --> 00:01:02,000\nCác anh chị có gọi thêm đồ uống không ạ?\n\n16\n00:01:02,000 --> 00:01:06,000\nCho mình một coca đi.\n\n17\n00:01:06,000 --> 00:01:10,000\nCho mình một bia Hà Nội.\n\n18\n00:01:10,000 --> 00:01:12,000\nDạ, có ngay ạ.\n\n19\n00:01:12,000 --> 00:01:18,000\nLẩu thì xin anh chị vui lòng chờ một lát ạ.\n\n20\n00:01:18,000 --> 00:01:22,000\nAnh ơi, làm ơn cho chúng tôi xem thực đơn.\n\n21\n00:01:22,000 --> 00:01:26,000\nDạ, thực đơn của anh chị đây ạ.\n\n22\n00:01:26,000 --> 00:01:32,000\nQuán này món nào cũng ngon. Hôm nay tôi muốn gọi lẩu hải sản.\n\n23\n00:01:32,000 --> 00:01:34,000\nVậy tôi gọi lẩu bò đi.\n\n24\n00:01:34,000 --> 00:01:36,000\nChúng ta có nên gọi thêm gì nữa không?\n\n25\n00:01:36,000 --> 00:01:40,000\nThôi, chúng ta cứ gọi như vậy trước đi.\n\n26\n00:01:40,000 --> 00:01:42,000\nNếu thiếu thì mình lại gọi thêm.\n\n27\n00:01:42,000 --> 00:01:46,000\nLỡ ăn không hết lại lãng phí thức ăn.\n\n28\n00:01:46,000 --> 00:01:52,000\nOk. Anh ơi, cho em một lẩu hải sản và một lẩu bò.\n\n29\n00:01:52,000 --> 00:01:55,000\nCác anh chị có gọi thêm đồ uống không ạ?\n\n30\n00:01:55,000 --> 00:01:57,000\nCho mình một coca đi.\n\n31\n00:01:57,000 --> 00:01:59,000\nCho mình một bia Hà Nội.\n\n32\n00:01:59,000 --> 00:02:01,000\nDạ, có ngay ạ.\n\n33\n00:02:01,000 --> 00:02:05,000\nLẩu thì xin anh chị vui lòng chờ một lát ạ.\n\n34\n00:02:09,000 --> 00:02:11,000\nDĩa\n\n35\n00:02:11,000 --> 00:02:13,000\nChén\n\n36\n00:02:13,000 --> 00:02:15,000\nLy\n\n37\n00:02:15,000 --> 00:02:17,000\nMuỗng\n\n38\n00:02:17,000 --> 00:02:19,000\nĐũa\n\n39\n00:02:19,000 --> 00:02:21,000\nGiao\n\n40\n00:02:21,000 --> 00:02:23,000\nNẻ\n\n"}, {"id": "VN13-04", "file": "VN13-04 (transcribed on 29-Nov-2026 13-23-19).srt", "shift": {}, "srt": "1\n00:00:00,000 --> 00:00:08,000\nSử dẹp huy hòa\n\n2\n00:00:31,000 --> 00:00:33,000\nHơi rộng\n\n3\n00:00:33,000 --> 00:00:35,000\nĐây là cỡ M\n\n4\n00:00:35,000 --> 00:00:38,000\nChị có cỡ S không à?\n\n5\n00:00:39,000 --> 00:00:43,000\nĐể chị tìm xem còn không nhé\n\n6\n00:00:43,000 --> 00:00:47,000\nMay quá, còn một cái\n\n7\n00:00:47,000 --> 00:00:51,000\nĐây, cỡ S của em đây\n\n8\n00:00:52,000 --> 00:00:57,000\nCái váy này chị bán bao nhiêu tiền à?\n\n9\n00:00:57,000 --> 00:01:03,000\nVáy này chị bán 170 ngàn em à?\n\n10\n00:01:04,000 --> 00:01:06,000\nMắc vậy chị?\n\n11\n00:01:07,000 --> 00:01:09,000\nChị giảm giá đi chị\n\n12\n00:01:10,000 --> 00:01:14,000\n120 ngàn được không à?\n\n13\n00:01:15,000 --> 00:01:17,000\nEm xem\n\n14\n00:01:17,000 --> 00:01:22,000\nChất váy ở cửa hàng nhà chị toàn chất rất đẹp\n\n15\n00:01:22,000 --> 00:01:27,000\nEm trả giá vậy chị còn lời lãi gì đâu?\n\n16\n00:01:27,000 --> 00:01:32,000\nĐúng 150 ngàn chị mới bán\n\n17\n00:01:32,000 --> 00:01:35,000\nKhông bớt thêm được nữa đâu em\n\n18\n00:01:35,000 --> 00:01:38,000\nTiền nào của ấy?\n\n19\n00:01:38,000 --> 00:01:43,000\nDạ, vậy em lấy cái váy này\n\n20\n00:01:45,000 --> 00:01:47,000\nTrên trang xụ\n\n21\n00:01:47,000 --> 00:01:52,000\nChị ơi, chị cho em hỏi cái váy này còn có những màu gì à?\n\n22\n00:01:52,000 --> 00:01:55,000\nVáy đó chỉ có màu trắng thôi\n\n23\n00:01:55,000 --> 00:01:58,000\nChị cho em thử được không à?\n\n24\n00:01:58,000 --> 00:02:00,000\nĐược chứ\n\n25\n00:02:00,000 --> 00:02:02,000\nHơi rộng\n\n26\n00:02:02,000 --> 00:02:04,000\nĐây là cỡ M\n\n27\n00:02:04,000 --> 00:02:06,000\nChị có cỡ S không à?\n\n28\n00:02:06,000 --> 00:02:09,000\nĐể chị tìm xem còn không nhé?\n\n29\n00:02:09,000 --> 00:02:11,000\nMay quá, còn một cái\n\n30\n00:02:11,000 --> 00:02:14,000\nĐây, cỡ S của em đây\n\n31\n00:02:14,000 --> 00:02:17,000\nCái váy này chị bán bao nhiêu tiền à?\n\n32\n00:02:17,000 --> 00:02:21,000\nVáy này chị bán 170 ngàn em à?\n\n33\n00:02:21,000 --> 00:02:23,000\nMắc về chị\n\n34\n00:02:23,000 --> 00:02:25,000\nChị giảm giá đi chị\n\n35\n00:02:25,000 --> 00:02:27,000\n120 ngàn được không à?\n\n36\n00:02:27,000 --> 00:02:29,000\nEm xem\n\n37\n00:02:29,000 --> 00:02:32,000\nChất váy ở cửa hàng nhà chị toàn chất rất đẹp\n\n38\n00:02:32,000 --> 00:02:36,000\nEm trả giá vậy chị còn lời lãi gì đâu?\n\n39\n00:02:36,000 --> 00:02:39,000\nĐúng 150 ngàn chị mới bán\n\n40\n00:02:39,000 --> 00:02:42,000\nKhông bớt thêm được nữa đâu em\n\n41\n00:02:42,000 --> 00:02:44,000\nTiền nào của ấy?\n\n42\n00:02:44,000 --> 00:02:47,000\nDạ, vậy em lấy cái váy này\n\n43\n00:02:52,000 --> 00:02:54,000\nMàu trắng\n\n44\n00:02:54,000 --> 00:02:56,000\nMàu đen\n\n45\n00:02:56,000 --> 00:02:58,000\nMàu sám\n\n46\n00:02:58,000 --> 00:03:00,000\nMàu nâu\n\n47\n00:03:00,000 --> 00:03:02,000\nMàu cà phê\n\n48\n00:03:02,000 --> 00:03:04,000\nMàu vàng\n\n49\n00:03:04,000 --> 00:03:06,000\nMàu đỏ\n\n50\n00:03:06,000 --> 00:03:08,000\nMàu hồng\n\n51\n00:03:08,000 --> 00:03:10,000\nMàu xanh da trời\n\n52\n00:03:10,000 --> 00:03:12,000\nMàu xanh lá cây\n\n53\n00:03:12,000 --> 00:03:14,000\nMàu tím\n\n54\n00:03:14,000 --> 00:03:16,000\nMàu cam\n\n"}, {"id": "VN14-04", "file": "VN14-04 (transcribed on 29-Nov-2026 13-28-11).srt", "shift": {}, "srt": "1\n00:00:00,000 --> 00:00:04,000\nSử trang huy hòa\n\n2\n00:00:04,000 --> 00:00:10,000\nMàn xu\n\n3\n00:00:10,000 --> 00:00:12,000\nAnh bị làm sao?\n\n4\n00:00:12,000 --> 00:00:16,000\nTôi bị ho và sốt.\n\n5\n00:00:16,000 --> 00:00:22,000\nNgoài ho và sốt ra, anh có bị đau hỏng không?\n\n6\n00:00:22,000 --> 00:00:26,000\nCó ạ! Tôi cảm thấy càng ngày càng khó chịu.\n\n7\n00:00:26,000 --> 00:00:30,000\nToàn thân không còn sức lực.\n\n8\n00:00:30,000 --> 00:00:32,000\nAnh há miệng ra.\n\n9\n00:00:32,000 --> 00:00:38,000\nAnh bị viêm họng khá nặng nhé. Họng đỏ lắm.\n\n10\n00:00:38,000 --> 00:00:46,000\nTôi có phải tiêm không bác sĩ? Mấy hôm nay tôi không ăn uống được gì.\n\n11\n00:00:46,000 --> 00:00:49,000\nKhông phải tiêm nhé.\n\n12\n00:00:49,000 --> 00:00:56,000\nNhưng anh phải uống thuốc kháng sinh và phải kiên ăn uống đồ lạnh nữa.\n\n13\n00:00:56,000 --> 00:01:03,000\nTôi biết rồi. Bác sĩ, tôi muốn truyền đảm có được không ạ?\n\n14\n00:01:03,000 --> 00:01:10,000\nĐược. Anh đi truyền đảm trước đi, sau đó đi lấy thuốc.\n\n15\n00:01:10,000 --> 00:01:15,000\nBây giờ tôi sẽ viết đơn thuốc cho anh.\n\n16\n00:01:15,000 --> 00:01:19,000\nDạ, cảm ơn bác sĩ ạ.\n\n17\n00:01:19,000 --> 00:01:25,000\nAnh nhớ uống thuốc đều đặng, vài ngày sau sẽ khỏi.\n\n18\n00:01:25,000 --> 00:01:27,000\nDạ.\n\n19\n00:01:27,000 --> 00:01:31,000\nTrên thần xu, anh bị làm sao?\n\n20\n00:01:31,000 --> 00:01:33,000\nTôi bị ho và sốt.\n\n21\n00:01:33,000 --> 00:01:37,000\nNgoài ho và sốt ra, anh có bị đau hỏng không?\n\n22\n00:01:37,000 --> 00:01:41,000\nCó ạ! Tôi cảm thấy càng ngày càng khó chịu.\n\n23\n00:01:41,000 --> 00:01:43,000\nToàn thân không còn sức lực.\n\n24\n00:01:43,000 --> 00:01:45,000\nAnh hám miệng ra.\n\n25\n00:01:45,000 --> 00:01:50,000\nAnh bị viêm hỏng khá nặng nhé. Hỏng đỏ lắm.\n\n26\n00:01:50,000 --> 00:01:56,000\nTôi có phải tiêm không bác sĩ? Mấy hôm nay tôi không ăn uống được gì.\n\n27\n00:01:56,000 --> 00:01:58,000\nKhông phải tiêm nhé.\n\n28\n00:01:58,000 --> 00:02:03,000\nNhưng anh phải uống thuốc kháng sinh và phải kiên ăn uống đồ lạnh nữa.\n\n29\n00:02:03,000 --> 00:02:07,000\nTôi biết rồi. Bác sĩ, tôi muốn truyền đảm có được không ạ?\n\n30\n00:02:07,000 --> 00:02:12,000\nĐược. Anh đi truyền đảm trước đi, sau đó đi lấy thuốc.\n\n31\n00:02:12,000 --> 00:02:15,000\nBây giờ tôi sẽ viết đơn thuốc cho anh.\n\n32\n00:02:15,000 --> 00:02:18,000\nDạ, cảm ơn bác sĩ ạ.\n\n33\n00:02:18,000 --> 00:02:22,000\nAnh nhớ uống thuốc đều đặng vài ngày sau sẽ khỏi.\n\n34\n00:02:22,000 --> 00:02:24,000\nDạ.\n\n35\n00:02:26,000 --> 00:02:28,000\nMụn\n\n36\n00:02:28,000 --> 00:02:30,000\nCao huyết áp\n\n37\n00:02:30,000 --> 00:02:32,000\nTiểu đường\n\n38\n00:02:32,000 --> 00:02:34,000\nVim loét dạ dày\n\n39\n00:02:34,000 --> 00:02:36,000\nVim ruột thừa\n\n40\n00:02:36,000 --> 00:02:38,000\nGút\n\n41\n00:02:38,000 --> 00:02:40,000\nCận thị\n\n42\n00:02:40,000 --> 00:02:42,000\nViễn thị\n\n43\n00:02:42,000 --> 00:02:44,000\nSâu răng\n\n"}];
+
 const L=(zh,vi)=>zh+'<small class="vi">'+vi+'</small>';
-let subs=[],cur=0,done=new Set(),flags=new Set(),flagKey='';
+let subs=[],cur=0,done=new Set(),flags=new Set(),flagKey='',gaps={},shiftKey='',curSrt='';
 let stream=null,rec=null,chunks=[],blob=null,mime='',t0=0,tick=null,actx=null,analyser=null,raf=null;
 const orig=new Audio();orig.preload='auto';
 let playToken=0;
@@ -488,18 +528,19 @@ $('loadSrt').onclick=()=>$('srtFile').click();
 $('loadAud').onclick=()=>$('audFile').click();
 $('srtFile').onchange=e=>{
   for(const f of e.target.files){
-    if(/\.srt$/i.test(f.name)||f.type==='text/plain'){const r=new FileReader();r.onload=()=>loadSrtText(r.result,f.name);r.readAsText(f,'utf-8');}
+    if(/\.srt$/i.test(f.name)||f.type==='text/plain'){const r=new FileReader();r.onload=()=>{if(loadSrtText(r.result,f.name)) $('builtinSel').value='';};r.readAsText(f,'utf-8');}
     else loadAudio(f);
   }
   e.target.value='';
 };
 $('audFile').onchange=e=>{const f=e.target.files[0];if(f) loadAudio(f);e.target.value='';};
-function loadSrtText(txt,name){
+function loadSrtText(txt,name,defShift){
   const p=parseSrt(txt);
   if(!p.length){status('讀不到字幕內容,請確認是 SRT 檔');return false;}
   stopPlay();
   subs=p;cur=0;done.clear();
   flagKey='vnflags:'+name;loadFlags();
+  curSrt=name;shiftKey='vnshift:'+name+':'+subs.length;loadShift(defShift);
   $('srtName').textContent=name+'('+subs.length+' 句)';
   $('subCard').classList.remove('hide');
   renderList();showSub(0);
@@ -521,7 +562,7 @@ function parseSrt(txt){
     const num=ti>0&&/^\d+$/.test(lines[ti-1])?lines[ti-1]:String(out.length+1);
     const [a,b]=lines[ti].split('-->').map(s=>s.trim().split(/\s/)[0].replace(',','.'));
     const text=lines.slice(ti+1).join('\n').replace(/<[^>]+>/g,'');
-    out.push({num,start:a,end:b,s:toSec(a),e:toSec(b),text});
+    out.push({num,s0:toSec(a),e0:toSec(b),s:toSec(a),e:toSec(b),text});
   }
   return out;
 }
@@ -540,6 +581,56 @@ function toggleFlag(){
 $('flagBtn').onclick=toggleFlag;
 $('onlyFlag').onchange=()=>{renderList();markCur(true);};
 
+// ---------- 時間校正 ----------
+// gaps[i] = 從第 i 句起(含)往後全部位移的秒數,可正可負;句子實際時間 = 原始時間 + 前面所有 gaps 的總和
+function loadShift(def){gaps={};try{const raw=localStorage.getItem(shiftKey);const v=raw!==null?JSON.parse(raw):(def||{});for(const k in v) if(+v[k]) gaps[+k]=+v[k];}catch(e){}calcShift();}
+function saveShift(){try{localStorage.setItem(shiftKey,JSON.stringify(gaps));}catch(e){}}
+function calcShift(){
+  let acc=0;
+  subs.forEach((s,i)=>{if(gaps[i]) acc+=gaps[i];s.s=Math.max(0,s.s0+acc);s.e=Math.max(s.s+0.05,s.e0+acc);});
+}
+function applyShift(){
+  for(const k in gaps){gaps[k]=Math.round(gaps[k]*1000)/1000;if(!gaps[k]) delete gaps[k];}
+  calcShift();saveShift();
+  const L=$('list'),top=L.scrollTop;renderList();L.scrollTop=top;markCur(false);
+}
+function shiftFrom(i,d){if(!subs.length||!d) return;gaps[i]=(gaps[i]||0)+d;applyShift();}
+function totalShift(i){let a=0;for(const k in gaps) if(+k<=i) a+=gaps[k];return a;}
+function updShiftInfo(){
+  if(!subs.length) return;
+  const s=subs[cur],t=totalShift(cur);
+  $('shiftInfo').innerHTML='';
+  $('shiftInfo').append('目前選擇:第 '+s.num+' 句,開始於 ',Object.assign(document.createElement('b'),{textContent:fmtSrt(s.s).replace(',','.')}),
+    t?'(比原本'+(t>0?'晚 ':'早 ')+(+Math.abs(t).toFixed(2))+' 秒)':'(未位移)');
+  $('shiftBtn').classList.toggle('on',Object.keys(gaps).length>0);
+}
+function syncHere(){
+  if(!subs.length) return;
+  if(!orig.src){status('請先載入課文音檔');return;}
+  if(!orig.currentTime){status('請先播放課文,聽到這句開頭時再按 🎯');return;}
+  const d=orig.currentTime-subs[cur].s;
+  shiftFrom(cur,d);
+  status('第 '+subs[cur].num+' 句和後面全部'+(d>=0?'往後 ':'往前 ')+Math.abs(d).toFixed(2)+' 秒');
+}
+function fmtSrt(x){
+  const ms=Math.round(Math.max(0,x)*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+','+String(ms%1000).padStart(3,'0');
+}
+$('shiftBtn').onclick=()=>{$('shiftPanel').classList.toggle('hide');updShiftInfo();};
+$('syncBtn').onclick=syncHere;
+document.querySelectorAll('#shiftPanel [data-d]').forEach(b=>b.onclick=()=>shiftFrom(cur,+b.dataset.d));
+$('gapAdd').onclick=()=>shiftFrom(cur,+$('gapSec').value||0);
+$('gapAll').onclick=()=>shiftFrom(0,+$('gapSec').value||0);
+$('shiftReset').onclick=()=>{if(!Object.keys(gaps).length) return;if(!confirm('把所有時間校正還原成原本的 SRT?\nKhôi phục thời gian gốc?')) return;gaps={};applyShift();status('已還原原本的時間');};
+$('shiftExport').onclick=()=>{
+  if(!subs.length) return;
+  const txt=subs.map((s,i)=>(i+1)+'\n'+fmtSrt(s.s)+' --> '+fmtSrt(s.e)+'\n'+s.text).join('\n\n')+'\n';
+  const n=(curSrt.replace(/\.srt$/i,'')||'subtitle')+'_fixed.srt';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=n;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  status('已下載 '+n);
+};
+
 // ---------- 字幕列表 ----------
 function visible(){return subs.map((_,i)=>i).filter(i=>!$('onlyFlag').checked||flags.has(i));}
 function renderList(){
@@ -548,12 +639,19 @@ function renderList(){
   if(!v.length){L.innerHTML='<div class="empty">還沒有標記不熟的句子</div>';return;}
   v.forEach(i=>{
     const s=subs[i];
+    if(gaps[i]){
+      const g=document.createElement('div');g.className='gap';
+      g.innerHTML='<span class="gl"></span><button title="移除這個位移">✕ 移除<small class="vi">Xóa</small></button>';
+      g.querySelector('.gl').textContent=(i===0?'⏸ 全部':'⏸ 從這裡起')+(gaps[i]>0?' 往後 +':' 往前 ')+(+gaps[i].toFixed(2))+' 秒';
+      g.querySelector('button').onclick=ev=>{ev.stopPropagation();delete gaps[i];applyShift();};
+      L.appendChild(g);
+    }
     const d=document.createElement('div');
     d.className='item';d.dataset.i=i;
     d.innerHTML='<span class="n"></span><span class="t"></span>';
     d.querySelector('.n').textContent=s.num;
     d.querySelector('.t').textContent=s.text;
-    const tm=document.createElement('span');tm.className='tm';tm.textContent=s.start+' → '+s.end;
+    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmtSrt(s.s).replace(',','.')+' → '+fmtSrt(s.e).replace(',','.');
     d.querySelector('.t').appendChild(tm);
     const pb=document.createElement('button');pb.className='pbtn';pb.innerHTML='▶ 播放課文<small class="vi">Phát</small>';pb.title='播放這句課文音檔';
     pb.onclick=ev=>{ev.stopPropagation();pb.blur();if(i!==cur) showSub(i,true);$('origBtn').click();};
@@ -568,6 +666,7 @@ function markCur(scroll){
   const s=subs[cur];
   $('subMeta').textContent='第 '+s.num+' 句 / 共 '+subs.length+' 句'+(done.has(cur)?' ・ 已儲存 ✓':'')+' ・ 完成 '+done.size+' ・ 不熟 '+flags.size;
   $('flagBtn').classList.toggle('flagOn',flags.has(cur));
+  updShiftInfo();
   if(scroll){const c=L.querySelector('.item[data-i="'+cur+'"]');if(c) L.scrollTo({top:c.offsetTop-L.offsetTop-L.clientHeight/3,behavior:'smooth'});}
 }
 function showSub(i,clicked){
@@ -823,6 +922,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='o') $('origBtn').click();
   else if(k==='a') $('fullBtn').click();
   else if(k==='m') toggleFlag();
+  else if(k==='s') syncHere();
   else if(e.key==='ArrowRight'){e.preventDefault();step(1);}
   else if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}
 });
@@ -887,6 +987,7 @@ async function loadLesson(n){
   try{
     const txt=await (await lessonFiles[n].getFile()).text();
     if(!loadSrtText(txt,n)) return;
+    $('builtinSel').value='';
     try{localStorage.setItem('vnLastSrt',n);}catch(e){}
     const auds=Object.keys(lessonFiles).filter(isAud);
     const sn=stem(n).toLowerCase();
@@ -907,6 +1008,29 @@ if('showDirectoryPicker' in window){
   $('lessonSel').onchange=()=>loadLesson($('lessonSel').value);
   kvGet('lessonDir').then(h=>{if(h){lessonH=h;$('lessonName').textContent='📂 '+h.name+'(按「課文資料夾」讀取)';$('lessonChange').classList.remove('hide');}}).catch(()=>{});
 }
+// ---------- 內建課文 ----------
+LESSONS.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.id;$('builtinSel').appendChild(o);});
+async function loadBuiltin(id,auto){
+  const l=LESSONS.find(x=>x.id===id);if(!l) return;
+  if(!loadSrtText(l.srt,l.file,l.shift)) return;
+  try{localStorage.setItem('vnBuiltin',id);}catch(e){}
+  // 有設定「課文資料夾」就自動找同名音檔
+  let ok=false;
+  if(lessonH){
+    try{
+      let p=await lessonH.queryPermission({mode:'read'});
+      if(p!=='granted'&&!auto) p=await lessonH.requestPermission({mode:'read'});
+      if(p==='granted'){
+        for await(const [n,h] of lessonH.entries()){
+          if(h.kind==='file'&&isAud(n)&&stem(n).toLowerCase()===id.toLowerCase()){loadAudio(await h.getFile());ok=true;break;}
+        }
+      }
+    }catch(e){}
+  }
+  if(!ok){stopPlay();orig.removeAttribute('src');$('audName').textContent='請載入音檔 '+id+'.mp3'+(lessonH?'':'(或設定「課文資料夾」自動載入)');}
+}
+$('builtinSel').onchange=()=>loadBuiltin($('builtinSel').value,false);
+setTimeout(()=>{let last='';try{last=localStorage.getItem('vnBuiltin')||'';}catch(e){}if(LESSONS.some(l=>l.id===last)){$('builtinSel').value=last;loadBuiltin(last,true);}},300);
 updPreview();
 if(!navigator.mediaDevices||!window.MediaRecorder) status('這個瀏覽器不支援錄音,請改用 Chrome 或 Edge');
 </script>
