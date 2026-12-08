@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>口說練習_v1.9</title>
+<title>口說練習_v1.10</title>
 <style>
 :root{--bg:#121417;--card:#1c1f24;--card2:#252a31;--line:#323842;--text:#e8eaed;--dim:#9aa0a6;--acc:#4ea1ff;--red:#ff4d4f;--green:#3ecf8e;--yellow:#f5c451;--orange:#ff9f43}
 *{box-sizing:border-box}
@@ -63,6 +63,16 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 .hint{color:var(--dim);font-size:13px;margin-top:8px;line-height:1.6}
 #log{font-size:14px;color:var(--dim);max-height:140px;overflow:auto}
 #log div{padding:3px 0}
+.gap{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#2a2410;color:var(--yellow);font-size:14px;border-bottom:1px solid var(--line)}
+.gap .gl{flex:1}
+.gap button{padding:3px 9px;font-size:13px}
+#shiftPanel{border:1px solid var(--yellow);border-radius:10px;padding:10px;margin-bottom:8px;background:#1f1c12}
+#shiftPanel .sh{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+#shiftPanel .sh button{padding:7px 10px;font-size:15px}
+#shiftPanel input[type=number]{width:70px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:15px}
+#shiftInfo{font-size:15px}
+#shiftBtn.on{background:var(--yellow);color:#2a2000;border-color:var(--yellow)}
+#syncBtn{background:var(--yellow);color:#2a2000;border-color:var(--yellow)}
 .hide{display:none!important}
 @media(min-width:900px){
   body{font-size:18px}
@@ -78,7 +88,7 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
 </head>
 <body>
 <div class="wrap">
-<header><h1>🎙️ 口說練習</h1><span class="ver">v1.9</span></header>
+<header><h1>🎙️ 口說練習</h1><span class="ver">v1.10</span></header>
 
 <div class="main">
 <div class="left">
@@ -104,7 +114,30 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
   <div class="card hide" id="subCard">
     <div id="subTop">
       <div id="subMeta"></div>
-      <label class="ver"><input type="checkbox" id="onlyFlag"> 只看不熟 <span class="vi2">Chỉ xem câu chưa thuộc</span></label>
+      <div class="row">
+        <button id="shiftBtn" style="padding:6px 10px;font-size:14px">⏱ 時間校正<small class="vi">Chỉnh thời gian</small></button>
+        <label class="ver"><input type="checkbox" id="onlyFlag"> 只看不熟 <span class="vi2">Chỉ xem câu chưa thuộc</span></label>
+      </div>
+    </div>
+    <div id="shiftPanel" class="hide">
+      <div id="shiftInfo"></div>
+      <div class="sh">
+        <button id="syncBtn">🎯 這句從「現在播放位置」開始 <span class="key">S</span><small class="vi">Câu này bắt đầu từ đây</small></button>
+      </div>
+      <div class="ver" style="margin-top:4px">用法:先選好句子 → 按「課文從頭播」→ 聽到這句的開頭時按 🎯(或 S 鍵)。這句和後面全部會一起移過去。</div>
+      <div class="sh"><span class="ver">這句和後面全部<br>Câu này & sau:</span>
+        <button data-d="-1">−1 秒</button><button data-d="-0.1">−0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1 秒</button>
+      </div>
+      <div class="sh"><span class="ver">在這句前插入空白<br>Chèn khoảng trống:</span>
+        <input type="number" id="gapSec" value="10" step="0.5"><span class="ver">秒</span>
+        <button id="gapAdd">➕ 插入<small class="vi">Chèn</small></button>
+        <button id="gapAll">全部往後移<small class="vi">Dời tất cả</small></button>
+      </div>
+      <div class="sh">
+        <button id="shiftExport">💾 下載校正後的 SRT<small class="vi">Tải SRT đã chỉnh</small></button>
+        <button id="shiftReset">↺ 全部還原<small class="vi">Khôi phục</small></button>
+      </div>
+      <div class="ver" style="margin-top:6px">校正會自動記住,下次載入同一個 SRT 會自動套用。Tự động lưu.</div>
     </div>
     <div id="list"></div>
     <div class="nav">
@@ -156,7 +189,7 @@ small.vi{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px
       <span id="dirName" class="fileInfo">未選擇:存到「下載」</span>
       <button id="dirClear" class="hide" style="padding:6px 10px;font-size:14px">取消<small class="vi">Bỏ chọn</small></button>
     </div>
-    <div class="hint">不滿意直接再按錄音重錄。在檔名欄打完字按 Enter 或 Esc 離開欄位,快捷鍵才會生效。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、Enter 儲存並下一段、← → 切換句子</div>
+    <div class="hint">不滿意直接再按錄音重錄。在檔名欄打完字按 Enter 或 Esc 離開欄位,快捷鍵才會生效。<br>快捷鍵 Phím tắt:空白鍵 錄音/停止、O 這句原音、A 課文從頭播/停止、P 試聽我的、M 不熟、S 對準時間、Enter 儲存並下一段、← → 切換句子</div>
   </div>
 
   <div class="card">
@@ -478,7 +511,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 <script>
 const $=id=>document.getElementById(id);
 const L=(zh,vi)=>zh+'<small class="vi">'+vi+'</small>';
-let subs=[],cur=0,done=new Set(),flags=new Set(),flagKey='';
+let subs=[],cur=0,done=new Set(),flags=new Set(),flagKey='',gaps={},shiftKey='',curSrt='';
 let stream=null,rec=null,chunks=[],blob=null,mime='',t0=0,tick=null,actx=null,analyser=null,raf=null;
 const orig=new Audio();orig.preload='auto';
 let playToken=0;
@@ -500,6 +533,7 @@ function loadSrtText(txt,name){
   stopPlay();
   subs=p;cur=0;done.clear();
   flagKey='vnflags:'+name;loadFlags();
+  curSrt=name;shiftKey='vnshift:'+name+':'+subs.length;loadShift();
   $('srtName').textContent=name+'('+subs.length+' 句)';
   $('subCard').classList.remove('hide');
   renderList();showSub(0);
@@ -521,7 +555,7 @@ function parseSrt(txt){
     const num=ti>0&&/^\d+$/.test(lines[ti-1])?lines[ti-1]:String(out.length+1);
     const [a,b]=lines[ti].split('-->').map(s=>s.trim().split(/\s/)[0].replace(',','.'));
     const text=lines.slice(ti+1).join('\n').replace(/<[^>]+>/g,'');
-    out.push({num,start:a,end:b,s:toSec(a),e:toSec(b),text});
+    out.push({num,s0:toSec(a),e0:toSec(b),s:toSec(a),e:toSec(b),text});
   }
   return out;
 }
@@ -540,6 +574,56 @@ function toggleFlag(){
 $('flagBtn').onclick=toggleFlag;
 $('onlyFlag').onchange=()=>{renderList();markCur(true);};
 
+// ---------- 時間校正 ----------
+// gaps[i] = 從第 i 句起(含)往後全部位移的秒數,可正可負;句子實際時間 = 原始時間 + 前面所有 gaps 的總和
+function loadShift(){gaps={};try{const v=JSON.parse(localStorage.getItem(shiftKey)||'{}');for(const k in v) if(+v[k]) gaps[+k]=+v[k];}catch(e){}calcShift();}
+function saveShift(){try{Object.keys(gaps).length?localStorage.setItem(shiftKey,JSON.stringify(gaps)):localStorage.removeItem(shiftKey);}catch(e){}}
+function calcShift(){
+  let acc=0;
+  subs.forEach((s,i)=>{if(gaps[i]) acc+=gaps[i];s.s=Math.max(0,s.s0+acc);s.e=Math.max(s.s+0.05,s.e0+acc);});
+}
+function applyShift(){
+  for(const k in gaps){gaps[k]=Math.round(gaps[k]*1000)/1000;if(!gaps[k]) delete gaps[k];}
+  calcShift();saveShift();
+  const L=$('list'),top=L.scrollTop;renderList();L.scrollTop=top;markCur(false);
+}
+function shiftFrom(i,d){if(!subs.length||!d) return;gaps[i]=(gaps[i]||0)+d;applyShift();}
+function totalShift(i){let a=0;for(const k in gaps) if(+k<=i) a+=gaps[k];return a;}
+function updShiftInfo(){
+  if(!subs.length) return;
+  const s=subs[cur],t=totalShift(cur);
+  $('shiftInfo').innerHTML='';
+  $('shiftInfo').append('目前選擇:第 '+s.num+' 句,開始於 ',Object.assign(document.createElement('b'),{textContent:fmtSrt(s.s).replace(',','.')}),
+    t?'(比原本'+(t>0?'晚 ':'早 ')+(+Math.abs(t).toFixed(2))+' 秒)':'(未位移)');
+  $('shiftBtn').classList.toggle('on',Object.keys(gaps).length>0);
+}
+function syncHere(){
+  if(!subs.length) return;
+  if(!orig.src){status('請先載入課文音檔');return;}
+  if(!orig.currentTime){status('請先播放課文,聽到這句開頭時再按 🎯');return;}
+  const d=orig.currentTime-subs[cur].s;
+  shiftFrom(cur,d);
+  status('第 '+subs[cur].num+' 句和後面全部'+(d>=0?'往後 ':'往前 ')+Math.abs(d).toFixed(2)+' 秒');
+}
+function fmtSrt(x){
+  const ms=Math.round(Math.max(0,x)*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+','+String(ms%1000).padStart(3,'0');
+}
+$('shiftBtn').onclick=()=>{$('shiftPanel').classList.toggle('hide');updShiftInfo();};
+$('syncBtn').onclick=syncHere;
+document.querySelectorAll('#shiftPanel [data-d]').forEach(b=>b.onclick=()=>shiftFrom(cur,+b.dataset.d));
+$('gapAdd').onclick=()=>shiftFrom(cur,+$('gapSec').value||0);
+$('gapAll').onclick=()=>shiftFrom(0,+$('gapSec').value||0);
+$('shiftReset').onclick=()=>{if(!Object.keys(gaps).length) return;if(!confirm('把所有時間校正還原成原本的 SRT?\nKhôi phục thời gian gốc?')) return;gaps={};applyShift();status('已還原原本的時間');};
+$('shiftExport').onclick=()=>{
+  if(!subs.length) return;
+  const txt=subs.map((s,i)=>(i+1)+'\n'+fmtSrt(s.s)+' --> '+fmtSrt(s.e)+'\n'+s.text).join('\n\n')+'\n';
+  const n=(curSrt.replace(/\.srt$/i,'')||'subtitle')+'_fixed.srt';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=n;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  status('已下載 '+n);
+};
+
 // ---------- 字幕列表 ----------
 function visible(){return subs.map((_,i)=>i).filter(i=>!$('onlyFlag').checked||flags.has(i));}
 function renderList(){
@@ -548,12 +632,19 @@ function renderList(){
   if(!v.length){L.innerHTML='<div class="empty">還沒有標記不熟的句子</div>';return;}
   v.forEach(i=>{
     const s=subs[i];
+    if(gaps[i]){
+      const g=document.createElement('div');g.className='gap';
+      g.innerHTML='<span class="gl"></span><button title="移除這個位移">✕ 移除<small class="vi">Xóa</small></button>';
+      g.querySelector('.gl').textContent=(i===0?'⏸ 全部':'⏸ 從這裡起')+(gaps[i]>0?' 往後 +':' 往前 ')+(+gaps[i].toFixed(2))+' 秒';
+      g.querySelector('button').onclick=ev=>{ev.stopPropagation();delete gaps[i];applyShift();};
+      L.appendChild(g);
+    }
     const d=document.createElement('div');
     d.className='item';d.dataset.i=i;
     d.innerHTML='<span class="n"></span><span class="t"></span>';
     d.querySelector('.n').textContent=s.num;
     d.querySelector('.t').textContent=s.text;
-    const tm=document.createElement('span');tm.className='tm';tm.textContent=s.start+' → '+s.end;
+    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmtSrt(s.s).replace(',','.')+' → '+fmtSrt(s.e).replace(',','.');
     d.querySelector('.t').appendChild(tm);
     const pb=document.createElement('button');pb.className='pbtn';pb.innerHTML='▶ 播放課文<small class="vi">Phát</small>';pb.title='播放這句課文音檔';
     pb.onclick=ev=>{ev.stopPropagation();pb.blur();if(i!==cur) showSub(i,true);$('origBtn').click();};
@@ -568,6 +659,7 @@ function markCur(scroll){
   const s=subs[cur];
   $('subMeta').textContent='第 '+s.num+' 句 / 共 '+subs.length+' 句'+(done.has(cur)?' ・ 已儲存 ✓':'')+' ・ 完成 '+done.size+' ・ 不熟 '+flags.size;
   $('flagBtn').classList.toggle('flagOn',flags.has(cur));
+  updShiftInfo();
   if(scroll){const c=L.querySelector('.item[data-i="'+cur+'"]');if(c) L.scrollTo({top:c.offsetTop-L.offsetTop-L.clientHeight/3,behavior:'smooth'});}
 }
 function showSub(i,clicked){
@@ -823,6 +915,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='o') $('origBtn').click();
   else if(k==='a') $('fullBtn').click();
   else if(k==='m') toggleFlag();
+  else if(k==='s') syncHere();
   else if(e.key==='ArrowRight'){e.preventDefault();step(1);}
   else if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}
 });
