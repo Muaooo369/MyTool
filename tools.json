@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-08T06:28:09.163Z",
+  "updatedAt": "2026-12-10T08:33:51.881Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -53,7 +53,7 @@
     {
       "id": "tmx3ha4vwn9cq",
       "icon": "🎙️",
-      "name": "口說練習",
+      "name": "課文口說練習",
       "fileName": "speak_tran.html",
       "url": "speak_tran.html",
       "tags": [
@@ -68,7 +68,7 @@
     {
       "id": "tmx5xednkmry9",
       "icon": "🎙️",
-      "name": "錄音APP",
+      "name": "自製錄音工具",
       "fileName": "rec/speak_rec.html",
       "url": "rec/speak_rec.html",
       "tags": [],
