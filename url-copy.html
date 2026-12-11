@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>一鍵複製網址 v1.12</title>
+<title>一鍵複製網址 v1.13</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1420;--sf:#19202f;--sf2:#222b3e;--tx:#e8ebf3;--mu:#97a0b5;--ac:#f0b44c;--ok:#5fd0a0;--bd:#2c374d;--fs:16px;--fw:500}
 *{box-sizing:border-box}
@@ -61,6 +61,19 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
 .drow{display:flex;gap:6px;margin-top:8px}
 .drow input{padding:8px}
 .blank{border-style:dashed;border-color:var(--ac)}
+.ocrbox{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sf)}
+.ocrbox .row{margin-top:0}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.th{position:relative}
+.th img{height:84px;border-radius:8px;border:1px solid var(--bd);display:block}
+.th button{position:absolute;top:2px;right:2px;width:26px;height:26px;border:0;border-radius:50%;background:#000a;color:#fff;cursor:pointer}
+.ocrst{margin-top:8px;font-size:.9em;min-height:1.2em;color:var(--mu)}
+.ocrst.err{color:#ff8a8a}.ocrst.ok{color:var(--ok)}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ocrchk{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:.85em;font-weight:600;line-height:1.6}
+.ocrchk.bad{background:#3a1a1d;color:#ff8a8a}
+.ocrchk.good{background:#12302c;color:var(--ok)}
 /* 電腦版：字體加大加粗、雙欄 */
 @media(min-width:900px){
  :root{--fs:22px;--fw:700}
@@ -114,6 +127,18 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
   <datalist id="ptypes"><option value="現金"><option value="宅配貨到付款"><option value="超商貨到付款"><option value="匯款"><option value="刷卡"></datalist>
   </div>
   <div id="m-buy" hidden>
+   <div class="ocrbox" id="ocrbox">
+    <div class="row"><button class="pri" id="ocrPick">🖼 選照片辨識</button><button id="ocrGo" disabled>開始辨識</button><button id="ocrKeyBtn">⚙ 金鑰</button></div>
+    <div class="thumbs" id="ocrThumbs"></div>
+    <div id="ocrKeyBox" hidden>
+     <label>Gemini 金鑰（只存在這台裝置的瀏覽器，和進貨單辨識、名片辨識共用）</label>
+     <input type="password" id="ocrKeyIn" placeholder="貼上金鑰（AIza 開頭）" autocomplete="off">
+     <div class="row"><button class="pri" id="ocrKeySave">儲存金鑰</button><button class="del" id="ocrKeyDel">刪除金鑰</button></div>
+    </div>
+    <div class="ocrst" id="ocrStatus"></div>
+    <div id="ocrCheck"></div>
+    <input type="file" accept="image/*" multiple id="ocrFile" hidden>
+   </div>
    <label>貼上流水帳（可以是不分行的一長串）</label>
    <textarea id="bin" style="min-height:150px"></textarea>
    <div class="row"><button class="pri" id="bgo">整理</button><button id="bdict">品名對照表</button><button id="bclr">清空</button></div>
@@ -156,7 +181,7 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:.85em}
 </dialog>
 
 <script>
-const VERSION='1.12';
+const VERSION='1.13';
 const K='linkbox-v1',KB='linkbox-snaps',KE='linkbox-lastexport';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
@@ -614,7 +639,7 @@ $('mo').onclick=()=>setMode('order');
 $('mb').onclick=()=>setMode('buy');
 $('bgo').onclick=doBuy;
 $('bin').oninput=doBuy;
-$('bclr').onclick=()=>{$('bin').value='';doBuy()};
+$('bclr').onclick=()=>{$('bin').value='';doBuy();ocrReset()};
 $('bout').onclick=e=>{const b=e.target.closest('[data-bc]');if(b)copy($('b_'+b.dataset.bc).value,b)};
 $('brow').onclick=e=>copy([$('b_date').value,'"'+$('b_text').value.replace(/"/g,'""')+'"','',$('b_exp').value].join('\t'),e.currentTarget);
 function dictRows(){
@@ -625,6 +650,198 @@ $('dlist').oninput=e=>{const i=e.target.dataset.i;if(i==null)return;S.dict[+i][e
 $('dlist').onclick=e=>{const d=e.target.closest('[data-del]');if(d){S.dict.splice(+d.dataset.del,1);save();dictRows()}};
 $('dadd').onclick=()=>{S.dict.push({short:'',full:'',unit:''});dictRows()};
 $('dclose').onclick=()=>{S.dict=S.dict.filter(r=>r.short);save();$('dd').close();doBuy();if($('oin').value.trim())doOrder()};
+
+/* ===== 進貨單照片辨識（Gemini；金鑰與「進貨單辨識／名片辨識」共用，只用選照片，不用拍照） ===== */
+const OCR_KEY='bc_gemini_key',OCR_MODEL='bc_gemini_model',OCR_DEFAULT='gemini-flash-latest';
+const ocrLsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const ocrLsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch(e){return false}};
+const ocrImages=[];
+function ocrNum(v){
+ if(v===null||v===undefined)return NaN;
+ const t=String(v).replace(/[０-９．]/g,c=>c==='．'?'.':String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[,，\s元$NT]/gi,'');
+ if(t==='')return NaN;return Number(t);
+}
+function ocrFmt(v){const n=ocrNum(v);if(isNaN(n))return String(v||'').trim();return String(Math.round(n*100)/100)}
+function ocrDate(y,m,d,raw){
+ y=parseInt(y,10);m=parseInt(m,10);d=parseInt(d,10);
+ if(isNaN(y)||isNaN(m)||isNaN(d)){
+  const mm=String(raw||'').replace(/[年月\-.]/g,'/').replace(/日/g,'').match(/(\d{2,4})\/(\d{1,2})\/(\d{1,2})/);
+  if(!mm)return String(raw||'');
+  y=parseInt(mm[1],10);m=parseInt(mm[2],10);d=parseInt(mm[3],10);
+ }
+ if(y<1911)y+=1911;
+ return y+'/'+String(m).padStart(2,'0')+'/'+String(d).padStart(2,'0');
+}
+const OCR_PROMPT=`這是一張台灣的進貨單／估價單／銷貨單照片（可能分成兩張）。買方是「仙道」（仙道木雕坊），請不要把仙道當成供應商。
+請讀出單據內容，輸出 JSON：
+- supplier：賣方（開單的公司或店家）名稱，通常印在單據最上方或印章裡；沒有寫就填空字串，不要猜。
+- dateRaw：單據上的日期原文；year/month/day：日期數字（照單據上的數字，民國年就填民國年，例如 115）。
+- docNo：單據號碼或編號（例如 No. 後面的數字）。
+- items：每一列品項，依照單據順序：
+  - name：品名照抄原文（含簡寫、錯字都照抄，不要自己改字或翻譯），規格一起放在品名裡。
+  - qty：數量（只要數字）；unit：單位（斤、包、盒、個…；如果數量欄寫成「318斤」，數字放 qty、「斤」放 unit）。
+  - price：單價（只要數字）；amount：金額（只要數字）。
+  - note：該列的備註，沒有就空字串。
+  - 空白列、劃掉的線不要輸出。
+- subtotal：合計；tax：營業稅（空白就填 0）；total：總計（沒有另外的總計就等於合計）。
+- note：整張單據的備註（品項備註以外的）。
+- 數字去掉逗號，小數 .00 可以省略。
+- uncertain：你沒把握的位置清單，格式如 "supplier"、"date"、"items.0.qty"、"items.2.name"、"total"。手寫潦草、模糊、被遮住的都要列。`;
+const OCR_SCHEMA={type:'OBJECT',properties:{
+ supplier:{type:'STRING'},dateRaw:{type:'STRING'},year:{type:'STRING'},month:{type:'STRING'},day:{type:'STRING'},
+ docNo:{type:'STRING'},
+ items:{type:'ARRAY',items:{type:'OBJECT',properties:{
+  name:{type:'STRING'},qty:{type:'STRING'},unit:{type:'STRING'},price:{type:'STRING'},amount:{type:'STRING'},note:{type:'STRING'}
+ },required:['name','qty','unit','price','amount']}},
+ subtotal:{type:'STRING'},tax:{type:'STRING'},total:{type:'STRING'},note:{type:'STRING'},
+ uncertain:{type:'ARRAY',items:{type:'STRING'}}
+},required:['supplier','dateRaw','items','subtotal','total','uncertain']};
+function ocrStatus(msg,cls,spin){
+ const el=$('ocrStatus');el.textContent='';el.className='ocrst'+(cls?' '+cls:'');
+ if(spin){const sp=document.createElement('span');sp.className='spin';el.append(sp)}
+ el.append(msg);
+}
+function ocrRenderThumbs(){
+ const box=$('ocrThumbs');box.textContent='';
+ ocrImages.forEach((im,i)=>{
+  const d=document.createElement('div');d.className='th';
+  const img=document.createElement('img');img.src=im.url;img.alt='';
+  const x=document.createElement('button');x.textContent='✕';x.title='移除';
+  x.onclick=()=>{ocrImages.splice(i,1);ocrRenderThumbs()};
+  d.append(img,x);box.append(d);
+ });
+ $('ocrGo').disabled=!ocrImages.length;
+}
+function ocrLoad(file){
+ return new Promise(res=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+   const max=2000;let w=img.naturalWidth,h=img.naturalHeight;const r=Math.min(1,max/Math.max(w,h));
+   w=Math.round(w*r);h=Math.round(h*r);
+   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');
+   cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(img,0,0,w,h);
+   const data=c.toDataURL('image/jpeg',0.88);URL.revokeObjectURL(url);
+   res({b64:data.split(',')[1],mime:'image/jpeg',url:data});
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);res(null)};
+  img.src=url;
+ });
+}
+async function ocrAddFiles(files){
+ for(const f of files){
+  if(!f||!f.type||!f.type.startsWith('image/'))continue;
+  if(ocrImages.length>=2){toast('最多 2 張');break}
+  const im=await ocrLoad(f);
+  if(im){ocrImages.push(im);ocrRenderThumbs()}else toast('這張圖片讀不出來');
+ }
+}
+function ocrReset(){ocrImages.length=0;ocrRenderThumbs();$('ocrCheck').textContent='';$('ocrCheck').className='';ocrStatus('')}
+$('ocrPick').onclick=()=>{$('ocrFile').value='';$('ocrFile').click()};
+$('ocrFile').onchange=e=>ocrAddFiles([...e.target.files]);
+$('ocrKeyBtn').onclick=()=>{const b=$('ocrKeyBox');b.hidden=!b.hidden;$('ocrKeyIn').value=ocrLsGet(OCR_KEY)};
+$('ocrKeySave').onclick=()=>{
+ const v=$('ocrKeyIn').value.trim();
+ if(!v){ocrStatus('請先貼上金鑰','err');return}
+ if(ocrLsSet(OCR_KEY,v)){ocrStatus('金鑰已儲存 ✓','ok');$('ocrKeyBox').hidden=true}
+ else ocrStatus('這個瀏覽器無法儲存金鑰，請改用 Chrome 開啟','err');
+};
+$('ocrKeyDel').onclick=()=>{if(!confirm('確定刪除這台裝置上的金鑰？'))return;ocrLsSet(OCR_KEY,'');$('ocrKeyIn').value='';ocrStatus('金鑰已刪除','ok')};
+const ocrBox=$('ocrbox');
+ocrBox.addEventListener('dragover',e=>e.preventDefault());
+ocrBox.addEventListener('drop',e=>{e.preventDefault();ocrAddFiles([...(e.dataTransfer.files||[])])});
+document.addEventListener('paste',e=>{
+ if($('p-order').hidden||$('m-buy').hidden)return;
+ const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+ const its=e.clipboardData&&e.clipboardData.items;if(!its)return;
+ for(const it of its){if(it.type.startsWith('image/')){ocrAddFiles([it.getAsFile()]);e.preventDefault();return}}
+});
+async function ocrCall(model,key){
+ const parts=[{text:OCR_PROMPT}];
+ ocrImages.forEach((im,i)=>{parts.push({text:'【第'+(i+1)+'張】'});parts.push({inline_data:{mime_type:im.mime,data:im.b64}})});
+ const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
+  method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:OCR_SCHEMA}})
+ });
+ let body={};try{body=await res.json()}catch(e){}
+ return {status:res.status,body};
+}
+async function ocrFindModel(key){
+ const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
+ if(!res.ok)return '';
+ const j=await res.json();
+ const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+  .map(m=>m.name.replace('models/','')).filter(n=>/flash/.test(n)&&!/(lite|tts|image|audio|live|embedding|preview|exp|thinking)/.test(n));
+ list.sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));return list[0]||'';
+}
+function ocrErr(st,body){
+ const m=(body&&body.error&&body.error.message)||'';
+ if(st===400&&/API key not valid|API_KEY_INVALID/i.test(m))return '金鑰不正確，請按「⚙ 金鑰」重新貼上。';
+ if(st===403)return '這把金鑰沒有權限使用 Gemini，請到 AI Studio 重新產生一組。';
+ if(st===429)return '使用太頻繁或今天的免費額度用完了，請過一會兒再試。';
+ if(st>=500)return 'Google 伺服器忙碌中，請再按一次辨識。';
+ return '辨識失敗（'+st+'）'+(m?'：'+m:'');
+}
+function ocrParse(body){
+ const p=body&&body.candidates&&body.candidates[0]&&body.candidates[0].content&&body.candidates[0].content.parts;
+ if(!p)return null;const t=p.filter(x=>x.text&&!x.thought).map(x=>x.text).join('');
+ try{return JSON.parse(t)}catch(e){}
+ const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e){}}return null;
+}
+function ocrItems(d){return (d.items||[]).filter(it=>(it.name||'').trim()||(it.amount||'').trim())}
+function ocrBuildText(d){
+ const out=[],date=ocrDate(d.year,d.month,d.day,d.dateRaw),sup=(d.supplier||'').trim().replace(/(股份)?有限公司$|企業社$|商行$/,'');
+ if(date)out.push(date);
+ if(sup)out.push(sup);
+ ocrItems(d).forEach(it=>{
+  const n=(it.name||'').trim(),q=ocrFmt(it.qty),u=(it.unit||'').trim(),pr=ocrFmt(it.price),a=ocrFmt(it.amount);
+  let l=n;if(q)l+='x'+q+u;if(pr)l+='x'+pr+'元';if(a)l+='='+a;
+  if(l)out.push(l);
+ });
+ const tax=ocrNum(d.tax),sub=ocrFmt(d.subtotal),tot=ocrFmt(d.total);
+ if(!isNaN(tax)&&tax!==0){out.push('稅金'+ocrFmt(tax));if(tot)out.push('總計'+tot)}
+ else if(tot||sub)out.push('合計'+(tot||sub));
+ return out.join('\n');
+}
+function ocrShowChecks(d){
+ const lines=[],its=ocrItems(d);let sum=0,sumOk=true;
+ its.forEach((it,i)=>{
+  const q=ocrNum(it.qty),pr=ocrNum(it.price),a=ocrNum(it.amount);
+  if(!isNaN(q)&&!isNaN(pr)&&!isNaN(a)&&Math.abs(q*pr-a)>=0.01)lines.push(`第${i+1}列「${(it.name||'').trim()}」：數量×單價＝${ocrFmt(q*pr)}，和金額 ${ocrFmt(a)} 不同`);
+  if(isNaN(a))sumOk=false;else sum+=a;
+ });
+ const sub=ocrNum(d.subtotal),tax=ocrNum(d.tax)||0,tot=ocrNum(d.total);
+ if(sumOk&&its.length&&!isNaN(sub)&&Math.abs(sum-sub)>=0.01)lines.push(`品項金額加總 ${ocrFmt(sum)}，和合計 ${ocrFmt(sub)} 不同`);
+ if(!isNaN(sub)&&!isNaN(tot)&&Math.abs(sub+tax-tot)>=0.01)lines.push(`合計＋稅金＝${ocrFmt(sub+tax)}，和總計 ${ocrFmt(tot)} 不同`);
+ const el=$('ocrCheck');el.textContent='';
+ if(lines.length){
+  el.className='ocrchk bad';
+  el.append('辨識當下的驗算有對不上的地方，請對照單子（不會自動修改）：');
+  lines.forEach(t=>{el.append(document.createElement('br'));el.append('✕ '+t)});
+ }else{el.className='ocrchk good';el.textContent='✓ 辨識當下的驗算全部對得上'}
+}
+$('ocrGo').onclick=async()=>{
+ const key=ocrLsGet(OCR_KEY);
+ if(!key){$('ocrKeyBox').hidden=false;ocrStatus('請先貼上並儲存金鑰','err');return}
+ if(!navigator.onLine){ocrStatus('目前沒有網路，連上網路後再試','err');return}
+ if($('bin').value.trim()&&!confirm('流水帳欄位已經有內容，要用辨識結果覆蓋嗎？'))return;
+ $('ocrGo').disabled=true;ocrStatus('辨識中，大約 5～15 秒…','',true);
+ try{
+  let model=ocrLsGet(OCR_MODEL)||OCR_DEFAULT,r=await ocrCall(model,key);
+  const em=((r.body.error||{}).message)||'';
+  if(r.status===404||(r.status===400&&/model|not found|not supported/i.test(em)&&!/API key/i.test(em))){
+   ocrStatus('正在尋找可用的模型…','',true);
+   const alt=await ocrFindModel(key);
+   if(alt&&alt!==model){model=alt;r=await ocrCall(model,key);if(r.status===200)ocrLsSet(OCR_MODEL,model)}
+  }
+  if(r.status!==200){ocrStatus(ocrErr(r.status,r.body),'err');return}
+  const d=ocrParse(r.body);
+  if(!d){ocrStatus('AI 回傳的內容看不懂，請再按一次辨識。','err');return}
+  $('bin').value=ocrBuildText(d);doBuy();ocrShowChecks(d);
+  ocrStatus('完成 ✓ 已填入下方的流水帳，可以直接修改','ok');
+  $('bin').scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(e){ocrStatus('連線失敗，請檢查網路後再試。','err')}
+ finally{$('ocrGo').disabled=!ocrImages.length}
+};
 
 /* ===== 備份 ===== */
 const ymd=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`};
