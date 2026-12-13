@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.1</title>
+<title>飲食記錄 v2.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -347,7 +347,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.1';
+const VER='v2.2';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -542,9 +542,20 @@ function renderMealTime(){const dd=day(curDate);let win='';
   <div class="note" style="margin-top:8px">${win}</div><button class="pri" id="doneBtn">${dd.done?'✅ 已完成記錄（再慶祝一次）':'🎉 完成記錄'}</button>`;
   $('#bfH').onchange=e=>{day(curDate).bf=e.target.value===''?null:+e.target.value;touch(curDate);save();renderMealTime()};
   $('#lastH').onchange=e=>{day(curDate).last=e.target.value===''?null:+e.target.value;touch(curDate);save();renderMealTime()};
-  $('#doneBtn').onclick=()=>{const dd=day(curDate);dd.done=true;touch(curDate);save();renderToday();celebrate();
-    const t=dayTotals(curDate),c=calc(curDate);toast(c.limit!=null?`辛苦了！今天攝取 ${r0(t.kcal)}／上限 ${c.limit+r0(exKcal(curDate))} kcal`:'辛苦了！今天的記錄完成 🎉')};
+  $('#doneBtn').onclick=()=>{const dd=day(curDate);dd.done=true;touch(curDate);save();renderToday();celebrate();showDoneSummary()};
 }
+function showDoneSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(curDate);
+  let body;
+  if(c.tdee==null)body='<div class="note">到「👤 個人」填好身高、年齡並記錄體重，就能看到預估體重。</div>';
+  else{const lim=c.limit+r0(ek),burn=c.tdee+ek,bal=burn-t.kcal,d=-bal*28/7700,w4=r1(c.w+d);
+    body=`<div class="calc">
+      <div><span>今天上限</span><b>${lim} kcal</b></div>
+      <div><span>今天吃了</span><b style="color:${t.kcal>lim?'var(--bad)':'var(--acc)'}">${r0(t.kcal)} kcal</b></div>
+      <div><span>今天熱量${bal>=0?'赤字':'盈餘'}</span><b>${r0(Math.abs(bal))} kcal</b></div></div>
+      <div style="text-align:center;margin:16px 0 6px;line-height:1.6">如果每天都像今天這樣吃<br>4 週後體重約<br><span style="font-size:2.4rem;font-weight:bold;color:${d<=0?'var(--acc)':'var(--warn)'}">${w4}</span> kg<br>
+      <span style="color:var(--dim)">（${d<=0?'−':'+'}${Math.abs(r1(d))} kg）</span></div>
+      <div class="note" style="text-align:center">以每日總消耗 ${r0(burn)} kcal（含運動）估算，實際會因水分、作息上下浮動。</div>`}
+  openModal(`<h3 style="text-align:center">🎉 今天完成記錄！</h3>${body}<button class="pri wide" id="dsOk">好</button>`);$('#dsOk').onclick=closeModal}
 function copyPrev(meal){const prev=(logs[addDays(curDate,-1)]||[]).filter(e=>e.meal===meal);if(!prev.length){toast(`昨天的${meal}沒有記錄`);return}
   const list=logs[curDate]=logs[curDate]||[];const added=prev.map(e=>({...e,id:uid()}));list.push(...added);
   added.forEach(e=>{const f=foods.find(x=>x.id===e.fid);if(f){f.uses=(f.uses||0)+1;f.last=now();f.u=now()}});
