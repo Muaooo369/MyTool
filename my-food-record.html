@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v1.2</title>
+<title>飲食記錄 v1.3</title>
 <style>
 :root{--bg:#111418;--card:#1b2027;--card2:#232a33;--line:#2e3742;--text:#e8eaed;--dim:#9aa4af;--acc:#2dd4bf;--acc2:#0f766e;--warn:#fbbf24;--bad:#f87171;--good:#4ade80;--p:#60a5fa;--c:#fbbf24;--f:#f472b6;--s:#c084fc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -312,7 +312,8 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v1.2';
+const VER='v1.3';
+const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
 const MEALS=['早餐','午餐','晚餐','點心'];
 const SOURCES=['營養標示','連鎖店資料','衛福部資料庫','手動輸入','AI估算','MFP匯入','CSV匯入'];
@@ -323,9 +324,10 @@ const DEF_EX={u:0,list:[
   {id:'bw',name:'徒手訓練',unit:'組',def:3,step:1,minPer:3,met:5.0,desc:'棒式 1 分＋深蹲 20＋伏地挺身 20',altBase:'深蹲',alt:{label:'壺鈴擺盪',desc:'棒式 1 分＋壺鈴擺盪 20＋伏地挺身 20',met:6.0}},
   {id:'row',name:'划船機',unit:'分鐘',def:30,step:5,minPer:1,met:7.0,desc:'',altBase:'',alt:null}]};
 let foods=load(K.foods,[]),logs=load(K.logs,{}),days=load(K.days,{}),weights=load(K.weights,{});
-let settings=Object.assign({key:'',model:'gemini-2.5-flash',gasUrl:'',gasKey:'',lastSync:0,exLast:{}},load(K.set,{}));
+let settings=Object.assign({key:'',model:AI_MAIN,gasUrl:'',gasKey:'',lastSync:0,exLast:{}},load(K.set,{}));
 let exdefs=load(K.exdefs,null)||JSON.parse(JSON.stringify(DEF_EX));
 let profile=Object.assign({sex:'男',height:0,age:0,activity:1.375,goal:0,deficit:150,p:0,c:0,f:0,u:0},load(K.profile,{}));
+if(!settings.model||/gemini-(1\.|2\.)/.test(settings.model))settings.model=AI_MAIN;
 // v1.0 → v1.1 資料轉換
 if('p' in settings||'kcal' in settings){if(!profile.u){profile.p=settings.p||0;profile.c=settings.c||0;profile.f=settings.f||0}['kcal','p','c','f'].forEach(k=>delete settings[k])}
 foods.forEach(f=>{f.s=f.s||0;f.u=f.u||0});
@@ -496,20 +498,34 @@ $('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 
 /* ---------- Gemini ---------- */
 const AI_RULES=`你是台灣的營養估算助手。只回傳 JSON，格式：{"type":"meal" 或 "label","items":[{"name":"品名（繁體中文、簡短）","unit":"一份的份量描述，例如 1份、1個、1碗、1杯(700ml)、100g","qty":吃了幾份(數字),"kcal":每一份的熱量,"protein":每一份蛋白質(g),"carbs":每一份碳水化合物(g),"fat":每一份脂肪(g),"sugar":每一份糖(g)}]}。
-規則：數值一律是「每一份」的數值，qty 表示吃了幾份。以台灣常見的份量與做法估算。熱量應約等於 蛋白質×4 + 碳水×4 + 脂肪×9。數值用數字，不要加單位。`;
+規則：數值一律是「每一份」的數值，qty 表示吃了幾份。使用者有說重量（例如 200g）時，unit 用「100g」，qty 用重量÷100。每一項都必須填 kcal、protein、carbs、fat、sugar 的數字，不可省略。以台灣常見的份量與做法估算。熱量應約等於 蛋白質×4 + 碳水×4 + 脂肪×9。數值用數字，不要加單位。`;
+const AI_SCHEMA={type:'OBJECT',properties:{type:{type:'STRING',enum:['meal','label']},items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},unit:{type:'STRING'},qty:{type:'NUMBER'},kcal:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'},sugar:{type:'NUMBER'}},required:['name','unit','qty','kcal','protein','carbs','fat','sugar']}}},required:['type','items']};
+async function geminiCall(model,parts,useSchema){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const cfg={responseMimeType:'application/json',temperature:0.2};if(useSchema)cfg.responseSchema=AI_SCHEMA;
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key},body:JSON.stringify({contents:[{parts}],generationConfig:cfg})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok){const e=new Error(j.error?.message||('連線錯誤 '+res.status));e.status=res.status;throw e}
+  const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  let o=JSON.parse(t.replace(/^\s*```(json)?/,'').replace(/```\s*$/,'').trim());
+  if(Array.isArray(o))o={type:'meal',items:o};
+  if(!o.items){const k=Object.keys(o).find(k=>Array.isArray(o[k]));o={type:o.type||'meal',items:k?o[k]:[]}}
+  return o}
 async function gemini(parts){
   if(!settings.key)throw new Error('請先到「⚙️ 設定」輸入 Gemini API Key');
-  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.model||'gemini-2.5-flash')}:generateContent`;
-  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
-  const j=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(j.error?.message||('連線錯誤 '+res.status));
-  const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-  let o=JSON.parse(t.replace(/^```json|```$/g,'').trim());
-  if(Array.isArray(o))o={type:'meal',items:o};
-  return o;
-}
+  const models=[...new Set([settings.model||AI_MAIN,AI_MAIN,AI_BACKUP])];let last;
+  for(const m of models){
+    try{return await geminiCall(m,parts,true)}
+    catch(e){last=e;
+      if(e.status===400&&/schema|responseSchema|field/i.test(e.message)){try{return await geminiCall(m,parts,false)}catch(e2){last=e2}}
+      if(!(e.status===404||e.status===400||/not found|not supported|deprecated|no longer/i.test(e.message)))break}}
+  throw last}
+function pick(o,keys){for(const k of keys){if(o[k]!=null&&o[k]!=='')return o[k]}return 0}
 function aiItemsToRows(o){const src=o.type==='label'?'營養標示':'AI估算';
-  return (o.items||[]).map(it=>{const row={name:String(it.name||'').trim(),unit:String(it.unit||'1份').trim(),qty:num(it.qty)||1,kcal:r0(num(it.kcal)),p:r1(num(it.protein)),c:r1(num(it.carbs)),f:r1(num(it.fat)),s:r1(num(it.sugar)),src,on:true};
+  return (o.items||[]).map(raw=>{const it=Object.assign({},raw,raw.nutrition||{},raw.per_serving||{},raw.nutrients||{});
+    const row={name:String(pick(it,['name','品名','food'])||'').trim(),unit:String(pick(it,['unit','份量','serving'])||'1份').trim(),qty:num(pick(it,['qty','quantity','servings','份數']))||1,
+      kcal:r0(num(pick(it,['kcal','calories','calorie','energy','熱量']))),p:r1(num(pick(it,['protein','protein_g','蛋白質']))),c:r1(num(pick(it,['carbs','carbohydrate','carbohydrates','carbs_g','碳水','碳水化合物']))),
+      f:r1(num(pick(it,['fat','fat_g','脂肪']))),s:r1(num(pick(it,['sugar','sugars','sugar_g','糖']))),src,on:true};
     const m=FL().find(f=>f.name===row.name);
     if(m&&src!=='營養標示')Object.assign(row,{unit:m.unit,kcal:m.kcal,p:m.p,c:m.c,f:m.f,s:m.s||0,src:m.src,matched:true});
     return row})}
@@ -518,7 +534,7 @@ function openAI(prefill){openModal(`<h3>✨ 一句話記錄</h3><div class="note
   <div class="row"><button id="aiCancel">取消</button><button class="pri" id="aiGo">估算</button></div><div id="aiMsg" class="note" style="margin-top:8px"></div>`);
   $('#aiCancel').onclick=closeModal;
   $('#aiGo').onclick=async()=>{const t=$('#aiText').value.trim();if(!t)return;$('#aiGo').disabled=true;$('#aiMsg').innerHTML='<span class="spin"></span> 估算中…';
-    try{const o=await gemini([{text:AI_RULES+'\n使用者吃了：'+t}]);const rows=aiItemsToRows(o);if(!rows.length)throw new Error('沒有辨識出食物');openReview(rows,{title:'確認 AI 估算',log:true})}
+    try{const o=await gemini([{text:AI_RULES+'\n使用者吃了：'+t}]);const rows=aiItemsToRows(o);if(!rows.length)throw new Error('沒有辨識出食物');if(rows.every(r=>!r.kcal))throw new Error('AI 沒有回傳熱量數字，請再試一次');openReview(rows,{title:'確認 AI 估算',log:true})}
     catch(e){$('#aiMsg').textContent='❌ '+e.message;$('#aiGo').disabled=false}};
 }
 $('#btnAI').onclick=()=>openAI($('#search').value);
@@ -655,7 +671,7 @@ function renderSet(){$('#sKey').value=settings.key;$('#sModel').value=settings.m
   $('#exList').innerHTML=exdefs.list.map(x=>`<div class="wl" data-xe="${x.id}" style="cursor:pointer"><span><b style="color:var(--text)">${esc(x.name)}</b>　預設 ${x.def} ${esc(x.unit)}・強度 ${x.met}${x.alt?`／${esc(x.alt.label)} ${x.alt.met}`:''}</span><span>編輯 ›</span></div>`).join('')||'<div class="empty">沒有運動</div>';
   $$('[data-xe]').forEach(r=>r.onclick=()=>editEx(r.dataset.xe));
   $('#verLine').textContent='飲食記錄 '+VER}
-$('#saveSet').onclick=()=>{settings.key=$('#sKey').value.trim();settings.model=$('#sModel').value.trim()||'gemini-2.5-flash';save();toast('已儲存')};
+$('#saveSet').onclick=()=>{settings.key=$('#sKey').value.trim();settings.model=$('#sModel').value.trim()||AI_MAIN;save();toast('已儲存')};
 $('#gSave').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();persist();renderSet();toast('已儲存');doSync(true)};
 $('#gSync').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();persist();doSync()};
 $('#csvCopy').onclick=()=>{const v=$('#csvUrl').value;if(!v){toast('請先設定 Apps Script 網址');return}navigator.clipboard.writeText(v).then(()=>toast('已複製'),()=>{$('#csvUrl').select();toast('請手動複製')})};
