@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-13T03:35:37.000Z",
+  "updatedAt": "2026-12-13T04:08:12.000Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -142,7 +142,7 @@
         "常用"
       ],
       "desc": "記錄飲食、熱量與三大營養素、運動和體重。",
-      "version": "1.3",
+      "version": "1.5",
       "status": "使用中",
       "note": "",
       "pinned": false
