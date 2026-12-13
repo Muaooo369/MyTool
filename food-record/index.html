@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v1.7</title>
+<title>飲食記錄 v1.8</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -16,8 +16,8 @@ header{padding:12px 16px 4px;max-width:760px;margin:0 auto}
 h1{font-size:1.25rem;margin:0}
 h1 small{font-size:.75rem;color:var(--dim);font-weight:normal}
 .hd{display:flex;align-items:center;gap:8px}.hd h1{flex:1}
-#dayBadge{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-weight:bold;border-radius:14px;padding:6px 14px;font-size:1.25rem;text-align:center;line-height:1.15;cursor:pointer;box-shadow:0 2px 10px #2dd4bf44}
-#dayBadge small{display:block;font-size:.65rem;font-weight:normal;opacity:.9}
+#dayBadge{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-weight:bold;border-radius:16px;padding:7px 18px;font-size:1.75rem;text-align:center;line-height:1.15;cursor:pointer;box-shadow:0 2px 10px #2dd4bf44}
+#dayBadge small{display:block;font-size:.72rem;font-weight:normal;opacity:.9}
 .sst{min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:18px}
 h3{margin:0 0 8px;font-size:1.05rem}
 main{max-width:760px;margin:0 auto;padding:0 12px}
@@ -82,6 +82,9 @@ nav button.on{color:var(--acc);font-weight:bold}
 .overlay{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .overlay[hidden]{display:none}
 .sheet{background:var(--bg);width:100%;max-width:760px;height:100%;overflow:auto;padding:12px 12px 40px}
+.sheet{position:relative}
+#sheetClose{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,700px);min-height:58px;font-size:1.15rem;font-weight:bold;border-radius:16px;box-shadow:0 4px 18px #000a;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+#sheetClose small{font-size:.8rem;font-weight:normal;color:#ccfbf1}
 .sheet-head{display:flex;align-items:center;gap:10px;position:sticky;top:-12px;background:var(--bg);padding:8px 0;z-index:2}
 .sheet-head #sheetCount{flex:1;color:var(--acc);font-size:.9rem}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -234,14 +237,15 @@ svg.chart{width:100%;height:auto;display:block}
 
 <div id="sheet" class="overlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><button class="pri" id="sheetClose">✓ 完成</button><div id="sheetCount"></div></div>
     <div class="note" id="sheetDate"></div>
     <div class="chips" id="mealChips"></div>
     <input id="search" placeholder="搜尋食物庫（可空格分隔多個關鍵字）" autocomplete="off">
     <div class="actions"><button id="btnAI">✨ 一句話</button><button id="btnPhoto">📷 拍照</button><button id="btnManual">✏️ 手動</button></div>
     <div class="chips" id="sortChips"></div>
     <div id="foodList"></div>
+    <div style="height:90px"></div>
   </div>
+  <button class="pri" id="sheetClose"><span>✓ 完成</span><small id="sheetCount"></small></button>
 </div>
 <input type="file" id="photoInput" accept="image/*" hidden>
 <div id="modal" class="overlay" hidden><div class="modal-box" id="modalBox"></div></div>
@@ -334,7 +338,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v1.7';
+const VER='v1.8';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -527,9 +531,15 @@ function confetti(){const cv=document.createElement('canvas');cv.id='confetti';d
 
 /* ---------- 新增食物（抽屜） ---------- */
 let sheetMeal='早餐',sortMode='recent',sheetAdded={n:0,k:0};
-function openSheet(meal){sheetMeal=meal||(curDate===todayStr()?mealByTime():'早餐');sheetAdded={n:0,k:0};$('#search').value='';$('#sheet').hidden=false;renderSheet()}
+let ignorePop=false;
+function pushLayer(name){history.pushState({layer:name},'')}
+function popLayer(name){if(history.state&&history.state.layer===name){ignorePop=true;history.back()}}
+window.addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}
+  if(!$('#modal').hidden){$('#modal').hidden=true;return}
+  if(!$('#sheet').hidden){$('#sheet').hidden=true;renderAll()}});
+function openSheet(meal){sheetMeal=meal||(curDate===todayStr()?mealByTime():'早餐');sheetAdded={n:0,k:0};$('#search').value='';if($('#sheet').hidden)pushLayer('sheet');$('#sheet').hidden=false;renderSheet()}
 $('#fab').onclick=()=>openSheet();
-$('#sheetClose').onclick=()=>{$('#sheet').hidden=true;renderAll()};
+$('#sheetClose').onclick=()=>{$('#sheet').hidden=true;popLayer('sheet');renderAll()};
 $('#search').oninput=()=>renderFoodList();
 function renderSheet(){
   $('#sheetDate').textContent=curDate===todayStr()?'':`⚠️ 正在記錄 ${dateText(curDate)}`;
@@ -570,8 +580,8 @@ function renderFoodList(){const q=$('#search').value;const h=mealHist(sheetMeal)
 }
 
 /* ---------- modal ---------- */
-function openModal(html){$('#modalBox').innerHTML=html;$('#modal').hidden=false}
-function closeModal(){$('#modal').hidden=true}
+function openModal(html){$('#modalBox').innerHTML=html;if($('#modal').hidden)pushLayer('modal');$('#modal').hidden=false}
+function closeModal(){if($('#modal').hidden)return;$('#modal').hidden=true;popLayer('modal')}
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 
 /* ---------- Gemini ---------- */
