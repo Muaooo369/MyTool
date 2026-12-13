@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-10T08:33:51.881Z",
+  "updatedAt": "2026-12-13T02:09:08.000Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -128,6 +128,21 @@
       ],
       "desc": "錄下標準越南發音",
       "version": "",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "t-food-record",
+      "icon": "🥗",
+      "name": "飲食記錄",
+      "fileName": "飲食記錄.html",
+      "url": "my-food-record.html",
+      "tags": [
+        "常用"
+      ],
+      "desc": "記錄飲食、熱量與三大營養素、運動和體重。",
+      "version": "1.1",
       "status": "使用中",
       "note": "",
       "pinned": false
