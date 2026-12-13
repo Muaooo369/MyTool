@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v1.9</title>
+<title>飲食記錄 v2.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -66,6 +66,7 @@ label.f{display:block;font-size:.85rem;color:var(--dim);margin:8px 0 4px}
 .wtrow .pri{font-size:1rem;min-width:84px}
 .streak{margin:6px 0 4px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#7c2d1233,#f9731622);color:#fdba74;font-size:1.05rem}
 .streak b{font-size:1.4rem;color:#fb923c;margin:0 2px}
+.shareBtn{float:right;min-height:34px;padding:2px 12px;font-size:.85rem;border-radius:17px;margin-left:8px}
 .streak small{display:block;font-size:.78rem;color:var(--dim);margin-top:2px}
 .streak.off{background:var(--card2);color:var(--text)}
 .linkbtn{background:none;border:none;color:var(--dim);font-size:.85rem;min-height:34px;padding:4px 2px;text-decoration:underline;margin-top:4px}
@@ -344,7 +345,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v1.9';
+const VER='v2.0';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -354,7 +355,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}
 const DEF_EX={u:0,list:[
-  {id:'bw',name:'徒手訓練',unit:'組',def:3,step:1,minPer:3,met:5.0,desc:'棒式 1 分＋深蹲 20＋伏地挺身 20',altBase:'深蹲',alt:{label:'壺鈴擺盪',desc:'棒式 1 分＋壺鈴擺盪 20＋伏地挺身 20',met:6.0}},
+  {id:'bw',name:'徒手訓練',unit:'組',def:3,step:1,minPer:3,met:5.0,desc:'棒式 1 分＋深蹲 20＋伏地挺身 20',share:'棒式/深蹲/伏地挺身',altBase:'深蹲',alt:{label:'壺鈴擺盪',desc:'棒式 1 分＋壺鈴擺盪 20＋伏地挺身 20',share:'棒式/壺鈴擺盪/伏地挺身',met:6.0}},
   {id:'row',name:'划船機',unit:'分鐘',def:30,step:5,minPer:1,met:5.0,desc:'',altBase:'',alt:null}]};
 let foods=load(K.foods,[]),logs=load(K.logs,{}),days=load(K.days,{}),weights=load(K.weights,{});
 let settings=Object.assign({key:'',model:AI_MAIN,gasUrl:'',gasKey:'',lastSync:0,exLast:{}},load(K.set,{}));
@@ -363,6 +364,7 @@ let profile=Object.assign({exBase:{date:'2026-12-13',n:355},sex:'男',height:0,a
 if(!settings.model||/gemini-(1\.|2\.)/.test(settings.model))settings.model=AI_MAIN;
 if(!exdefs.u){const r=exdefs.list.find(x=>x.id==='row');if(r&&r.met===7)r.met=5}
 exdefs.recentOther=exdefs.recentOther||[];
+{const bw=exdefs.list.find(x=>x.id==='bw');if(bw&&!bw.share){bw.share='棒式/深蹲/伏地挺身';if(bw.alt)bw.alt.share='棒式/壺鈴擺盪/伏地挺身'}}
 // v1.0 → v1.1 資料轉換
 if('p' in settings||'kcal' in settings){if(!profile.u){profile.p=settings.p||0;profile.c=settings.c||0;profile.f=settings.f||0}['kcal','p','c','f'].forEach(k=>delete settings[k])}
 foods.forEach(f=>{f.s=f.s||0;f.u=f.u||0});
@@ -397,7 +399,7 @@ function calc(d){const w=weightOn(d||todayStr());if(!w||!profile.height||!profil
 function exItemKcal(x,rec,w){if(!rec)return 0;if(rec.kcal!=null&&rec.kcal!=='')return num(rec.kcal);if(!w)return 0;const met=rec.alt&&x.alt?x.alt.met:x.met;return Math.max(0,met-1)*w*rec.amt*x.minPer/60}
 function otherKcal(o,w){if(o.kcal!=null&&o.kcal!=='')return num(o.kcal);if(!w)return 0;return Math.max(0,o.met-1)*w*o.min/60}
 function hasEx(d){const x=days[d];return !!x&&(Object.keys(x.ex||{}).length>0||(x.other||[]).length>0)}
-function exStreak(){const b=profile.exBase||{date:todayStr(),n:0};const t=todayStr();let d=t,cnt=0,pending=false;
+function exStreak(at){const b=profile.exBase||{date:todayStr(),n:0};const t=at||todayStr();let d=t,cnt=0,pending=false;
   if(!(hasEx(t)||t===b.date)){pending=true;d=addDays(t,-1)}
   while(true){if(d<=b.date)return{n:cnt+(d===b.date?b.n:0),pending};if(hasEx(d)){cnt++;d=addDays(d,-1)}else return{n:cnt,pending}}}
 function exStats(){const b=profile.exBase||{date:todayStr(),n:0};const t=todayStr();let run=b.n,best=b.n;
@@ -455,7 +457,7 @@ function renderWt(){const rec=weights[curDate]&&weights[curDate].kg>0?weights[cu
   $('#wtOk').onclick=()=>{const kg=r1(num($('#wtIn').value));if(kg<20||kg>300){toast('請輸入正確的體重');return}weights[curDate]={kg,u:now()};delete wtDraft[curDate];const dd=day(curDate);if(curDate===todayStr()&&!dd.wake){const n=new Date();const h=n.getHours()+(n.getMinutes()>=30?0.5:0);if(h>=4&&h<=12)dd.wake=half(h)}if(!dd.bed&&$('#slB').value)dd.bed=$('#slB').value;touch(curDate);save();renderToday();toast(`已記錄體重 ${kg} kg`)}}
 function renderEx(){const dd=day(curDate),w=weightOn(curDate);const tot=exKcal(curDate);
   const st=exStreak();let stHtml;
-  if(st.n>0)stHtml=`<div class="streak">🔥 連續運動 <b>${st.n}</b> 天${st.pending?'<small>今天還沒運動</small>':''}</div>`;
+  if(st.n>0)stHtml=`<div class="streak"><button class="shareBtn" id="exShare">📤 分享</button>🔥 連續運動 <b>${st.n}</b> 天${st.pending?'<small>今天還沒運動</small>':''}</div>`;
   else{const x=exStats();stHtml=`<div class="streak off">重新開始吧！<small>最長紀錄 ${x.best} 天・本月運動 ${x.month} 天</small></div>`}
   $('#exCard').innerHTML=`<div class="mh"><h3>🏃 運動</h3><span class="sub">消耗 ${r0(tot)} kcal</span></div>${stHtml}`+
   exdefs.list.map(x=>{const rec=dd.ex[x.id];const on=!!rec;const amt=on?rec.amt:x.def;const useAlt=on&&rec.alt&&x.alt;
@@ -475,8 +477,17 @@ function renderEx(){const dd=day(curDate),w=weightOn(curDate);const tot=exKcal(c
     const v=prompt(`${x.name}：輸入機器上顯示的消耗熱量（kcal）\n留空＝自動計算`,r.kcal??'');if(v===null)return;r.kcal=v.trim()===''?null:r0(num(v));touch(curDate);save();renderToday()});
   $$('[data-od]').forEach(b=>b.onclick=()=>{const dd=day(curDate);const i=dd.other.findIndex(o=>o.id===b.dataset.od);const old=dd.other[i];dd.other.splice(i,1);touch(curDate);save();renderToday();toast(`已刪除 ${old.name}`,()=>{day(curDate).other.splice(i,0,old);touch(curDate)})});
   $('#exOther').onclick=openOther;
+  const sb=$('#exShare');if(sb)sb.onclick=shareEx;
   $$('[data-xd]').forEach(b=>b.onclick=()=>{const x=exdefs.list.find(v=>v.id===b.dataset.xd);const had=!!day(curDate).ex[x.id];const r=ensure(x);if(had)r.amt=Math.max(x.step,r1(r.amt+num(b.dataset.v)*x.step));touch(curDate);save();renderToday()});
 }
+function shareText(d){const dd=day(d);const lines=[];
+  exdefs.list.forEach(x=>{const r=(dd.ex||{})[x.id];if(!r)return;const useAlt=r.alt&&x.alt;const label=(useAlt?x.alt.share:x.share)||(useAlt?x.alt.label:x.name);lines.push(`${label}x${r.amt}${x.unit}`)});
+  (dd.other||[]).forEach(o=>lines.push(`${o.name}x${o.min}分鐘`));
+  if(!lines.length)return null;return `運動紀錄 第${exStreak(d).n}天\n${lines.join('\n')}\n---`}
+async function shareEx(){const t=shareText(curDate);if(!t){toast(`${curDate===todayStr()?'今天':'這天'}還沒有運動記錄`);return}
+  let copied=false;try{await navigator.clipboard.writeText(t);copied=true}catch(e){}
+  if(navigator.share){try{await navigator.share({text:t});toast(copied?'已複製文字，在 Facebook 文字框長按「貼上」':'請在 Facebook 文字框貼上');return}catch(e){if(e.name==='AbortError'){if(copied)toast('文字已複製');return}}}
+  if(copied)toast('已複製文字，打開 Facebook 後長按「貼上」');else openModal(`<h3>運動紀錄</h3><textarea readonly style="min-height:140px">${esc(t)}</textarea><div class="note">請手動複製</div><div class="row"><button id="shX">關閉</button></div>`),$('#shX').onclick=closeModal}
 function openOther(){let met=5;const rec=exdefs.recentOther||[];
   openModal(`<h3>＋ 其他運動</h3>
   ${rec.length?`<div class="chips">${rec.map((o,i)=>`<button class="chip" data-ro="${i}">${esc(o.name)}</button>`).join('')}</div>`:''}
