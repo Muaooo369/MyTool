@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出貨單合併 v1.3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{--bg:#14161a;--card:#1f232a;--line:#333a44;--txt:#eef1f5;--sub:#9aa4b2;--acc:#2ec4b6;--warn:#ffb454}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:17px}
+  header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px}
+  header h1{margin:0;font-size:22px}
+  header span{color:var(--sub);font-size:14px}
+  main{max-width:1100px;margin:auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;font-size:19px}
+  .drop.on{border-color:var(--acc);background:#1b2b2c}
+  .drop small{display:block;color:var(--sub);font-size:14px;margin-top:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+  .opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+  .opts input[type=number]{width:70px;padding:6px;font-size:16px;background:#111;color:var(--txt);border:1px solid var(--line);border-radius:6px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  button{font-size:18px;font-weight:bold;padding:14px 22px;border:none;border-radius:10px;cursor:pointer;background:var(--acc);color:#05201d}
+  button.sec{background:#3a4250;color:var(--txt)}
+  button:disabled{opacity:.4;cursor:default}
+  #msg{color:var(--sub);margin-top:8px;font-size:15px;white-space:pre-line}
+  #msg.err{color:var(--warn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .pv{background:#fff;border-radius:4px;overflow:hidden}
+  .pv canvas{width:100%;display:block}
+  .pvcap{color:var(--sub);font-size:13px;text-align:center;margin-top:4px}
+  @media (max-width:600px){
+    body{font-size:16px} main{padding:10px}
+    button{flex:1 1 100%}
+    .grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<header><h1>出貨單合併</h1><span>v1.3</span></header>
+<main>
+  <div class="card" id="quick" hidden>
+    <div class="btns" style="margin-top:0">
+      <button id="btnQuick">🔄 讀取最新出貨單</button>
+      <button id="btnRepick" class="sec">更換記住的檔案</button>
+    </div>
+    <div id="qinfo" style="color:var(--sub);font-size:15px;margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="drop" id="drop">📄 點這裡選擇出貨單檔案<br><small>蝦皮 PDF、全家寄件單（PDF 或圖片）都可以；可一次選多個、拖進來，或在全家寄件單上按右鍵「複製圖片」後到這裡按 Ctrl+V</small></div>
+    <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="opts">
+      <label>紙寬 <input type="number" id="pw" value="100"> mm</label>
+      <label>紙高 <input type="number" id="ph" value="145"> mm</label>
+      <label>上方留白 <input type="number" id="pt" value="5" min="0" max="40" step="1"> mm</label>
+      <label><input type="checkbox" id="optStrip" checked>去掉商品名稱開頭的【…】</label>
+      <label><input type="checkbox" id="optOrder" checked>揀貨單底部印訂單編號</label>
+      <label><input type="checkbox" id="optNote" checked>有買家備註就印出來</label>
+    </div>
+    <div class="btns">
+      <button id="btnPdf" disabled>⬇ 下載合併 PDF</button>
+      <button id="btnPrint" class="sec" disabled>🖨 開啟列印</button>
+      <button id="btnClear" class="sec">🗑 清除全部</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid" id="grid"></div>
+  </div>
+</main>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = id => document.getElementById(id);
+const RENDER_SCALE = 4;      // 頁面渲染倍率（條碼清晰度）
+const SLIP_PX_PER_MM = 8;    // 揀貨單畫布解析度
+let orders = [];             // [{labelCanvas, items:[{name,spec,qty}], orderNo, note, fallbackCanvas}]
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; loadFiles(fs); };
+["dragover","dragenter"].forEach(t => $("drop").addEventListener(t, e => {e.preventDefault(); $("drop").classList.add("on");}));
+["dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => {e.preventDefault(); $("drop").classList.remove("on");}));
+$("drop").addEventListener("drop", e => loadFiles(e.dataTransfer.files));
+// 記住設定（紙張、留白、勾選）
+const SETTINGS = ["pw","ph","pt","optStrip","optOrder","optNote"];
+try{
+  const sv = JSON.parse(localStorage.getItem("labelMergeSettings") || "{}");
+  SETTINGS.forEach(id => { if (id in sv){ if ($(id).type === "checkbox") $(id).checked = sv[id]; else $(id).value = sv[id]; } });
+}catch(e){}
+function saveSettings(){
+  const sv = {};
+  SETTINGS.forEach(id => sv[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value);
+  try{ localStorage.setItem("labelMergeSettings", JSON.stringify(sv)); }catch(e){}
+}
+SETTINGS.forEach(id => $(id).addEventListener("change", () => { saveSettings(); refreshPreview(); }));
+$("btnPdf").onclick = () => { const d = buildPdf(); if (d) d.save(fileName()); };
+$("btnClear").onclick = clearAll;
+$("btnPrint").onclick = () => { const d = buildPdf(); if (d) window.open(d.output("bloburl"), "_blank"); };
+
+// ===== 記住檔案（電腦版 Chrome） =====
+const FS_OK = "showOpenFilePicker" in window;
+function idb(){
+  return new Promise((ok, no) => {
+    const r = indexedDB.open("shopee_merge", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function kvGet(k){ const db = await idb(); return new Promise(ok => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); }
+async function kvSet(k, v){ const db = await idb(); return new Promise(ok => { const t = db.transaction("kv","readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); }); }
+
+async function pickAndRemember(){
+  const [h] = await window.showOpenFilePicker({
+    startIn: "downloads",
+    types: [{description: "PDF", accept: {"application/pdf": [".pdf"]}}]
+  });
+  await kvSet("handle", h);
+  return h;
+}
+async function readHandle(h){
+  let perm = await h.queryPermission({mode: "read"});
+  if (perm !== "granted") perm = await h.requestPermission({mode: "read"});
+  if (perm !== "granted"){ say("沒有取得讀取權限，請再按一次並選「允許」。", true); return; }
+  const f = await h.getFile();
+  const t = new Date(f.lastModified), p = v => String(v).padStart(2,"0");
+  $("qinfo").textContent = `記住的檔案：${f.name}（檔案時間 ${t.getMonth()+1}/${t.getDate()} ${p(t.getHours())}:${p(t.getMinutes())}）`;
+  await loadFiles([f]);
+}
+async function quickRead(repick){
+  try{
+    let h = repick ? null : await kvGet("handle");
+    if (!h) h = await pickAndRemember();
+    await readHandle(h);
+  }catch(err){
+    if (err.name === "AbortError") return;
+    console.error(err);
+    say("讀不到記住的檔案（可能被移動或刪除了），請按「更換記住的檔案」重新選一次。", true);
+  }
+}
+if (FS_OK){
+  $("quick").hidden = false;
+  $("btnQuick").onclick = () => quickRead(false);
+  $("btnRepick").onclick = () => quickRead(true);
+  kvGet("handle").then(h => {
+    $("qinfo").textContent = h ? `已記住：${h.name}，按上面按鈕就會讀取最新內容。` : "第一次使用：按「讀取最新出貨單」，選下載資料夾裡的 蝦皮賣家中心.pdf，之後就會記住。";
+  }).catch(() => {});
+}
+
+function say(t, err){ $("msg").textContent = t; $("msg").className = err ? "err" : ""; }
+function fileName(){
+  const n = new Date(), p = v => String(v).padStart(2,"0");
+  return `shopee_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}_${p(n.getHours())}${p(n.getMinutes())}.pdf`;
+}
+
+// 來源池：同檔名再讀一次會取代舊內容
+const pool = new Map();   // name -> {combined:[], labels:[], picks:[]}
+let pasteN = 0;
+
+// 選檔／拖曳／讀取最新：重新開始；貼上圖片：加進目前這批
+async function loadFiles(files, append){
+  if (!files || !files.length) return;
+  if (!append){ pool.clear(); pasteN = 0; }
+  say("讀取中…");
+  try{
+    for (const f of files){
+      const src = {combined: [], labels: [], picks: []};
+      if (/^image\//.test(f.type) || /\.(gif|png|jpe?g|bmp|webp)$/i.test(f.name)){
+        say(`讀取中… ${f.name}`);
+        src.labels.push(...splitSheet(await imageToCanvas(f)));
+      } else {
+        const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+        for (let i = 1; i <= pdf.numPages; i++){
+          say(`讀取中… ${f.name} 第 ${i}/${pdf.numPages} 頁`);
+          const r = await parsePage(await pdf.getPage(i));
+          if (r.kind === "combined") src.combined.push(r.order);
+          else if (r.kind === "pick") src.picks.push(r.order);
+          else src.labels.push(...r.labels);
+        }
+      }
+      pool.delete(f.name);
+      pool.set(f.name, src);
+    }
+    rebuild();
+  }catch(err){
+    console.error(err);
+    say("讀取失敗：" + err.message, true);
+  }
+}
+
+function rebuild(){
+  const combined = [], labels = [], picks = [];
+  for (const s of pool.values()){ combined.push(...s.combined); labels.push(...s.labels); picks.push(...s.picks); }
+  orders = [...combined];
+  const n = Math.max(labels.length, picks.length);
+  for (let i = 0; i < n; i++){
+    const pk = picks[i] || {items: [], orderNo: "", note: "", fallbackCanvas: null, missing: true};
+    orders.push({...pk, labelCanvas: labels[i] || null, labelMissing: !labels[i]});
+  }
+  if (!orders.length){ say("沒有讀到任何出貨單。", true); refreshPreview(); return; }
+  const warn = [];
+  if (labels.length !== picks.length && (labels.length || picks.length))
+    warn.push(`⚠ 寄件單 ${labels.length} 張、揀貨單 ${picks.length} 張，數量對不上，請檢查。`);
+  const fb = orders.filter(o => !o.items.length && !o.missing).length;
+  if (fb) warn.push(`⚠ 有 ${fb} 張揀貨單讀不到文字，改用原圖放大。`);
+  if (labels.length) warn.push("全家單是照順序配對，請對一下揀貨單底部的訂單編號。");
+  say(`完成：共 ${orders.length} 筆訂單，會印出 ${orders.length*2} 張貼紙。\n已載入：${[...pool.keys()].join("、")}` + (warn.length ? "\n" + warn.join("\n") : ""), warn.some(w => w.startsWith("⚠")));
+  refreshPreview();
+}
+
+function clearAll(){ pool.clear(); orders = []; pasteN = 0; say("已清除，可以重新選檔。"); refreshPreview(); }
+
+async function imageToCanvas(blob){
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas");
+  c.width = bmp.width; c.height = bmp.height;
+  const cx = c.getContext("2d", {willReadFrequently: true});
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+  cx.drawImage(bmp, 0, 0);
+  return c;
+}
+
+// 貼上圖片（例如在全家寄件單上按右鍵「複製圖片」）
+document.addEventListener("paste", async e => {
+  const imgs = [...(e.clipboardData?.items || [])].filter(it => it.type.startsWith("image/")).map(it => it.getAsFile());
+  if (!imgs.length) return;
+  e.preventDefault();
+  const named = imgs.map(f => new File([f], `貼上的圖片${++pasteN}`, {type: f.type}));
+  await loadFiles(named, true);
+});
+
+async function parsePage(page){
+  const RS = Math.min(RENDER_SCALE, 2400 / page.getViewport({scale: 1}).width);
+  const vp = page.getViewport({scale: RS});
+  const cv = document.createElement("canvas");
+  cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+  const ctx = cv.getContext("2d", {willReadFrequently: true});
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext: ctx, viewport: vp}).promise;
+
+  const tc = await page.getTextContent();
+  const vp1 = page.getViewport({scale: 1});
+  // 轉成由上往下的座標（單位：pt）
+  const T = tc.items.filter(it => it.str && it.str.trim()).map(it => {
+    const x = it.transform[4], yb = it.transform[5];
+    return {s: it.str.trim(), x, y: vp1.height - yb, h: Math.abs(it.transform[3]) || 8};
+  });
+
+  const all = T.map(t => t.s).join("");
+  const hdr = name => T.find(t => t.s.replace(/\s/g,"") === name) || T.find(t => t.s.includes(name));
+  const hNum = hdr("#"), hName = hdr("商品名稱"), hOptNo = hdr("商品選項貨號"), hSpec = hdr("商品規格名稱"), hQty = hdr("數量"), hTot = hdr("總計");
+  const hNote = T.find(t => t.s.startsWith("買家備註"));
+  const hasTable = !!(hName && hSpec && hQty);
+
+  // 沒有揀貨表格：整頁當成寄件單（例如全家寄件單）
+  if (!hasTable) return {kind: "sheet", labels: splitSheet(cv)};
+
+  const om = all.match(/訂單編號[^0-9A-Z]*([0-9A-Z]{10,})/);
+  const orderNo = om ? om[1] : "";
+
+  // 表頭以上的區塊；夠大才算寄件單（蝦皮店到店）
+  const tableTopPt = hName.y - hName.h - 4;
+  const above = cropInk(cv, 0, 0, cv.width, Math.floor(tableTopPt * RS));
+  const isCombined = /寄件編號|門市交寄/.test(all) || (above && above.height > 80 * RS);
+
+  const o = {labelCanvas: isCombined ? above : null, items: [], orderNo, note: "", fallbackCanvas: null};
+
+  const yTop = hName.y + 2;
+  const yBot = (hNote && hNote.y > hName.y) ? hNote.y - hNote.h + 1 : vp1.height;
+  const xNameL = hName.x - 4;
+  const xNameR = hOptNo ? hOptNo.x - 2 : hSpec.x - 2;
+  const xSpecL = hSpec.x - 4, xSpecR = hQty.x - 2;
+  const xQtyL = hQty.x - 4, xQtyR = hTot ? hTot.x - 2 : hQty.x + 60;
+  const body = T.filter(t => t.y > yTop && t.y <= yBot);
+  // 以 # 欄的序號切分每一列
+  const xNumR = hNum ? (hNum.x + 40) : xNameL;
+  let starts = body.filter(t => /^\d+$/.test(t.s) && t.x < xNumR).map(t => t.y - t.h).sort((a,b)=>a-b);
+  if (!starts.length) starts = [yTop];
+  starts.forEach((top, idx) => {
+    const bot = idx + 1 < starts.length ? starts[idx+1] : yBot + 1;
+    const cell = (l, r) => body.filter(t => t.y - t.h >= top - 2 && t.y - t.h < bot - 2 && t.x >= l && t.x < r)
+                               .sort((a,b) => (a.y - b.y) || (a.x - b.x)).map(t => t.s).join("");
+    const item = {name: cell(xNameL, xNameR), spec: cell(xSpecL, xSpecR), qty: cell(xQtyL, xQtyR)};
+    if (item.name || item.spec) o.items.push(item);
+  });
+  if (hNote){
+    const inline = hNote.s.replace(/^買家備註[:：]?/, "").trim();
+    const rest = T.filter(t => t !== hNote && Math.abs(t.y - hNote.y) < 3 && t.x > hNote.x).sort((a,b)=>a.x-b.x).map(t=>t.s).join("");
+    o.note = (inline + rest).replace(/^[:：\s]+/, "").trim();
+  }
+  if (!o.items.length){
+    const y0 = Math.floor(tableTopPt * RS);
+    o.fallbackCanvas = cropInk(cv, 0, y0, cv.width, cv.height - y0);
+  }
+  return {kind: isCombined ? "combined" : "pick", order: o};
+}
+
+// 全家寄件單：A4 用虛線分成四格，每格一張；找出虛線、切開、略過空格
+function splitSheet(cv){
+  const W = cv.width, H = cv.height;
+  const d = cv.getContext("2d", {willReadFrequently: true}).getImageData(0,0,W,H).data;
+  const ink = new Uint8Array(W*H);
+  for (let i = 0, j = 0; j < ink.length; i += 4, j++) ink[j] = (d[i]+d[i+1]+d[i+2] < 450) ? 1 : 0;
+
+  // 虛線：黑白交替很多次的直線/橫線
+  const findDash = (vertical) => {
+    const len = vertical ? H : W, span = vertical ? W : H;
+    let best = -1, bestRuns = 0;
+    for (let p = Math.floor(span*0.3); p < Math.floor(span*0.7); p++){
+      let runs = 0, prev = 0, cnt = 0;
+      for (let q = 0; q < len; q++){
+        const v = vertical ? ink[q*W + p] : ink[p*W + q];
+        if (v && !prev) runs++;
+        prev = v; cnt += v;
+      }
+      if (runs >= 25 && cnt > len*0.2 && runs > bestRuns){
+        // 虛線很細：往旁邊幾格就沒有墨跡（條碼則是一整片）
+        const off = Math.max(6, Math.round(span*0.004));
+        let side = 0;
+        for (const pp of [p - off, p + off]){
+          if (pp < 0 || pp >= span) continue;
+          for (let q = 0; q < len; q++) side += vertical ? ink[q*W + pp] : ink[pp*W + q];
+        }
+        if (side < cnt * 0.3){ bestRuns = runs; best = p; }
+      }
+    }
+    return best;
+  };
+  const vx = findDash(true), hy = findDash(false);
+  const band = Math.max(3, Math.round(Math.min(W,H) * 0.006));
+  if (vx >= 0) for (let y = 0; y < H; y++) for (let x = Math.max(0,vx-band); x <= Math.min(W-1,vx+band); x++) ink[y*W+x] = 0;
+  if (hy >= 0) for (let y = Math.max(0,hy-band); y <= Math.min(H-1,hy+band); y++) ink.fill(0, y*W, y*W + W);
+
+  const xs = vx >= 0 ? [[0, vx], [vx, W]] : [[0, W]];
+  const ys = hy >= 0 ? [[0, hy], [hy, H]] : [[0, H]];
+  const out = [];
+  for (const [y0, y1] of ys) for (const [x0, x1] of xs){
+    const b = mainBlock(ink, W, x0, y0, x1, y1);
+    if (!b) continue;
+    const pad = 4;
+    const bx = Math.max(0, b.x0 - pad), by = Math.max(0, b.y0 - pad);
+    const bw = Math.min(W, b.x1 + pad) - bx, bh = Math.min(H, b.y1 + pad) - by;
+    const c = document.createElement("canvas");
+    c.width = bw; c.height = bh;
+    const cx = c.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0,0,bw,bh);
+    cx.drawImage(cv, bx, by, bw, bh, 0, 0, bw, bh);
+    out.push(c);
+  }
+  return out;
+}
+
+// 區域內最大的一塊墨跡（略過頁首頁尾的小字）
+function mainBlock(ink, W, x0, y0, x1, y1){
+  const w = x1 - x0, h = y1 - y0;
+  let total = 0;
+  const rows = new Uint32Array(h);
+  for (let y = 0; y < h; y++){ let c = 0; const o = (y0+y)*W; for (let x = x0; x < x1; x++) c += ink[o+x]; rows[y] = c; total += c; }
+  if (total < w*h*0.005) return null;   // 空格
+  const bestRun = (arr, gap) => {
+    let best = null, s = -1, last = -1;
+    for (let i = 0; i <= arr.length; i++){
+      const on = i < arr.length && arr[i] > 0;
+      if (on){ if (s < 0) s = i; last = i; }
+      if (s >= 0 && (i === arr.length || (!on && i - last > gap))){
+        let m = 0; for (let k = s; k <= last; k++) m += arr[k];
+        if (!best || m > best.m) best = {s, e: last + 1, m};
+        s = -1;
+      }
+    }
+    return best;
+  };
+  const r = bestRun(rows, Math.max(4, Math.round(h*0.02)));
+  if (!r) return null;
+  const cols = new Uint32Array(w);
+  for (let y = y0 + r.s; y < y0 + r.e; y++){ const o = y*W; for (let x = 0; x < w; x++) cols[x] += ink[o+x0+x]; }
+  const c = bestRun(cols, Math.max(4, Math.round(w*0.02)));
+  if (!c) return null;
+  if ((r.e - r.s) < h*0.15 || (c.e - c.s) < w*0.15) return null;   // 太小，不是寄件單
+  return {x0: x0 + c.s, y0: y0 + r.s, x1: x0 + c.e, y1: y0 + r.e};
+}
+
+// 找出區域內有墨跡的範圍並裁切
+function cropInk(src, x, y, w, h){
+  if (w <= 0 || h <= 0) return null;
+  const d = src.getContext("2d").getImageData(x, y, w, h).data;
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let j = 0; j < h; j++){
+    for (let i = 0; i < w; i++){
+      const k = (j*w + i) * 4;
+      if (d[k] + d[k+1] + d[k+2] < 600){
+        if (i < minX) minX = i; if (i > maxX) maxX = i;
+        if (j < minY) minY = j; if (j > maxY) maxY = j;
+      }
+    }
+  }
+  if (maxX < 0) return null;
+  const pad = 2 * RENDER_SCALE;
+  minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+  maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+  const c = document.createElement("canvas");
+  c.width = maxX - minX + 1; c.height = maxY - minY + 1;
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+  cx.drawImage(src, x + minX, y + minY, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+
+function topPad(){ return Math.max(0, Math.min(40, +$("pt").value || 0)); }
+function paper(){
+  const w = Math.max(30, +$("pw").value || 100), h = Math.max(30, +$("ph").value || 145);
+  return {w, h};
+}
+
+// 把一張圖放進貼紙大小（置中、等比例）
+function fitPage(img){
+  const {w, h} = paper();
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * SLIP_PX_PER_MM * 1.5); c.height = Math.round(h * SLIP_PX_PER_MM * 1.5);
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+  if (img){
+    const m = 2 * SLIP_PX_PER_MM * 1.5;
+    const top = Math.max(m, topPad() * SLIP_PX_PER_MM * 1.5);
+    const s = Math.min((c.width - 2*m) / img.width, (c.height - top - m) / img.height);
+    const dw = img.width * s, dh = img.height * s;
+    cx.imageSmoothingEnabled = s < 1;
+    cx.drawImage(img, (c.width - dw)/2, top, dw, dh);
+    toBW(c);
+  }
+  return c;
+}
+
+// 轉純黑白：熱感應機印起來較銳利，檔案也小很多
+function toBW(c){
+  const cx = c.getContext("2d"), im = cx.getImageData(0,0,c.width,c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4){
+    const v = (d[i] + d[i+1] + d[i+2]) < 420 ? 0 : 255;
+    d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255;
+  }
+  cx.putImageData(im, 0, 0);
+}
+
+function cleanName(n){
+  return $("optStrip").checked ? n.replace(/^【[^】]*】/, "").trim() : n;
+}
+
+// 自動換行
+function wrap(cx, text, maxW){
+  const lines = []; let line = "";
+  for (const ch of text){
+    if (cx.measureText(line + ch).width > maxW && line){ lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawSlip(o, idx, total){
+  if (o.missing) return notice("沒有對應的揀貨單");
+  if (!o.items.length) return fitPage(o.fallbackCanvas);
+  const {w, h} = paper(), k = SLIP_PX_PER_MM;
+  const c = document.createElement("canvas");
+  c.width = Math.round(w*k); c.height = Math.round(h*k);
+  const cx = c.getContext("2d");
+  const F = '"Microsoft JhengHei","Noto Sans TC","PingFang TC",sans-serif';
+  const M = 4*k, W = c.width - 2*M;
+
+  // 由大到小試字級，直到全部放得下
+  for (let scale = 1.8; scale >= 0.3; scale -= 0.05){
+    cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+    cx.fillStyle = "#000"; cx.textBaseline = "top";
+    let y = Math.max(M, topPad()*k);
+    cx.font = `bold ${3.6*k}px ${F}`;
+    cx.fillText(`揀貨單  ${idx}/${total}`, M, y);
+    const cnt = o.items.reduce((s,it)=>s+(parseInt(it.qty)||0),0);
+    const r = `共 ${cnt} 件`; cx.fillText(r, c.width - M - cx.measureText(r).width, y);
+    y += 4.6*k;
+    cx.fillRect(M, y, W, 0.5*k); y += 2.5*k;
+
+    const nameSz = 4.6*k*scale, specSz = 6.6*k*scale, qtySz = 11*k*scale;
+    o.items.forEach((it, i) => {
+      if (i){ cx.fillRect(M, y, W, 0.3*k); y += 2*k; }
+      cx.font = `bold ${qtySz}px ${F}`;
+      const qt = "×" + (it.qty || "?");
+      const qw = cx.measureText(qt).width;
+      const tw = W - qw - 3*k;
+      const y0 = y;
+      cx.font = `${nameSz}px ${F}`;
+      for (const ln of wrap(cx, cleanName(it.name), tw)){ cx.fillText(ln, M, y); y += nameSz*1.25; }
+      y += 1*k;
+      cx.font = `bold ${specSz}px ${F}`;
+      for (const ln of wrap(cx, it.spec, tw)){ cx.fillText(ln, M, y); y += specSz*1.25; }
+      cx.font = `bold ${qtySz}px ${F}`;
+      cx.fillText(qt, c.width - M - qw, y0);
+      y = Math.max(y, y0 + qtySz*1.1) + 2*k;
+    });
+
+    let foot = [];
+    if ($("optNote").checked && o.note) foot.push(["備註：" + o.note, true]);
+    if ($("optOrder").checked && o.orderNo) foot.push(["訂單 " + o.orderNo, false]);
+    const fs = 3.6*k;
+    cx.font = `bold ${fs}px ${F}`;
+    let fl = [];
+    foot.forEach(([t]) => fl.push(...wrap(cx, t, W)));
+    const footH = fl.length ? fl.length*fs*1.3 + 3*k : 0;
+    if (y <= c.height - M - footH || scale <= 0.31){
+      let fy = c.height - M - fl.length*fs*1.3;
+      if (fl.length){ cx.fillRect(M, fy - 2*k, W, 0.3*k); }
+      fl.forEach(ln => { cx.fillText(ln, M, fy); fy += fs*1.3; });
+      break;
+    }
+  }
+  toBW(c);
+  return c;
+}
+
+function notice(t){
+  const {w, h} = paper(), k = SLIP_PX_PER_MM;
+  const c = document.createElement("canvas");
+  c.width = Math.round(w*k); c.height = Math.round(h*k);
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+  cx.fillStyle = "#000"; cx.textAlign = "center"; cx.textBaseline = "middle";
+  cx.font = `bold ${6*k}px "Microsoft JhengHei","Noto Sans TC",sans-serif`;
+  cx.fillText("⚠ " + t, c.width/2, c.height/2);
+  return c;
+}
+
+function pages(){
+  const out = [];
+  orders.forEach((o, i) => {
+    out.push({c: o.labelCanvas ? fitPage(o.labelCanvas) : notice("沒有對應的寄件單"), cap: `${i+1}. 寄件單`});
+    out.push({c: drawSlip(o, i+1, orders.length), cap: `${i+1}. 揀貨單`});
+  });
+  return out;
+}
+
+function refreshPreview(){
+  const g = $("grid"); g.innerHTML = "";
+  const ok = orders.length > 0;
+  $("btnPdf").disabled = $("btnPrint").disabled = !ok;
+  if (!ok) return;
+  pages().forEach(p => {
+    const d = document.createElement("div");
+    const b = document.createElement("div"); b.className = "pv"; b.appendChild(p.c);
+    const cap = document.createElement("div"); cap.className = "pvcap"; cap.textContent = p.cap;
+    d.append(b, cap); g.appendChild(d);
+  });
+}
+
+function buildPdf(){
+  if (!orders.length) return null;
+  const {w, h} = paper();
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit: "mm", format: [w, h], orientation: w > h ? "l" : "p"});
+  pages().forEach((p, i) => {
+    if (i) doc.addPage([w, h], w > h ? "l" : "p");
+    doc.addImage(p.c, "PNG", 0, 0, w, h, undefined, "FAST");
+  });
+  return doc;
+}
+</script>
+</body>
+</html>
