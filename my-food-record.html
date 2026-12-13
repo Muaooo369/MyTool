@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v1.1</title>
+<title>飲食記錄 v1.2</title>
 <style>
 :root{--bg:#111418;--card:#1b2027;--card2:#232a33;--line:#2e3742;--text:#e8eaed;--dim:#9aa4af;--acc:#2dd4bf;--acc2:#0f766e;--warn:#fbbf24;--bad:#f87171;--good:#4ade80;--p:#60a5fa;--c:#fbbf24;--f:#f472b6;--s:#c084fc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -12,6 +12,10 @@ body{padding-bottom:84px}
 header{padding:12px 16px 4px;max-width:760px;margin:0 auto}
 h1{font-size:1.25rem;margin:0}
 h1 small{font-size:.75rem;color:var(--dim);font-weight:normal}
+.hd{display:flex;align-items:center;gap:8px}.hd h1{flex:1}
+#dayBadge{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-weight:bold;border-radius:14px;padding:6px 14px;font-size:1.25rem;text-align:center;line-height:1.15;cursor:pointer;box-shadow:0 2px 10px #2dd4bf44}
+#dayBadge small{display:block;font-size:.65rem;font-weight:normal;opacity:.9}
+.sst{min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:18px}
 h3{margin:0 0 8px;font-size:1.05rem}
 main{max-width:760px;margin:0 auto;padding:0 12px}
 .tab{display:none}.tab.on{display:block}
@@ -121,7 +125,7 @@ svg.chart{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
-<header><h1>飲食記錄 <small id="ver"></small></h1></header>
+<header class="hd"><h1>飲食記錄 <small id="ver"></small></h1><button id="syncSt" class="sst" hidden></button><div id="dayBadge"></div></header>
 <main>
   <!-- 記錄 -->
   <section id="tab-today" class="tab on">
@@ -183,8 +187,11 @@ svg.chart{width:100%;height:auto;display:block}
       <label class="f">同步密碼（和 Apps Script 裡的 SECRET 一樣）</label><input id="gKey" type="password" autocomplete="off">
       <div class="row"><button id="gSave">儲存</button><button class="pri" id="gSync">🔄 同步</button></div>
       <div class="note" id="gStatus" style="margin-top:8px"></div>
+      <label class="f">食物庫 CSV 網址（給其他工具／AI 讀取；網址含密碼，請勿公開）</label>
+      <div class="g2"><input id="csvUrl" readonly><button id="csvCopy">複製</button></div>
+      <div class="note">把網址最後的「食物庫」改成「每日總結」「飲食明細」「體重」「運動」，就能讀其他表。</div>
       <button class="wide" id="gCode">下載 Apps Script 程式碼</button>
-      <div class="note" style="margin-top:8px">設定步驟：<br>1. 開一個新的 Google 試算表 →「擴充功能」→「Apps Script」<br>2. 貼上程式碼，把 SECRET 改成你的密碼，儲存<br>3.「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分「我」，存取權「所有人」→ 部署並授權<br>4. 複製網頁應用程式網址，貼到上面，填同一組密碼<br>手機和電腦都設定好後，各按一次「同步」就會合併。</div>
+      <div class="note" style="margin-top:8px">設定步驟：<br>1. 開一個新的 Google 試算表 →「擴充功能」→「Apps Script」<br>2. 貼上程式碼，把 SECRET 改成你的密碼，儲存<br>3.「部署」→「新增部署作業」→ 類型選「網頁應用程式」，執行身分「我」，存取權「所有人」→ 部署並授權<br>4. 複製網頁應用程式網址，貼到上面，填同一組密碼<br>設定好之後會自動同步：每次修改約 4 秒後上傳，打開工具時也會自動抓最新資料。<br>⚠️ 從 v1.1 升級的話，Apps Script 要換成新程式碼，並在「管理部署作業」→ 編輯 →「新版本」重新部署（網址不變）。</div>
     </div>
     <div class="card"><h3>🏃 運動清單</h3><div id="exList"></div>
       <div class="row"><button id="exAdd">＋ 新增運動</button><button id="exReset">恢復預設</button></div></div>
@@ -225,13 +232,25 @@ svg.chart{width:100%;height:auto;display:block}
 <div id="modal" class="overlay" hidden><div class="modal-box" id="modalBox"></div></div>
 <div id="toast"><span id="toastMsg"></span><button id="toastUndo">復原</button></div>
 
-<script type="text/plain" id="gasCode">// 飲食記錄 同步用 Apps Script（v1.1）
+<script type="text/plain" id="gasCode">// 飲食記錄 同步用 Apps Script（v1.2）
 // 1. 把下面的密碼改成你自己的（飲食記錄工具「設定」裡要填一樣的）
 const SECRET = '請改成你自己的密碼';
 
 function doGet(e) {
   if (!e || !e.parameter || e.parameter.key !== SECRET) return out({ ok: false, error: '同步密碼錯誤' });
+  if (e.parameter.csv) return csvOut(e.parameter.csv);
   return out({ ok: true, state: loadState() });
+}
+
+// 讀取某張工作表的 CSV（給其他工具或 AI 使用），例如 ?key=密碼&csv=食物庫
+function csvOut(name) {
+  var sh = name === '_data' ? null : book().getSheetByName(name);
+  if (!sh) return ContentService.createTextOutput('找不到工作表：' + name);
+  var v = sh.getDataRange().getDisplayValues();
+  var csv = v.map(function (r) {
+    return r.map(function (c) { return /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
+  }).join('\r\n');
+  return ContentService.createTextOutput('\ufeff' + csv).setMimeType(ContentService.MimeType.CSV);
 }
 
 function doPost(e) {
@@ -293,7 +312,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v1.1';
+const VER='v1.2';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
 const MEALS=['早餐','午餐','晚餐','點心'];
 const SOURCES=['營養標示','連鎖店資料','衛福部資料庫','手動輸入','AI估算','MFP匯入','CSV匯入'];
@@ -311,8 +330,9 @@ let profile=Object.assign({sex:'男',height:0,age:0,activity:1.375,goal:0,defici
 if('p' in settings||'kcal' in settings){if(!profile.u){profile.p=settings.p||0;profile.c=settings.c||0;profile.f=settings.f||0}['kcal','p','c','f'].forEach(k=>delete settings[k])}
 foods.forEach(f=>{f.s=f.s||0;f.u=f.u||0});
 Object.values(logs).forEach(a=>a.forEach(e=>{e.s=e.s||0}));
-function save(){localStorage.setItem(K.foods,JSON.stringify(foods));localStorage.setItem(K.logs,JSON.stringify(logs));localStorage.setItem(K.days,JSON.stringify(days));localStorage.setItem(K.weights,JSON.stringify(weights));localStorage.setItem(K.exdefs,JSON.stringify(exdefs));localStorage.setItem(K.profile,JSON.stringify(profile));localStorage.setItem(K.set,JSON.stringify(settings))}
-save();
+function persist(){localStorage.setItem(K.foods,JSON.stringify(foods));localStorage.setItem(K.logs,JSON.stringify(logs));localStorage.setItem(K.days,JSON.stringify(days));localStorage.setItem(K.weights,JSON.stringify(weights));localStorage.setItem(K.exdefs,JSON.stringify(exdefs));localStorage.setItem(K.profile,JSON.stringify(profile));localStorage.setItem(K.set,JSON.stringify(settings))}
+let syncing=false,syncPending=false,syncTimer=null;
+function save(){persist();if(syncing)syncPending=true;else scheduleSync()}
 const now=()=>Date.now();
 const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.\-]/g,''));return isFinite(n)?n:0};
@@ -340,6 +360,9 @@ function calc(d){const w=weightOn(d||todayStr());if(!w||!profile.height||!profil
 function exItemKcal(x,rec,w){if(!rec||!w)return 0;const met=rec.alt&&x.alt?x.alt.met:x.met;return met*w*rec.amt*x.minPer/60}
 function exKcal(d){const w=weightOn(d);const ex=day(d).ex||{};return exdefs.list.reduce((a,x)=>a+exItemKcal(x,ex[x.id],w),0)}
 
+function ensureStart(){if(profile.start)return;const c=[...Object.keys(logs).filter(d=>logs[d].length),...aliveWeights(),...Object.keys(days).filter(d=>days[d].done||Object.keys(days[d].ex||{}).length)].sort();profile.start=c[0]||todayStr();persist()}
+function renderBadge(){ensureStart();const n=Math.floor((new Date(todayStr()+'T00:00:00')-new Date(profile.start+'T00:00:00'))/86400000)+1;$('#dayBadge').innerHTML=`<small>使用第</small>${Math.max(1,n)} 天`}
+$('#dayBadge').onclick=()=>{const a=profile.start.split('-');toast(`從 ${a[0]}/${+a[1]}/${+a[2]} 開始記錄，已經 ${$('#dayBadge').textContent.replace('使用第','第 ')}`)};
 /* ---------- toast ---------- */
 let toastTimer,undoFn=null;
 function toast(msg,undo){$('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').style.display=undo?'':'none';const t=$('#toast');t.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3500)}
@@ -627,13 +650,15 @@ $('#pSave').onclick=()=>{Object.assign(profile,{sex:$('#pSex').value,age:num($('
 
 /* ---------- 設定 ---------- */
 function renderSet(){$('#sKey').value=settings.key;$('#sModel').value=settings.model;$('#gUrl').value=settings.gasUrl;$('#gKey').value=settings.gasKey;
+  $('#csvUrl').value=settings.gasUrl?settings.gasUrl+(settings.gasUrl.includes('?')?'&':'?')+'key='+encodeURIComponent(settings.gasKey)+'&csv='+encodeURIComponent('食物庫'):'';
   $('#gStatus').textContent=settings.lastSync?'上次同步：'+new Date(settings.lastSync).toLocaleString('zh-TW'):'尚未同步';
   $('#exList').innerHTML=exdefs.list.map(x=>`<div class="wl" data-xe="${x.id}" style="cursor:pointer"><span><b style="color:var(--text)">${esc(x.name)}</b>　預設 ${x.def} ${esc(x.unit)}・強度 ${x.met}${x.alt?`／${esc(x.alt.label)} ${x.alt.met}`:''}</span><span>編輯 ›</span></div>`).join('')||'<div class="empty">沒有運動</div>';
   $$('[data-xe]').forEach(r=>r.onclick=()=>editEx(r.dataset.xe));
   $('#verLine').textContent='飲食記錄 '+VER}
 $('#saveSet').onclick=()=>{settings.key=$('#sKey').value.trim();settings.model=$('#sModel').value.trim()||'gemini-2.5-flash';save();toast('已儲存')};
-$('#gSave').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();save();toast('已儲存')};
-$('#gSync').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();save();doSync()};
+$('#gSave').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();persist();renderSet();toast('已儲存');doSync(true)};
+$('#gSync').onclick=()=>{settings.gasUrl=$('#gUrl').value.trim();settings.gasKey=$('#gKey').value.trim();persist();doSync()};
+$('#csvCopy').onclick=()=>{const v=$('#csvUrl').value;if(!v){toast('請先設定 Apps Script 網址');return}navigator.clipboard.writeText(v).then(()=>toast('已複製'),()=>{$('#csvUrl').select();toast('請手動複製')})};
 $('#gCode').onclick=()=>download('diet-log-sync.gs',$('#gasCode').textContent,'text/plain');
 $('#exAdd').onclick=()=>{const x={id:uid(),name:'新運動',unit:'分鐘',def:30,step:5,minPer:1,met:5,desc:'',altBase:'',alt:null};exdefs.list.push(x);exdefs.u=now();save();editEx(x.id)};
 $('#exReset').onclick=()=>{if(!confirm('恢復成預設的運動清單？（過去的運動記錄不受影響）'))return;exdefs={u:now(),list:JSON.parse(JSON.stringify(DEF_EX.list))};save();renderAll()};
@@ -663,21 +688,33 @@ function mergeState(R){if(!R)return;
   ds.forEach(d=>{const lu=days[d]?.u||0,ru=R.days?.[d]?.u||0;if(ru>lu){if(R.days?.[d])days[d]=R.days[d];logs[d]=(R.logs&&R.logs[d])||[]}else if(!logs[d]&&R.logs?.[d]&&!lu){logs[d]=R.logs[d]}});
   Object.entries(R.weights||{}).forEach(([d,w])=>{if(!weights[d]||(w.u||0)>(weights[d].u||0))weights[d]=w});
   if(R.exdefs&&(R.exdefs.u||0)>(exdefs.u||0))exdefs=R.exdefs;
-  if(R.profile&&(R.profile.u||0)>(profile.u||0))profile=Object.assign({},profile,R.profile)}
+  const st=[profile.start,R.profile&&R.profile.start].filter(Boolean).sort()[0];
+  if(R.profile&&(R.profile.u||0)>(profile.u||0))profile=Object.assign({},profile,R.profile);if(st)profile.start=st}
 function buildTables(){
   const allD=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days).filter(d=>{const x=days[d];return x.done||x.bf!=null||x.last!=null||Object.keys(x.ex||{}).length}),...aliveWeights()])].sort();
   const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.c),r1(t.f),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':''])});
   const ex=[['日期','運動','版本','數量','單位','消耗熱量']];Object.keys(days).sort().forEach(d=>{const w=weightOn(d);Object.entries(days[d].ex||{}).forEach(([id,rec])=>{const x=exdefs.list.find(v=>v.id===id);if(!x)return;ex.push([d,x.name,rec.alt&&x.alt?x.alt.label:(x.altBase||''),rec.amt,x.unit,r0(exItemKcal(x,rec,w))])})});
   return{'每日總結':daily,'飲食明細':logRows(),'運動':ex,'體重':[['日期','體重'],...aliveWeights().map(d=>[d,weights[d].kg])],'食物庫':foodRows()}}
-async function doSync(){if(!settings.gasUrl){toast('請先填 Apps Script 網址');return}
+function scheduleSync(){if(!settings.gasUrl)return;clearTimeout(syncTimer);setSyncSt('wait');syncTimer=setTimeout(()=>doSync(true),4000)}
+function setSyncSt(st,msg){const b=$('#syncSt');if(!settings.gasUrl){b.hidden=true;return}b.hidden=false;b.dataset.msg=msg||'';
+  b.textContent={ok:'☁️ ✓',wait:'☁️ …',busy:'🔄',err:'☁️ ⚠️'}[st]||'☁️';b.style.color=st==='err'?'var(--warn)':st==='ok'?'var(--acc)':'var(--dim)'}
+$('#syncSt').onclick=()=>{const m=$('#syncSt').dataset.msg;toast(m||(settings.lastSync?'上次同步：'+new Date(settings.lastSync).toLocaleString('zh-TW'):'等待同步…'))};
+async function doSync(auto){if(!settings.gasUrl){if(!auto)toast('請先填 Apps Script 網址');return}
+  if(syncing){syncPending=true;return}
+  clearTimeout(syncTimer);syncing=true;syncPending=false;setSyncSt('busy');
   const btn=$('#gSync');btn.disabled=true;$('#gStatus').innerHTML='<span class="spin"></span> 同步中…';
   try{const u=settings.gasUrl+(settings.gasUrl.includes('?')?'&':'?')+'key='+encodeURIComponent(settings.gasKey);
     const r=await fetch(u);const j=await r.json();if(!j.ok)throw new Error(j.error||'讀取失敗');
-    mergeState(j.state);save();
+    mergeState(j.state);persist();
     const r2=await fetch(settings.gasUrl,{method:'POST',body:JSON.stringify({key:settings.gasKey,state:exportState(),tables:buildTables()})});const j2=await r2.json();if(!j2.ok)throw new Error(j2.error||'寫入失敗');
-    settings.lastSync=now();save();renderAll();toast('同步完成 ✅')}
-  catch(e){$('#gStatus').textContent='❌ 同步失敗：'+e.message}
-  finally{btn.disabled=false}}
+    settings.lastSync=now();persist();setSyncSt('ok','上次同步：'+new Date(settings.lastSync).toLocaleString('zh-TW'));
+    const ae=document.activeElement;const typing=ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName);
+    if(!$('#modal').hidden||typing){renderBadge();renderToday()}else renderAll();
+    if(!auto)toast('同步完成 ✅')}
+  catch(e){const m='同步失敗：'+(e.message==='Failed to fetch'?'網路連不上':e.message);setSyncSt('err',m);$('#gStatus').textContent='❌ '+m;if(!auto)toast(m)}
+  finally{syncing=false;btn.disabled=false;if(syncPending)scheduleSync()}}
+window.addEventListener('online',()=>scheduleSync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSync()});
 
 /* ---------- CSV ---------- */
 function toCSV(rows){return '﻿'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n')}
@@ -705,14 +742,14 @@ $('#impFoods').onclick=()=>{importMode='foods';$('#csvInput').value='';$('#csvIn
 $('#impLogs').onclick=()=>{importMode='logs';$('#csvInput').value='';$('#csvInput').click()};
 $('#csvInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;const rows=parseCSV(await file.text());if(rows.length<2){toast('檔案沒有資料');return}
   const h=rows[0].map(x=>x.trim());const col=(...names)=>h.findIndex(x=>names.includes(x));const val=(r,i,def)=>i>=0?(r[i]??''):def;
-  if(importMode==='foods'){const ci={n:col('名稱','name','食物'),u:col('份量','unit'),k:col('熱量','kcal','每份熱量'),p:col('蛋白質','protein','每份蛋白質'),c:col('碳水','carbs','每份碳水'),f:col('脂肪','fat','每份脂肪'),s:col('糖','sugar','每份糖'),src:col('來源','source'),us:col('使用次數','uses'),no:col('備註','note')};
+  if(importMode==='foods'){const ci={n:col('名稱','name','食物'),u:col('份量','unit'),k:col('熱量','kcal','每份熱量'),p:col('蛋白質','protein','每份蛋白質'),c:col('碳水','澱粉','碳水化合物','carbs','每份碳水'),f:col('脂肪','fat','每份脂肪'),s:col('糖','sugar','每份糖'),src:col('來源','source'),us:col('使用次數','uses'),no:col('備註','note')};
     if(ci.n<0||ci.k<0){toast('找不到「名稱」或「熱量」欄位');return}
     let add=0,upd=0;rows.slice(1).forEach(r=>{const name=String(val(r,ci.n,'')).trim();if(!name)return;const unit=String(val(r,ci.u,'')).trim()||'1份';
       const it={name,unit,kcal:r0(num(val(r,ci.k,0))),p:r1(num(val(r,ci.p,0))),c:r1(num(val(r,ci.c,0))),f:r1(num(val(r,ci.f,0))),s:r1(num(val(r,ci.s,0))),src:String(val(r,ci.src,'')).trim()||'CSV匯入',note:String(val(r,ci.no,'')).trim()};
       const ex=FL().find(x=>x.name===name&&x.unit===unit);
       if(ex){Object.assign(ex,{kcal:it.kcal,p:it.p,c:it.c,f:it.f,s:it.s,src:it.src,u:now()});if(it.note)ex.note=it.note;upd++}else{const f=upsertFood(it);if(ci.us>=0)f.uses=num(r[ci.us]);add++}});
     save();renderAll();toast(`食物庫匯入完成：新增 ${add}、更新 ${upd}`)}
-  else{const ci={d:col('日期'),m:col('餐別'),n:col('食物','名稱'),u:col('份量'),q:col('數量'),k:col('每份熱量','熱量'),p:col('每份蛋白質','蛋白質'),c:col('每份碳水','碳水'),f:col('每份脂肪','脂肪'),s:col('每份糖','糖')};
+  else{const ci={d:col('日期'),m:col('餐別'),n:col('食物','名稱'),u:col('份量'),q:col('數量'),k:col('每份熱量','熱量'),p:col('每份蛋白質','蛋白質'),c:col('每份碳水','碳水','澱粉','碳水化合物'),f:col('每份脂肪','脂肪'),s:col('每份糖','糖')};
     if(ci.d<0||ci.n<0||ci.k<0){toast('找不到「日期」「食物」或「熱量」欄位');return}
     const byDay={};rows.slice(1).forEach(r=>{const d=String(r[ci.d]||'').trim().replace(/\//g,'-');if(!/^\d{4}-\d{1,2}-\d{1,2}$/.test(d))return;const [y,mo,da]=d.split('-');const dd=`${y}-${mo.padStart(2,'0')}-${da.padStart(2,'0')}`;
       const it={name:String(r[ci.n]||'').trim(),unit:String(val(r,ci.u,'')).trim()||'1份',kcal:r0(num(r[ci.k])),p:r1(num(val(r,ci.p,0))),c:r1(num(val(r,ci.c,0))),f:r1(num(val(r,ci.f,0))),s:r1(num(val(r,ci.s,0))),src:'CSV匯入'};if(!it.name)return;
@@ -724,9 +761,9 @@ $('#csvInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;c
     ds.forEach(d=>{logs[d]=byDay[d];touch(d)});save();renderAll();toast(`已匯入 ${ds.length} 天的記錄`)}
 };
 
-function renderAll(){renderToday();if(curTab==='weight')renderWeight();if(curTab==='foods')renderFoods();if(curTab==='me')renderMe();if(curTab==='set')renderSet()}
+function renderAll(){renderBadge();renderToday();if(curTab==='weight')renderWeight();if(curTab==='foods')renderFoods();if(curTab==='me')renderMe();if(curTab==='set')renderSet()}
 $('#ver').textContent=VER;
-renderAll();
+persist();renderAll();setSyncSt(settings.lastSync?'ok':'wait');scheduleSync();
 </script>
 </body>
 </html>
