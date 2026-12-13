@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v1.6</title>
+<title>飲食記錄 v1.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -45,7 +45,8 @@ label.f{display:block;font-size:.85rem;color:var(--dim);margin:8px 0 4px}
 .entry{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
 .entry .n{flex:1;min-width:0;cursor:pointer}
 .entry .n div:last-child{font-size:.78rem;color:var(--dim)}
-.entry .k{font-weight:bold;white-space:nowrap;width:46px;text-align:right}
+.entry .k{font-weight:bold;white-space:nowrap;width:42px;text-align:right}
+.entry .del{min-height:34px;min-width:30px;padding:0;border:none;background:transparent;color:var(--dim);font-size:1rem}
 .stp{display:flex;align-items:center;gap:4px}
 .stp button{min-height:36px;min-width:36px;padding:0;font-size:1.1rem}
 .stp span{min-width:40px;text-align:center;font-weight:bold}
@@ -333,7 +334,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v1.6';
+const VER='v1.7';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -421,7 +422,7 @@ function renderWt(){const rec=weights[curDate]&&weights[curDate].kg>0?weights[cu
   $('#wtOk').onclick=()=>{const kg=r1(num($('#wtIn').value));if(kg<20||kg>300){toast('請輸入正確的體重');return}weights[curDate]={kg,u:now()};delete wtDraft[curDate];save();renderToday();toast(`已記錄體重 ${kg} kg`)}}
 function renderEx(){const dd=day(curDate),w=weightOn(curDate);const tot=exKcal(curDate);
   $('#exCard').innerHTML=`<div class="mh"><h3>🏃 運動</h3><span class="sub">消耗 ${r0(tot)} kcal</span></div>`+
-  exdefs.list.map(x=>{const rec=dd.ex[x.id];const on=!!rec;const amt=on?rec.amt:(settings.exLast[x.id]||x.def);const useAlt=on&&rec.alt&&x.alt;
+  exdefs.list.map(x=>{const rec=dd.ex[x.id];const on=!!rec;const amt=on?rec.amt:x.def;const useAlt=on&&rec.alt&&x.alt;
     return `<div class="exrow ${on?'':'off'}"><button class="tog ${on?'on':''}" data-xt="${x.id}">${on?'✓':''}</button>
     <div class="n"><div><b>${esc(x.name)}</b>${x.alt?`<button class="mini" data-xa="${x.id}">${esc(useAlt?x.alt.label:(x.altBase||'原本'))} ⇄</button>`:''}</div><div class="s">${esc(useAlt?x.alt.desc:x.desc)}</div></div>
     <div class="stp"><button data-xd="${x.id}" data-v="-1">−</button><span>${amt}<small>${esc(x.unit)}</small></span><button data-xd="${x.id}" data-v="1">＋</button></div>
@@ -429,7 +430,7 @@ function renderEx(){const dd=day(curDate),w=weightOn(curDate);const tot=exKcal(c
   (dd.other||[]).map(o=>`<div class="exrow"><button class="tog on" data-od="${o.id}" title="刪除">✕</button><div class="n"><div><b>${esc(o.name)}</b></div><div class="s">${o.min} 分鐘・${o.kcal!=null&&o.kcal!==''?'手動輸入熱量':lvlName(o.met)}</div></div><div class="k">${r0(otherKcal(o,w))}</div></div>`).join('')+
   `<button class="linkbtn" id="exOther">＋ 其他運動</button>`+
   (w?'':'<div class="note wn">先到「📈 體重」記錄體重，才能計算運動消耗。</div>');
-  const ensure=x=>{const dd=day(curDate);if(!dd.ex[x.id])dd.ex[x.id]={amt:settings.exLast[x.id]||x.def,alt:false};return dd.ex[x.id]};
+  const ensure=x=>{const dd=day(curDate);if(!dd.ex[x.id])dd.ex[x.id]={amt:x.def,alt:false};return dd.ex[x.id]};
   $$('[data-xt]').forEach(b=>b.onclick=()=>{const x=exdefs.list.find(v=>v.id===b.dataset.xt);const dd=day(curDate);
     if(dd.ex[x.id]){const old=dd.ex[x.id];delete dd.ex[x.id];touch(curDate);save();renderToday();toast(`已取消 ${x.name}`,()=>{day(curDate).ex[x.id]=old;touch(curDate)})}
     else{ensure(x);touch(curDate);save();renderToday()}});
@@ -438,7 +439,7 @@ function renderEx(){const dd=day(curDate),w=weightOn(curDate);const tot=exKcal(c
     const v=prompt(`${x.name}：輸入機器上顯示的消耗熱量（kcal）\n留空＝自動計算`,r.kcal??'');if(v===null)return;r.kcal=v.trim()===''?null:r0(num(v));touch(curDate);save();renderToday()});
   $$('[data-od]').forEach(b=>b.onclick=()=>{const dd=day(curDate);const i=dd.other.findIndex(o=>o.id===b.dataset.od);const old=dd.other[i];dd.other.splice(i,1);touch(curDate);save();renderToday();toast(`已刪除 ${old.name}`,()=>{day(curDate).other.splice(i,0,old);touch(curDate)})});
   $('#exOther').onclick=openOther;
-  $$('[data-xd]').forEach(b=>b.onclick=()=>{const x=exdefs.list.find(v=>v.id===b.dataset.xd);const had=!!day(curDate).ex[x.id];const r=ensure(x);if(had)r.amt=Math.max(x.step,r1(r.amt+num(b.dataset.v)*x.step));settings.exLast[x.id]=r.amt;touch(curDate);save();renderToday()});
+  $$('[data-xd]').forEach(b=>b.onclick=()=>{const x=exdefs.list.find(v=>v.id===b.dataset.xd);const had=!!day(curDate).ex[x.id];const r=ensure(x);if(had)r.amt=Math.max(x.step,r1(r.amt+num(b.dataset.v)*x.step));touch(curDate);save();renderToday()});
 }
 function openOther(){let met=5;const rec=exdefs.recentOther||[];
   openModal(`<h3>＋ 其他運動</h3>
@@ -462,11 +463,13 @@ function renderMeals(){const list=logs[curDate]||[];
   $('#meals').innerHTML=MEALS.map(meal=>{const es=list.filter(e=>e.meal===meal);const sub=es.reduce((a,e)=>a+e.kcal*e.qty,0);
     return `<div class="card"><div class="mh"><h3>${meal}</h3><span class="sub">${r0(sub)} kcal</span><button data-copy="${meal}">複製昨天</button><button class="pri" data-add="${meal}">＋</button></div>
     ${es.length?es.map(e=>`<div class="entry"><div class="n" data-e="${e.id}"><div>${esc(e.name)}</div><div>${esc(e.unit)}・蛋白質 ${r1(e.p*e.qty)}・碳水 ${r1(e.c*e.qty)}・脂肪 ${r1(e.f*e.qty)}・糖 ${r1((e.s||0)*e.qty)}</div></div>
-      <div class="stp"><button data-q="${e.id}" data-v="-0.5">−</button><span>${e.qty}</span><button data-q="${e.id}" data-v="0.5">＋</button></div><div class="k">${r0(e.kcal*e.qty)}</div></div>`).join(''):'<div class="empty">還沒有記錄</div>'}</div>`}).join('');
+      <div class="stp"><button data-q="${e.id}" data-v="-0.5">−</button><span>${e.qty}</span><button data-q="${e.id}" data-v="0.5">＋</button></div><div class="k">${r0(e.kcal*e.qty)}</div><button class="del" data-del="${e.id}">✕</button></div>`).join(''):'<div class="empty">還沒有記錄</div>'}</div>`}).join('');
   $$('[data-add]').forEach(b=>b.onclick=()=>openSheet(b.dataset.add));
   $$('[data-copy]').forEach(b=>b.onclick=()=>copyPrev(b.dataset.copy));
   $$('[data-e]').forEach(r=>r.onclick=()=>editEntry(r.dataset.e));
-  $$('[data-q]').forEach(b=>b.onclick=()=>{const e=(logs[curDate]||[]).find(x=>x.id===b.dataset.q);if(!e)return;const q=r1(e.qty+num(b.dataset.v));if(q<0.5){editEntry(e.id);return}
+  const delEntry=id=>{const list=logs[curDate];const i=list.findIndex(x=>x.id===id);if(i<0)return;const e=list[i];list.splice(i,1);touch(curDate);save();renderToday();toast(`已刪除 ${e.name}`,()=>{logs[curDate].splice(i,0,e);touch(curDate)})};
+  $$('[data-del]').forEach(b=>b.onclick=()=>delEntry(b.dataset.del));
+  $$('[data-q]').forEach(b=>b.onclick=()=>{const e=(logs[curDate]||[]).find(x=>x.id===b.dataset.q);if(!e)return;const q=r1(e.qty+num(b.dataset.v));if(q<0.5){delEntry(e.id);return}
     e.qty=q;const f=foods.find(x=>x.id===e.fid);if(f){f.lq=q;f.u=now()}touch(curDate);save();renderToday()});
 }
 function renderSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(curDate);const lim=c.limit!=null?c.limit+r0(ek):null;
