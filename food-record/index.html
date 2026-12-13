@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.0</title>
+<title>飲食記錄 v2.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -79,7 +79,7 @@ table.sum{width:100%;border-collapse:collapse;text-align:center;table-layout:fix
 table.sum th{font-size:.85rem;padding:6px 2px}
 table.sum td{padding:8px 2px;font-weight:bold;font-size:1.05rem;border-top:1px solid var(--line)}
 table.sum td:first-child,table.sum th:first-child{font-size:.75rem;color:var(--dim);font-weight:normal;width:52px}
-td.over{color:var(--bad)}td.good{color:var(--good)}td.na{color:var(--dim);font-weight:normal}
+td.over{color:var(--bad)}td.good{color:var(--good)}td.low{color:var(--warn)}td.sm{font-size:.85rem}td.na{color:var(--dim);font-weight:normal}
 .fab{position:fixed;right:16px;bottom:90px;background:var(--acc);color:#05201c;border:none;font-weight:bold;font-size:1.1rem;padding:14px 22px;border-radius:30px;box-shadow:0 4px 16px #0008;z-index:5}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
 nav button{flex:1;border:none;border-radius:0;background:transparent;color:var(--dim);padding:10px 2px;min-height:60px;font-size:.85rem}
@@ -193,11 +193,13 @@ svg.chart{width:100%;height:auto;display:block}
         <option value="1.725">勞力工作（1.725）</option>
       </select>
       <label class="f">每日熱量赤字（kcal）</label><input id="pDef" inputmode="numeric">
-      <h3 style="margin-top:16px">營養素目標（g，填 0 表示不設）</h3>
-      <div class="g3">
-        <div><label class="f">蛋白質</label><input id="pP" inputmode="decimal"></div>
-        <div><label class="f">碳水</label><input id="pC" inputmode="decimal"></div>
-        <div><label class="f">脂肪</label><input id="pF" inputmode="decimal"></div>
+      <h3 style="margin-top:16px">營養素目標</h3>
+      <div class="note">碳水和脂肪用「占每日熱量上限的百分比」設定，克數會跟著每天的上限（含運動）自動計算。參考：美國／加拿大成人建議範圍 AMDR 為碳水 45～65%、脂肪 20～35%、蛋白質 10～35%。</div>
+      <div class="g2b">
+        <div><label class="f">蛋白質至少（g）</label><input id="pP" inputmode="decimal"></div>
+        <div><label class="f">碳水上限（%）</label><input id="pC" inputmode="decimal"></div>
+        <div><label class="f">脂肪下限（%）</label><input id="pFL" inputmode="decimal"></div>
+        <div><label class="f">脂肪上限（%）</label><input id="pFH" inputmode="decimal"></div>
       </div>
       <h3 style="margin-top:16px">連續運動起算點</h3>
       <div class="g2b"><div><label class="f">日期</label><input type="date" id="pExD"></div><div><label class="f">當天是連續第幾天</label><input id="pExN" inputmode="numeric"></div></div>
@@ -345,7 +347,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.0';
+const VER='v2.1';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -360,7 +362,7 @@ const DEF_EX={u:0,list:[
 let foods=load(K.foods,[]),logs=load(K.logs,{}),days=load(K.days,{}),weights=load(K.weights,{});
 let settings=Object.assign({key:'',model:AI_MAIN,gasUrl:'',gasKey:'',lastSync:0,exLast:{}},load(K.set,{}));
 let exdefs=load(K.exdefs,null)||JSON.parse(JSON.stringify(DEF_EX));
-let profile=Object.assign({exBase:{date:'2026-12-13',n:355},sex:'男',height:0,age:0,activity:1.375,goal:0,deficit:150,p:0,c:0,f:0,u:0},load(K.profile,{}));
+let profile=Object.assign({pMin:100,cPct:50,fLo:25,fHi:30,exBase:{date:'2026-12-13',n:355},sex:'男',height:0,age:0,activity:1.375,goal:0,deficit:150,p:0,c:0,f:0,u:0},load(K.profile,{}));
 if(!settings.model||/gemini-(1\.|2\.)/.test(settings.model))settings.model=AI_MAIN;
 if(!exdefs.u){const r=exdefs.list.find(x=>x.id==='row');if(r&&r.met===7)r.met=5}
 exdefs.recentOther=exdefs.recentOther||[];
@@ -396,6 +398,7 @@ function aliveWeights(){return Object.keys(weights).filter(d=>weights[d]&&weight
 function weightOn(d){const ds=aliveWeights();let w=null;for(const k of ds){if(k<=d)w=weights[k].kg}if(w==null&&ds.length)w=weights[ds[0]].kg;return w}
 function calc(d){const w=weightOn(d||todayStr());if(!w||!profile.height||!profile.age)return{w,bmr:null,tdee:null,limit:null};
   const bmr=10*w+6.25*profile.height-5*profile.age+(profile.sex==='女'?-161:5);const tdee=bmr*num(profile.activity);return{w,bmr,tdee,limit:r0(tdee-num(profile.deficit))}}
+function macroT(lim){return{p:num(profile.pMin)||0,cMax:lim&&profile.cPct?lim*profile.cPct/100/4:null,fLo:lim&&profile.fLo?lim*profile.fLo/100/9:null,fHi:lim&&profile.fHi?lim*profile.fHi/100/9:null}}
 function exItemKcal(x,rec,w){if(!rec)return 0;if(rec.kcal!=null&&rec.kcal!=='')return num(rec.kcal);if(!w)return 0;const met=rec.alt&&x.alt?x.alt.met:x.met;return Math.max(0,met-1)*w*rec.amt*x.minPer/60}
 function otherKcal(o,w){if(o.kcal!=null&&o.kcal!=='')return num(o.kcal);if(!w)return 0;return Math.max(0,o.met-1)*w*o.min/60}
 function hasEx(d){const x=days[d];return !!x&&(Object.keys(x.ex||{}).length>0||(x.other||[]).length>0)}
@@ -519,16 +522,18 @@ function renderMeals(){const list=logs[curDate]||[];
   $$('[data-q]').forEach(b=>b.onclick=()=>{const e=(logs[curDate]||[]).find(x=>x.id===b.dataset.q);if(!e)return;const q=r1(e.qty+num(b.dataset.v));if(q<0.5){delEntry(e.id);return}
     e.qty=q;const f=foods.find(x=>x.id===e.fid);if(f){f.lq=q;f.u=now()}touch(curDate);save();renderToday()});
 }
-function renderSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(curDate);const lim=c.limit!=null?c.limit+r0(ek):null;
-  const tgt=v=>v?r0(v):'–';
-  const cell=(v,target,mode)=>{let cls='';if(target){if(mode==='min'&&v>=target)cls='good';if(mode==='max'&&v>target)cls='over'}return `<td class="${cls}">${r0(v)}</td>`};
+function renderSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(curDate);const lim=c.limit!=null?c.limit+r0(ek):null;const m=macroT(lim);
+  const pct=k=>t.kcal?r0(k/t.kcal*100)+'%':'–';
+  const kc=lim&&t.kcal>lim?'over':'';const pc=m.p&&t.p>=m.p?'good':'';const cc=m.cMax&&t.c>m.cMax?'over':'';
+  const fc=m.fLo==null?'':t.f>m.fHi?'over':t.f>=m.fLo?'good':'low';
   $('#summary').innerHTML=`<h3>今日總結</h3>
   <table class="sum"><tr><th></th><th>熱量</th><th style="color:var(--p)">蛋白質</th><th style="color:var(--c)">碳水</th><th style="color:var(--f)">脂肪</th><th style="color:var(--s)">糖</th></tr>
-  <tr><td>目標</td><td>${tgt(lim)}</td><td>${tgt(profile.p)}</td><td>${tgt(profile.c)}</td><td>${tgt(profile.f)}</td><td class="na">–</td></tr>
-  <tr><td>已攝取</td>${cell(t.kcal,lim,'max')}${cell(t.p,profile.p,'min')}${cell(t.c,profile.c,'max')}${cell(t.f,profile.f,'max')}<td>${r0(t.s)}</td></tr></table>
+  <tr><td>目標</td><td>${lim??'–'}</td><td>${m.p?'≥'+m.p:'–'}</td><td>${m.cMax!=null?'≤'+r0(m.cMax):'–'}</td><td class="sm">${m.fLo!=null?r0(m.fLo)+'-'+r0(m.fHi):'–'}</td><td class="na">–</td></tr>
+  <tr><td>已攝取</td><td class="${kc}">${r0(t.kcal)}</td><td class="${pc}">${r0(t.p)}</td><td class="${cc}">${r0(t.c)}</td><td class="${fc}">${r0(t.f)}</td><td>${r0(t.s)}</td></tr>
+  <tr><td>占比</td><td class="na">–</td><td class="na">${pct(t.p*4)}</td><td class="na">${pct(t.c*4)}</td><td class="na">${pct(t.f*9)}</td><td class="na">${pct(t.s*4)}</td></tr></table>
   ${lim!=null?`<div class="bar ${t.kcal>lim?'over':''}"><div style="width:${Math.min(100,t.kcal/lim*100)}%"></div></div>
-  <div class="note">上限 ${c.limit} ＋ 運動 ${r0(ek)} ＝ ${lim} kcal・${t.kcal<=lim?`還剩 <b style="color:var(--acc)">${r0(lim-t.kcal)}</b>`:`超過 <b style="color:var(--bad)">${r0(t.kcal-lim)}</b>`} kcal</div>`
-  :'<div class="note wn" style="margin-top:8px">到「👤 個人」填身高、年齡，並在「📈 體重」記錄體重，就會算出每日熱量上限。</div>'}`;
+  <div class="note">上限 ${c.limit} ＋ 運動 ${r0(ek)} ＝ ${lim} kcal・${t.kcal<=lim?`還剩 <b style="color:var(--acc)">${r0(lim-t.kcal)}</b>`:`超過 <b style="color:var(--bad)">${r0(t.kcal-lim)}</b>`} kcal${m.p&&t.p<m.p?`・蛋白質還差 <b style="color:var(--p)">${r0(m.p-t.p)}</b> g`:''}</div>`
+  :'<div class="note wn" style="margin-top:8px">到「👤 個人」填身高、年齡，並記錄體重，就會算出每日熱量上限。</div>'}`;
 }
 function hourOpts(sel){return '<option value="">—</option>'+Array.from({length:24},(_,h)=>`<option value="${h}" ${sel===h?'selected':''}>${h} 點</option>`).join('')}
 function renderMealTime(){const dd=day(curDate);let win='';
@@ -779,7 +784,7 @@ function renderStats(){const ds=[];for(let i=6;i>=0;i--)ds.push(addDays(todayStr
     <tr><td>每天</td><td>${r0(avg('kcal'))}</td><td>${r0(avg('p'))}</td><td>${r0(avg('c'))}</td><td>${r0(avg('f'))}</td><td>${r0(avg('s'))}</td></tr></table></div>`}
 
 /* ---------- 個人 ---------- */
-function renderMe(){$('#pExD').value=(profile.exBase||{}).date||'';$('#pExN').value=(profile.exBase||{}).n??'';$('#pSex').value=profile.sex;$('#pAge').value=profile.age||'';$('#pH').value=profile.height||'';$('#pGoal').value=profile.goal||'';$('#pAct').value=String(profile.activity);$('#pDef').value=profile.deficit;$('#pP').value=profile.p;$('#pC').value=profile.c;$('#pF').value=profile.f;
+function renderMe(){$('#pExD').value=(profile.exBase||{}).date||'';$('#pExN').value=(profile.exBase||{}).n??'';$('#pSex').value=profile.sex;$('#pAge').value=profile.age||'';$('#pH').value=profile.height||'';$('#pGoal').value=profile.goal||'';$('#pAct').value=String(profile.activity);$('#pDef').value=profile.deficit;$('#pP').value=profile.pMin;$('#pC').value=profile.cPct;$('#pFL').value=profile.fLo;$('#pFH').value=profile.fHi;
   const c=calc(todayStr());
   if(!c.w){$('#pCalc').innerHTML='<div class="note wn" style="display:block;border:none">請先到「📈 體重」記錄目前體重。</div>';return}
   if(c.bmr==null){$('#pCalc').innerHTML=`<div><span>目前體重</span><b>${c.w} kg</b></div><div class="note" style="display:block;border:none">填好身高和年齡並儲存，就會算出熱量上限。</div>`;return}
@@ -791,9 +796,10 @@ function renderMe(){$('#pExD').value=(profile.exBase||{}).date||'';$('#pExN').va
   <div><span>× 活動量 ${profile.activity}＝每日總消耗</span><b>${r0(c.tdee)} kcal</b></div>
   <div><span>− 赤字</span><b>${r0(def)} kcal</b></div>
   <div class="tot"><span>每日上限（運動另外加回）</span><b>${c.limit} kcal</b></div>${est}
+  ${(()=>{const m=macroT(c.limit);return `<div><span>蛋白質</span><b>至少 ${m.p} g</b></div><div><span>碳水（${profile.cPct}%）</span><b>最多 ${r0(m.cMax||0)} g</b></div><div><span>脂肪（${profile.fLo}～${profile.fHi}%）</span><b>${r0(m.fLo||0)}～${r0(m.fHi||0)} g</b></div>`})()}
   ${c.limit<c.bmr?'<div class="note wn" style="display:block;border:none">⚠ 上限低於基礎代謝，建議把赤字調小一點。</div>':''}
   <div class="note" style="display:block;border:none;margin-top:6px">基礎代謝用 Mifflin-St Jeor 公式計算；每 1 公斤體脂肪約 7700 kcal，實際速度會因人而異。記錄累積一段時間後，可以用體重的實際變化回頭校正活動量。</div>`}
-$('#pSave').onclick=()=>{const exd=$('#pExD').value;if(exd)profile.exBase={date:exd,n:num($('#pExN').value)};Object.assign(profile,{sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pH').value),goal:num($('#pGoal').value),activity:num($('#pAct').value)||1.375,deficit:num($('#pDef').value),p:num($('#pP').value),c:num($('#pC').value),f:num($('#pF').value),u:now()});save();renderAll();toast('已儲存')};
+$('#pSave').onclick=()=>{const exd=$('#pExD').value;if(exd)profile.exBase={date:exd,n:num($('#pExN').value)};Object.assign(profile,{sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pH').value),goal:num($('#pGoal').value),activity:num($('#pAct').value)||1.375,deficit:num($('#pDef').value),pMin:num($('#pP').value),cPct:num($('#pC').value),fLo:num($('#pFL').value),fHi:num($('#pFH').value),u:now()});save();renderAll();toast('已儲存')};
 
 /* ---------- 設定 ---------- */
 function renderSet(){$('#sKey').value=settings.key;$('#sModel').value=settings.model;$('#gUrl').value=settings.gasUrl;$('#gKey').value=settings.gasKey;
