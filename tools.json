@@ -1,7 +1,7 @@
 {
   "app": "工具管理器",
   "managerVersion": "v1.2",
-  "updatedAt": "2026-12-13T07:37:43.000Z",
+  "updatedAt": "2026-12-13T09:00:50.999Z",
   "tagList": [
     "常用",
     "語言學習"
@@ -143,6 +143,19 @@
       ],
       "desc": "記錄飲食、熱量與三大營養素、運動和體重。",
       "version": "1.7",
+      "status": "使用中",
+      "note": "",
+      "pinned": false
+    },
+    {
+      "id": "tmxlm620irk00",
+      "icon": "📦",
+      "name": "出貨單合併",
+      "fileName": "label-merge.html",
+      "url": "label-merge.html",
+      "tags": [],
+      "desc": "",
+      "version": "",
       "status": "使用中",
       "note": "",
       "pinned": false
