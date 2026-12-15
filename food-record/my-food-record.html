@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.3</title>
+<title>飲食記錄 v2.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -107,6 +107,8 @@ nav button.on{color:var(--acc);font-weight:bold}
 .badge{display:inline-block;font-size:.7rem;padding:1px 6px;border-radius:6px;background:var(--card2);color:var(--dim);margin-left:4px;vertical-align:middle;font-weight:normal}
 .badge.ai{color:var(--warn)}.badge.ok{color:var(--acc)}
 .wn{color:var(--warn)}
+.modal-box.nudge{animation:nudge .3s}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .modal-box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
 .row{display:flex;gap:8px;margin-top:12px}
 .row>*{flex:1}
@@ -347,7 +349,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.3';
+const VER='v2.4';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -594,7 +596,7 @@ let ignorePop=false;
 function pushLayer(name){history.pushState({layer:name},'')}
 function popLayer(name){if(history.state&&history.state.layer===name){ignorePop=true;history.back()}}
 window.addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}
-  if(!$('#modal').hidden){$('#modal').hidden=true;return}
+  if(!$('#modal').hidden){if(modalDirty()&&!confirm('剛剛輸入的內容還沒儲存，確定要離開嗎？')){pushLayer('modal');return}$('#modal').hidden=true;return}
   if(!$('#sheet').hidden){$('#sheet').hidden=true;renderAll()}});
 function openSheet(meal){sheetMeal=meal||(curDate===todayStr()?mealByTime():'早餐');sheetAdded={n:0,k:0};$('#search').value='';if($('#sheet').hidden)pushLayer('sheet');$('#sheet').hidden=false;renderSheet()}
 $('#fab').onclick=()=>openSheet();
@@ -639,9 +641,14 @@ function renderFoodList(){const q=$('#search').value;const h=mealHist(sheetMeal)
 }
 
 /* ---------- modal ---------- */
-function openModal(html){$('#modalBox').innerHTML=html;if($('#modal').hidden)pushLayer('modal');$('#modal').hidden=false}
+let modalSnap='';
+const modalVals=()=>[...$('#modalBox').querySelectorAll('input,textarea,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0001');
+const modalHasForm=()=>!!$('#modalBox').querySelector('input:not([readonly]),textarea:not([readonly]),select');
+const modalDirty=()=>modalHasForm()&&modalVals()!==modalSnap;
+function openModal(html){$('#modalBox').innerHTML=html;modalSnap=modalVals();if($('#modal').hidden)pushLayer('modal');$('#modal').hidden=false}
 function closeModal(){if($('#modal').hidden)return;$('#modal').hidden=true;popLayer('modal')}
-$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+// 點視窗外面：有輸入欄位的視窗不關閉（避免誤觸把資料清掉），純顯示的視窗才關閉
+$('#modal').onclick=e=>{if(e.target.id!=='modal')return;if(modalHasForm()){const b=$('#modalBox');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');return}closeModal()};
 
 /* ---------- Gemini ---------- */
 const AI_RULES=`你是台灣的營養估算助手。只回傳 JSON，格式：{"type":"meal" 或 "label","items":[{"name":"品名（繁體中文、簡短）","unit":"一份的份量描述，例如 1份、1個、1碗、1杯(700ml)、100g","qty":吃了幾份(數字),"kcal":每一份的熱量,"protein":每一份蛋白質(g),"carbs":每一份碳水化合物(g),"fat":每一份脂肪(g),"sugar":每一份糖(g)}]}。
