@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.2</title>
+<title>飲食記錄 v2.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -347,7 +347,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.2';
+const VER='v2.3';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -512,7 +512,7 @@ function openOther(){let met=5;const rec=exdefs.recentOther||[];
 function renderMeals(){const list=logs[curDate]||[];
   $('#meals').innerHTML=MEALS.map(meal=>{const es=list.filter(e=>e.meal===meal);const sub=es.reduce((a,e)=>a+e.kcal*e.qty,0);
     return `<div class="card"><div class="mh"><h3>${meal}</h3><span class="sub">${r0(sub)} kcal</span><button data-copy="${meal}">複製昨天</button><button class="pri" data-add="${meal}">＋</button></div>
-    ${es.length?es.map(e=>`<div class="entry"><div class="n" data-e="${e.id}"><div>${esc(e.name)}</div><div>${esc(e.unit)}・蛋白質 ${r1(e.p*e.qty)}・碳水 ${r1(e.c*e.qty)}・脂肪 ${r1(e.f*e.qty)}・糖 ${r1((e.s||0)*e.qty)}</div></div>
+    ${es.length?es.map(e=>`<div class="entry"><div class="n" data-e="${e.id}"><div>${esc(e.name)}</div><div>${esc(e.unit)}・蛋白質 ${r1(e.p*e.qty)}・脂肪 ${r1(e.f*e.qty)}・碳水 ${r1(e.c*e.qty)}・糖 ${r1((e.s||0)*e.qty)}</div></div>
       <div class="stp"><button data-q="${e.id}" data-v="-0.5">−</button><span>${e.qty}</span><button data-q="${e.id}" data-v="0.5">＋</button></div><div class="k">${r0(e.kcal*e.qty)}</div><button class="del" data-del="${e.id}">✕</button></div>`).join(''):'<div class="empty">還沒有記錄</div>'}</div>`}).join('');
   $$('[data-add]').forEach(b=>b.onclick=()=>openSheet(b.dataset.add));
   $$('[data-copy]').forEach(b=>b.onclick=()=>copyPrev(b.dataset.copy));
@@ -527,10 +527,10 @@ function renderSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(cu
   const kc=lim&&t.kcal>lim?'over':'';const pc=m.p&&t.p>=m.p?'good':'';const cc=m.cMax&&t.c>m.cMax?'over':'';
   const fc=m.fLo==null?'':t.f>m.fHi?'over':t.f>=m.fLo?'good':'low';
   $('#summary').innerHTML=`<h3>今日總結</h3>
-  <table class="sum"><tr><th></th><th>熱量</th><th style="color:var(--p)">蛋白質</th><th style="color:var(--c)">碳水</th><th style="color:var(--f)">脂肪</th><th style="color:var(--s)">糖</th></tr>
-  <tr><td>目標</td><td>${lim??'–'}</td><td>${m.p?'≥'+m.p:'–'}</td><td>${m.cMax!=null?'≤'+r0(m.cMax):'–'}</td><td class="sm">${m.fLo!=null?r0(m.fLo)+'-'+r0(m.fHi):'–'}</td><td class="na">–</td></tr>
-  <tr><td>已攝取</td><td class="${kc}">${r0(t.kcal)}</td><td class="${pc}">${r0(t.p)}</td><td class="${cc}">${r0(t.c)}</td><td class="${fc}">${r0(t.f)}</td><td>${r0(t.s)}</td></tr>
-  <tr><td>占比</td><td class="na">–</td><td class="na">${pct(t.p*4)}</td><td class="na">${pct(t.c*4)}</td><td class="na">${pct(t.f*9)}</td><td class="na">${pct(t.s*4)}</td></tr></table>
+  <table class="sum"><tr><th></th><th>熱量</th><th style="color:var(--p)">蛋白質</th><th style="color:var(--f)">脂肪</th><th style="color:var(--c)">碳水</th><th style="color:var(--s)">糖</th></tr>
+  <tr><td>目標</td><td>${lim??'–'}</td><td>${m.p?'≥'+m.p:'–'}</td><td class="sm">${m.fLo!=null?r0(m.fLo)+'-'+r0(m.fHi):'–'}</td><td>${m.cMax!=null?'≤'+r0(m.cMax):'–'}</td><td class="na">–</td></tr>
+  <tr><td>已攝取</td><td class="${kc}">${r0(t.kcal)}</td><td class="${pc}">${r0(t.p)}</td><td class="${fc}">${r0(t.f)}</td><td class="${cc}">${r0(t.c)}</td><td>${r0(t.s)}</td></tr>
+  <tr><td>占比</td><td class="na">–</td><td class="na">${pct(t.p*4)}</td><td class="na">${pct(t.f*9)}</td><td class="na">${pct(t.c*4)}</td><td class="na">${pct(t.s*4)}</td></tr></table>
   ${lim!=null?`<div class="bar ${t.kcal>lim?'over':''}"><div style="width:${Math.min(100,t.kcal/lim*100)}%"></div></div>
   <div class="note">上限 ${c.limit} ＋ 運動 ${r0(ek)} ＝ ${lim} kcal・${t.kcal<=lim?`還剩 <b style="color:var(--acc)">${r0(lim-t.kcal)}</b>`:`超過 <b style="color:var(--bad)">${r0(t.kcal-lim)}</b>`} kcal${m.p&&t.p<m.p?`・蛋白質還差 <b style="color:var(--p)">${r0(m.p-t.p)}</b> g`:''}</div>`
   :'<div class="note wn" style="margin-top:8px">到「👤 個人」填身高、年齡，並記錄體重，就會算出每日熱量上限。</div>'}`;
@@ -564,12 +564,12 @@ $('#prevDay').onclick=()=>{curDate=addDays(curDate,-1);renderToday()};
 $('#nextDay').onclick=()=>{curDate=addDays(curDate,1);renderToday()};
 $('#dateLabel').onclick=()=>{curDate=todayStr();renderToday()};
 function editEntry(id){const e=(logs[curDate]||[]).find(x=>x.id===id);if(!e)return;
-  openModal(`<h3>${esc(e.name)}</h3><div class="note">${esc(e.unit)}｜每份 ${r0(e.kcal)} kcal・蛋白質 ${e.p}・碳水 ${e.c}・脂肪 ${e.f}・糖 ${e.s||0}</div>
+  openModal(`<h3>${esc(e.name)}</h3><div class="note">${esc(e.unit)}｜每份 ${r0(e.kcal)} kcal・蛋白質 ${e.p}・脂肪 ${e.f}・碳水 ${e.c}・糖 ${e.s||0}</div>
   <label class="f">數量（份）</label><div class="stepper"><button id="qm">−</button><input id="qv" inputmode="decimal" value="${e.qty}"><button id="qp">＋</button></div>
   <div class="note" id="qt" style="margin-top:6px"></div>
   <label class="f">餐別</label><select id="qmeal">${MEALS.map(m=>`<option ${m===e.meal?'selected':''}>${m}</option>`).join('')}</select>
   <div class="row"><button class="danger" id="qdel">刪除</button><button id="qcancel">取消</button><button class="pri" id="qsave">儲存</button></div>`);
-  const upd=()=>{const q=num($('#qv').value);$('#qt').textContent=`合計 ${r0(e.kcal*q)} kcal・蛋白質 ${r1(e.p*q)}・碳水 ${r1(e.c*q)}・脂肪 ${r1(e.f*q)}・糖 ${r1((e.s||0)*q)}`};upd();
+  const upd=()=>{const q=num($('#qv').value);$('#qt').textContent=`合計 ${r0(e.kcal*q)} kcal・蛋白質 ${r1(e.p*q)}・脂肪 ${r1(e.f*q)}・碳水 ${r1(e.c*q)}・糖 ${r1((e.s||0)*q)}`};upd();
   $('#qv').oninput=upd;$('#qm').onclick=()=>{$('#qv').value=Math.max(0.5,r1(num($('#qv').value)-0.5));upd()};$('#qp').onclick=()=>{$('#qv').value=r1(num($('#qv').value)+0.5);upd()};
   $('#qcancel').onclick=closeModal;
   $('#qdel').onclick=()=>{const list=logs[curDate];const i=list.indexOf(e);list.splice(i,1);touch(curDate);save();closeModal();renderToday();toast(`已刪除 ${e.name}`,()=>{logs[curDate].splice(i,0,e);touch(curDate)})};
@@ -612,7 +612,7 @@ function renderSheet(){
 }
 function filterFoods(q){const ks=q.trim().toLowerCase().split(/\s+/).filter(Boolean);return FL().filter(f=>{const s=(f.name+' '+f.unit).toLowerCase();return ks.every(k=>s.includes(k))})}
 function sortFoods(list,mode){const a=[...list];if(mode==='uses')a.sort((x,y)=>(y.uses||0)-(x.uses||0)||(y.last||0)-(x.last||0));else if(mode==='name')a.sort((x,y)=>x.name.localeCompare(y.name,'zh-Hant'));else a.sort((x,y)=>(y.last||0)-(x.last||0)||(y.created||0)-(x.created||0));return a}
-function foodRow(f,showQ){const q=f.lq||1;return `<div class="food" data-f="${f.id}"><div class="n"><div class="t">${esc(f.name)}${srcBadge(f.src)}${warn(f)?' <span class="wn">⚠</span>':''}</div><div class="s">${esc(f.unit)}${showQ&&q!==1?`（上次 ${q} 份）`:''}　蛋白質 ${f.p}・碳水 ${f.c}・脂肪 ${f.f}・糖 ${f.s||0}</div></div><div class="k"><b>${r0(f.kcal*(showQ?q:1))}</b><div>kcal</div></div></div>`}
+function foodRow(f,showQ){const q=f.lq||1;return `<div class="food" data-f="${f.id}"><div class="n"><div class="t">${esc(f.name)}${srcBadge(f.src)}${warn(f)?' <span class="wn">⚠</span>':''}</div><div class="s">${esc(f.unit)}${showQ&&q!==1?`（上次 ${q} 份）`:''}　蛋白質 ${f.p}・脂肪 ${f.f}・碳水 ${f.c}・糖 ${f.s||0}</div></div><div class="k"><b>${r0(f.kcal*(showQ?q:1))}</b><div>kcal</div></div></div>`}
 function mealHist(meal){const cnt={},lastD={};let lastDay=null;
   Object.keys(logs).sort().forEach(d=>{if(d>=curDate)return;let has=false;(logs[d]||[]).forEach(e=>{if(e.meal!==meal)return;has=true;cnt[e.fid]=(cnt[e.fid]||0)+1;lastD[e.fid]=d});if(has)lastDay=d});
   return{cnt,lastD,lastDay,lastItems:lastDay?logs[lastDay].filter(e=>e.meal===meal):[]}}
@@ -702,7 +702,7 @@ function openReview(rows,opt){
   const rowHtml=(r,i)=>`<div class="rv ${r.on?'':'off'}" data-i="${i}">
     <div class="rvtop"><input type="checkbox" class="rv-on" ${r.on?'checked':''}><input class="rv-name" placeholder="品名" value="${esc(r.name)}"></div>
     <div class="g2" style="margin-top:6px"><div><label class="f">一份＝</label><input class="rv-unit" value="${esc(r.unit)}"></div>${opt.log?`<div><label class="f">吃了幾份</label><input class="rv-qty" inputmode="decimal" value="${r.qty}"></div>`:''}</div>
-    <div class="g5"><div><label class="f">熱量</label><input class="rv-k" inputmode="decimal" value="${r.kcal}"></div><div><label class="f">蛋白質</label><input class="rv-p" inputmode="decimal" value="${r.p}"></div><div><label class="f">碳水</label><input class="rv-c" inputmode="decimal" value="${r.c}"></div><div><label class="f">脂肪</label><input class="rv-f" inputmode="decimal" value="${r.f}"></div><div><label class="f">糖</label><input class="rv-s" inputmode="decimal" value="${r.s}"></div></div>
+    <div class="g5"><div><label class="f">熱量</label><input class="rv-k" inputmode="decimal" value="${r.kcal}"></div><div><label class="f">蛋白質</label><input class="rv-p" inputmode="decimal" value="${r.p}"></div><div><label class="f">脂肪</label><input class="rv-f" inputmode="decimal" value="${r.f}"></div><div><label class="f">碳水</label><input class="rv-c" inputmode="decimal" value="${r.c}"></div><div><label class="f">糖</label><input class="rv-s" inputmode="decimal" value="${r.s}"></div></div>
     <div class="g2" style="align-items:end"><div><label class="f">資料來源</label><select class="rv-src">${SOURCES.map(s=>`<option ${s===r.src?'selected':''}>${s}</option>`).join('')}</select></div><div class="note">${r.matched?'<span class="badge ok">用你的食物庫</span>':''}</div></div>
     <div class="note wn rv-w"></div></div>`;
   openModal(`<h3>${opt.title}</h3>${opt.log?`<div class="note">加入：${dateText(curDate)}・${sheetMeal}。數字可以直接修改，修改後會更新到食物庫。</div>`:''}
@@ -738,7 +738,7 @@ function editFood(id){const f=foods.find(x=>x.id===id);if(!f)return;
   openModal(`<h3>編輯食物</h3>
   <label class="f">品名</label><input id="ef-n" value="${esc(f.name)}">
   <label class="f">一份＝</label><input id="ef-u" value="${esc(f.unit)}">
-  <div class="g5"><div><label class="f">熱量</label><input id="ef-k" inputmode="decimal" value="${f.kcal}"></div><div><label class="f">蛋白質</label><input id="ef-p" inputmode="decimal" value="${f.p}"></div><div><label class="f">碳水</label><input id="ef-c" inputmode="decimal" value="${f.c}"></div><div><label class="f">脂肪</label><input id="ef-f" inputmode="decimal" value="${f.f}"></div><div><label class="f">糖</label><input id="ef-s" inputmode="decimal" value="${f.s||0}"></div></div>
+  <div class="g5"><div><label class="f">熱量</label><input id="ef-k" inputmode="decimal" value="${f.kcal}"></div><div><label class="f">蛋白質</label><input id="ef-p" inputmode="decimal" value="${f.p}"></div><div><label class="f">脂肪</label><input id="ef-f" inputmode="decimal" value="${f.f}"></div><div><label class="f">碳水</label><input id="ef-c" inputmode="decimal" value="${f.c}"></div><div><label class="f">糖</label><input id="ef-s" inputmode="decimal" value="${f.s||0}"></div></div>
   <label class="f">資料來源</label><select id="ef-src">${SOURCES.map(s=>`<option ${s===f.src?'selected':''}>${s}</option>`).join('')}</select>
   <label class="f">備註</label><input id="ef-note" value="${esc(f.note||'')}">
   <div class="note wn" id="ef-w" style="margin-top:6px"></div>
@@ -791,8 +791,8 @@ function renderStats(){const ds=[];for(let i=6;i>=0;i--)ds.push(addDays(todayStr
     ${ts.map(x=>`<div class="statrow"><div class="d">${dateText(x.d).replace(/^(今天|昨天) /,'')}</div><div class="bar ${x.lim&&x.t.kcal>x.lim?'over':''}"><div style="width:${x.t.kcal/max*100}%"></div></div><div class="v">${x.has?r0(x.t.kcal):'–'}</div></div>`).join('')}
     <div class="note">紅色＝超過當天上限（含運動）</div></div>
     <div class="card"><h3>有記錄的 ${rec.length} 天平均</h3>
-    <table class="sum"><tr><th></th><th>熱量</th><th style="color:var(--p)">蛋白質</th><th style="color:var(--c)">碳水</th><th style="color:var(--f)">脂肪</th><th style="color:var(--s)">糖</th></tr>
-    <tr><td>每天</td><td>${r0(avg('kcal'))}</td><td>${r0(avg('p'))}</td><td>${r0(avg('c'))}</td><td>${r0(avg('f'))}</td><td>${r0(avg('s'))}</td></tr></table></div>`}
+    <table class="sum"><tr><th></th><th>熱量</th><th style="color:var(--p)">蛋白質</th><th style="color:var(--f)">脂肪</th><th style="color:var(--c)">碳水</th><th style="color:var(--s)">糖</th></tr>
+    <tr><td>每天</td><td>${r0(avg('kcal'))}</td><td>${r0(avg('p'))}</td><td>${r0(avg('f'))}</td><td>${r0(avg('c'))}</td><td>${r0(avg('s'))}</td></tr></table></div>`}
 
 /* ---------- 個人 ---------- */
 function renderMe(){$('#pExD').value=(profile.exBase||{}).date||'';$('#pExN').value=(profile.exBase||{}).n??'';$('#pSex').value=profile.sex;$('#pAge').value=profile.age||'';$('#pH').value=profile.height||'';$('#pGoal').value=profile.goal||'';$('#pAct').value=String(profile.activity);$('#pDef').value=profile.deficit;$('#pP').value=profile.pMin;$('#pC').value=profile.cPct;$('#pFL').value=profile.fLo;$('#pFH').value=profile.fHi;
@@ -807,7 +807,7 @@ function renderMe(){$('#pExD').value=(profile.exBase||{}).date||'';$('#pExN').va
   <div><span>× 活動量 ${profile.activity}＝每日總消耗</span><b>${r0(c.tdee)} kcal</b></div>
   <div><span>− 赤字</span><b>${r0(def)} kcal</b></div>
   <div class="tot"><span>每日上限（運動另外加回）</span><b>${c.limit} kcal</b></div>${est}
-  ${(()=>{const m=macroT(c.limit);return `<div><span>蛋白質</span><b>至少 ${m.p} g</b></div><div><span>碳水（${profile.cPct}%）</span><b>最多 ${r0(m.cMax||0)} g</b></div><div><span>脂肪（${profile.fLo}～${profile.fHi}%）</span><b>${r0(m.fLo||0)}～${r0(m.fHi||0)} g</b></div>`})()}
+  ${(()=>{const m=macroT(c.limit);return `<div><span>蛋白質</span><b>至少 ${m.p} g</b></div><div><span>脂肪（${profile.fLo}～${profile.fHi}%）</span><b>${r0(m.fLo||0)}～${r0(m.fHi||0)} g</b></div><div><span>碳水（${profile.cPct}%）</span><b>最多 ${r0(m.cMax||0)} g</b></div>`})()}
   ${c.limit<c.bmr?'<div class="note wn" style="display:block;border:none">⚠ 上限低於基礎代謝，建議把赤字調小一點。</div>':''}
   <div class="note" style="display:block;border:none;margin-top:6px">基礎代謝用 Mifflin-St Jeor 公式計算；每 1 公斤體脂肪約 7700 kcal，實際速度會因人而異。記錄累積一段時間後，可以用體重的實際變化回頭校正活動量。</div>`}
 $('#pSave').onclick=()=>{const exd=$('#pExD').value;if(exd)profile.exBase={date:exd,n:num($('#pExN').value)};Object.assign(profile,{sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pH').value),goal:num($('#pGoal').value),activity:num($('#pAct').value)||1.375,deficit:num($('#pDef').value),pMin:num($('#pP').value),cPct:num($('#pC').value),fLo:num($('#pFL').value),fHi:num($('#pFH').value),u:now()});save();renderAll();toast('已儲存')};
@@ -871,7 +871,7 @@ function applySheetFoods(rows,prevSync){const res={add:0,upd:0};if(!rows||rows.l
   if(res.add||res.upd)foodDirty=false;return res}
 function buildTables(){
   const allD=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days).filter(d=>{const x=days[d];return x.done||x.bf!=null||x.last!=null||x.bed||x.wake||Object.keys(x.ex||{}).length||(x.other||[]).length}),...aliveWeights()])].sort();
-  const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.c),r1(t.f),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':'',x.bed||'',x.wake||'',sleepHours(x)??'',hasEx(d)?'是':''])});
+  const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.f),r1(t.c),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':'',x.bed||'',x.wake||'',sleepHours(x)??'',hasEx(d)?'是':''])});
   const ex=[['日期','運動','版本','數量','單位','消耗熱量']];Object.keys(days).sort().forEach(d=>{const w=weightOn(d);Object.entries(days[d].ex||{}).forEach(([id,rec])=>{const x=exdefs.list.find(v=>v.id===id);if(!x)return;ex.push([d,x.name,rec.alt&&x.alt?x.alt.label:(x.altBase||''),rec.amt,x.unit,r0(exItemKcal(x,rec,w))])});(days[d].other||[]).forEach(o=>ex.push([d,o.name,'其他運動',o.min,'分鐘',r0(otherKcal(o,w))]))});
   return{'每日總結':daily,'飲食明細':logRows(),'運動':ex,'體重':[['日期','體重'],...aliveWeights().map(d=>[d,weights[d].kg])],'食物庫':foodRows()}}
 function scheduleSync(delay){if(!settings.gasUrl)return;delay=delay??SYNC_NORMAL;const due=now()+delay;if(syncTimer&&syncDue<=due)return;clearTimeout(syncTimer);syncDue=due;setSyncSt('wait');syncTimer=setTimeout(()=>{syncTimer=null;doSync(true)},delay)}
@@ -910,11 +910,11 @@ function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=fals
   return rows.filter(r=>r.some(c=>c.trim()!==''))}
 function download(name,text,type){const b=new Blob([text],{type:(type||'text/csv')+';charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const stamp=()=>todayStr().replace(/-/g,'');
-const FOOD_H=['名稱','份量','熱量','蛋白質','碳水','脂肪','糖','來源','使用次數','備註'];
-const LOG_H=['日期','餐別','食物','份量','數量','每份熱量','每份蛋白質','每份碳水','每份脂肪','每份糖','總熱量','總蛋白質','總碳水','總脂肪','總糖'];
-const DAILY_H=['日期','熱量','蛋白質','碳水','脂肪','糖','運動消耗','熱量上限(含運動)','體重','早餐時間','最後用餐時間','完成記錄','就寢時間','起床時間','睡眠時數','有運動'];
-const foodRows=()=>[FOOD_H,...sortFoods(FL(),'name').map(f=>[f.name,f.unit,f.kcal,f.p,f.c,f.f,f.s||0,f.src,f.uses||0,f.note||''])];
-function logRows(){const rows=[LOG_H];Object.keys(logs).sort().forEach(d=>logs[d].slice().sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal)).forEach(e=>rows.push([d,e.meal,e.name,e.unit,e.qty,e.kcal,e.p,e.c,e.f,e.s||0,r0(e.kcal*e.qty),r1(e.p*e.qty),r1(e.c*e.qty),r1(e.f*e.qty),r1((e.s||0)*e.qty)])));return rows}
+const FOOD_H=['名稱','份量','熱量','蛋白質','脂肪','碳水','糖','來源','使用次數','備註'];
+const LOG_H=['日期','餐別','食物','份量','數量','每份熱量','每份蛋白質','每份脂肪','每份碳水','每份糖','總熱量','總蛋白質','總脂肪','總碳水','總糖'];
+const DAILY_H=['日期','熱量','蛋白質','脂肪','碳水','糖','運動消耗','熱量上限(含運動)','體重','早餐時間','最後用餐時間','完成記錄','就寢時間','起床時間','睡眠時數','有運動'];
+const foodRows=()=>[FOOD_H,...sortFoods(FL(),'name').map(f=>[f.name,f.unit,f.kcal,f.p,f.f,f.c,f.s||0,f.src,f.uses||0,f.note||''])];
+function logRows(){const rows=[LOG_H];Object.keys(logs).sort().forEach(d=>logs[d].slice().sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal)).forEach(e=>rows.push([d,e.meal,e.name,e.unit,e.qty,e.kcal,e.p,e.f,e.c,e.s||0,r0(e.kcal*e.qty),r1(e.p*e.qty),r1(e.f*e.qty),r1(e.c*e.qty),r1((e.s||0)*e.qty)])));return rows}
 $('#expFoods').onclick=()=>download(`食物庫_${stamp()}.csv`,toCSV(foodRows()));
 $('#expLogs').onclick=()=>download(`飲食明細_${stamp()}.csv`,toCSV(logRows()));
 $('#expDaily').onclick=()=>download(`每日總結_${stamp()}.csv`,toCSV(buildTables()['每日總結']));
