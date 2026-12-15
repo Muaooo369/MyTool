@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.4</title>
+<title>飲食記錄 v2.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -140,6 +140,17 @@ nav button.on{color:var(--acc);font-weight:bold}
 .calc div.tot b{color:var(--acc);font-size:1.4rem}
 img.prev{max-width:100%;max-height:200px;border-radius:10px;display:block;margin:8px auto}
 svg.chart{width:100%;height:auto;display:block}
+.wk div{display:flex;align-items:baseline;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.wk div span{flex:none;color:var(--dim);font-size:.9rem;width:118px}
+.wk div b{flex:1}
+.wk div b{text-align:right}
+.wk small,.wkrow small{color:var(--dim);font-weight:normal}
+.cmp{font-size:.78rem;color:var(--dim);margin-left:4px}.cmp.up{color:var(--good)}.cmp.down{color:var(--bad)}
+.wksec{margin:14px 0 4px;font-weight:bold}
+.wkrow{display:flex;justify-content:space-between;padding:4px 0;font-size:.92rem}
+.wknote{padding:3px 0 3px 10px;font-size:.92rem}
+.wknote.small{font-size:.82rem;color:var(--dim)}
+#weekCard .mh button{min-width:44px}
 .wl{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
 .wl span:first-child{flex:1;color:var(--dim)}
 .wl button{min-height:34px;padding:2px 10px}
@@ -162,6 +173,7 @@ svg.chart{width:100%;height:auto;display:block}
   </section>
   <!-- 體重 -->
   <section id="tab-weight" class="tab">
+    <div class="card" id="weekCard"></div>
     <div class="card"><h3>記錄體重</h3>
       <div class="g2b"><input type="date" id="wDate"><input id="wKg" inputmode="decimal" placeholder="體重（公斤）"></div>
       <button class="pri wide" id="wSave">儲存體重</button></div>
@@ -240,7 +252,7 @@ svg.chart{width:100%;height:auto;display:block}
 <button class="fab" id="fab">＋ 記錄</button>
 <nav>
   <button data-tab="today" class="on">📅<br>記錄</button>
-  <button data-tab="weight">📈<br>體重</button>
+  <button data-tab="weight">📊<br>統計</button>
   <button data-tab="foods">🍱<br>食物庫</button>
   <button data-tab="me">👤<br>個人</button>
   <button data-tab="set">⚙️<br>設定</button>
@@ -349,7 +361,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.4';
+const VER='v2.5';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -557,7 +569,9 @@ function showDoneSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(
       <div style="text-align:center;margin:16px 0 6px;line-height:1.6">如果每天都像今天這樣吃<br>4 週後體重約<br><span style="font-size:2.4rem;font-weight:bold;color:${d<=0?'var(--acc)':'var(--warn)'}">${w4}</span> kg<br>
       <span style="color:var(--dim)">（${d<=0?'−':'+'}${Math.abs(r1(d))} kg）</span></div>
       <div class="note" style="text-align:center">以每日總消耗 ${r0(burn)} kcal（含運動）估算，實際會因水分、作息上下浮動。</div>`}
-  openModal(`<h3 style="text-align:center">🎉 今天完成記錄！</h3>${body}<button class="pri wide" id="dsOk">好</button>`);$('#dsOk').onclick=closeModal}
+  const sun=new Date(curDate+'T00:00:00').getDay()===0;
+  openModal(`<h3 style="text-align:center">🎉 今天完成記錄！</h3>${body}${sun?'<button class="wide" id="dsWeek">📊 看本週小結</button>':''}<button class="pri wide" id="dsOk">好</button>`);$('#dsOk').onclick=closeModal;
+  if(sun)$('#dsWeek').onclick=()=>{closeModal();weekOff=Math.round((new Date(weekStartOf(curDate))-new Date(weekStartOf(todayStr())))/604800000);setTimeout(()=>$('nav button[data-tab=weight]').click(),50)}}
 function copyPrev(meal){const prev=(logs[addDays(curDate,-1)]||[]).filter(e=>e.meal===meal);if(!prev.length){toast(`昨天的${meal}沒有記錄`);return}
   const list=logs[curDate]=logs[curDate]||[];const added=prev.map(e=>({...e,id:uid()}));list.push(...added);
   added.forEach(e=>{const f=foods.find(x=>x.id===e.fid);if(f){f.uses=(f.uses||0)+1;f.last=now();f.u=now()}});
@@ -762,7 +776,105 @@ function editFood(id){const f=foods.find(x=>x.id===id);if(!f)return;
 let wRange=30;
 $('#wDate').value=todayStr();
 $('#wSave').onclick=()=>{const d=$('#wDate').value,kg=r1(num($('#wKg').value));if(!d||kg<20||kg>300){toast('請輸入正確的體重');return}weights[d]={kg,u:now()};save();$('#wKg').value='';renderAll();toast(`已記錄 ${d} ${kg} kg`)};
-function renderWeight(){
+/* ---------- 一週小結 ---------- */
+let weekOff=0;
+function weekStartOf(d){const x=new Date(d+'T00:00:00');return addDays(d,-((x.getDay()+6)%7))}
+const isBedOk=b=>{if(!b)return null;const h=hm(b);return h>=12};  // 12:00～23:59 就寢＝12 點前
+function exMinutes(d){const dd=days[d]||{};let m=0;exdefs.list.forEach(x=>{const r=(dd.ex||{})[x.id];if(r)m+=r.amt*x.minPer});(dd.other||[]).forEach(o=>m+=num(o.min));return m}
+function weekStats(ws,maxN){const t=todayStr();const ds=[];for(let i=0;i<(maxN||7);i++){const d=addDays(ws,i);if(d<=t)ds.push(d)}
+  const rec=ds.filter(d=>(logs[d]||[]).length);const S={ws,we:addDays(ws,6),days:ds,rec:rec.length,done:ds.filter(d=>days[d]&&days[d].done).length};
+  let k=0,p=0,f=0,c=0,s=0,lim=0,limN=0,def=0,defN=0,pOk=0,cOver=0,fOk=0;const m0=macroT(1);
+  rec.forEach(d=>{const T=dayTotals(d),C=calc(d),ek=exKcal(d);k+=T.kcal;p+=T.p;f+=T.f;c+=T.c;s+=T.s;
+    if(C.limit!=null){const L=C.limit+r0(ek);lim+=L;limN++;def+=C.tdee+ek-T.kcal;defN++;const M=macroT(L);if(M.cMax&&T.c>M.cMax)cOver++;if(M.fLo!=null&&T.f>=M.fLo&&T.f<=M.fHi)fOk++}
+    if(m0.p&&T.p>=m0.p)pOk++});
+  const n=rec.length||1;Object.assign(S,{kcal:k/n,p:p/n,f:f/n,c:c/n,s:s/n,totK:k,totP:p,lim:limN?lim/limN:null,def:defN?def:null,pOk,cOver,fOk});
+  const ws_=ds.filter(d=>weights[d]&&weights[d].kg>0).map(d=>weights[d].kg);S.wAvg=ws_.length?ws_.reduce((a,b)=>a+b,0)/ws_.length:null;
+  const exD=ds.filter(hasEx);S.exDays=exD.length;S.exMin=ds.reduce((a,d)=>a+exMinutes(d),0);S.exKcal=ds.reduce((a,d)=>a+exKcal(d),0);
+  S.ex333=ds.filter(d=>hasEx(d)&&exMinutes(d)>=30).length>=3;
+  const items={};ds.forEach(d=>{const dd=days[d]||{};exdefs.list.forEach(x=>{const r=(dd.ex||{})[x.id];if(r){const nm=r.alt&&x.alt?`${x.name}（${x.alt.label}）`:x.name;items[nm]=(items[nm]||0)+1}});(dd.other||[]).forEach(o=>items[o.name]=(items[o.name]||0)+1)});S.exItems=items;
+  const sl=ds.map(d=>sleepHours(days[d])).filter(h=>h!=null);S.sleep=sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:null;S.sleepN=sl.length;
+  const beds=ds.map(d=>isBedOk(days[d]&&days[d].bed)).filter(v=>v!=null);S.bedOk=beds.filter(Boolean).length;S.bedN=beds.length;
+  const win=ds.map(d=>{const x=days[d];if(!x||x.bf==null||x.last==null)return null;let h=x.last-x.bf;if(h<0)h+=24;return h}).filter(v=>v!=null);S.win=win.length?win.reduce((a,b)=>a+b,0)/win.length:null;
+  const fm={};rec.forEach(d=>logs[d].forEach(e=>{const key=e.name;fm[key]=fm[key]||{n:0,k:0};fm[key].n+=e.qty;fm[key].k+=e.kcal*e.qty}));
+  S.top=Object.entries(fm).sort((a,b)=>b[1].k-a[1].k).slice(0,5).map(([name,v])=>({name,n:r1(v.n),k:r0(v.k),pct:k?r0(v.k/k*100):0}));
+  return S}
+function cmp(a,b,good,unit,dig){if(a==null||b==null)return '';const d=a-b;if(Math.abs(d)<(dig?0.05:0.5))return '<span class="cmp">持平</span>';const up=d>0;const ok=good===0?null:(good>0?up:!up);
+  return `<span class="cmp ${ok===null?'':ok?'up':'down'}">${up?'▲':'▼'}${dig?r1(Math.abs(d)):r0(Math.abs(d))}${unit||''}</span>`}
+function weekNotes(S,P){const g=[],w=[];
+  if(S.done===7)g.push('7 天都完成記錄');else if(S.rec<5&&S.days.length>=5)w.push(`本週只有 ${S.rec} 天有飲食記錄`);
+  if(S.days.length===7&&S.exDays===7)g.push('運動 7 天全勤');
+  if(S.lim&&S.kcal<=S.lim)g.push('平均熱量控制在上限內');else if(S.lim)w.push(`平均每天超過上限 ${r0(S.kcal-S.lim)} kcal`);
+  if(S.rec>=3){if(S.pOk>=5)g.push(`蛋白質 ${S.pOk} 天達標`);else if(S.pOk<=3)w.push(`蛋白質只有 ${S.pOk} 天達標`)}
+  if(S.cOver>=2)w.push(`碳水超標 ${S.cOver} 天`);
+  if(S.sleep!=null){if(P&&P.sleep!=null&&S.sleep-P.sleep>=0.3)g.push(`睡眠比上週多 ${r1(S.sleep-P.sleep)} 小時`);if(S.sleep<7)w.push(`平均睡眠 ${r1(S.sleep)} 小時，不到 7 小時`)}
+  if(S.bedN>=3&&S.bedOk<S.bedN/2)w.push(`12 點前就寢只有 ${S.bedOk} 天`);
+  if(S.wAvg!=null&&P&&P.wAvg!=null&&S.wAvg<P.wAvg-0.05)g.push(`體重週平均比上週少 ${r1(P.wAvg-S.wAvg)} kg`);
+  if(S.top[0]&&S.top[0].pct>=15)w.push(`「${S.top[0].name}」占了本週 ${S.top[0].pct}% 的熱量`);
+  return{g:g.slice(0,3),w:w.slice(0,3)}}
+function weekFacts(S){const f=[];
+  f.push(`WHO 建議成人每週中等強度運動 150～300 分鐘；你本週 ${r0(S.exMin)} 分鐘${S.exMin>=300?'，超過建議上限 👍':S.exMin>=150?'，達到建議 👍':''}。`);
+  if(S.ex333)f.push('本週達到「運動 333」規律運動標準（每週 3 次、每次 30 分鐘以上）。運動部 2025 年調查，全台只有約 35.6% 的人做到。');
+  if(S.sleep!=null)f.push(`台灣睡眠醫學學會 2021 年調查，民眾平均睡 6.67 小時，建議為 7～9 小時；你本週平均 ${r1(S.sleep)} 小時。`);
+  return f}
+function renderWeek(){const ws=addDays(weekStartOf(todayStr()),7*weekOff);const S=weekStats(ws),P=weekStats(addDays(ws,-7),S.days.length);const md=d=>{const a=d.split('-');return `${+a[1]}/${+a[2]}`};
+  const N=weekNotes(S,P),F=weekFacts(S);const st=exStreak();
+  const items=Object.entries(S.exItems).map(([k,v])=>`${esc(k)} ${v} 次`).join('、')||'無';
+  $('#weekCard').innerHTML=`<div class="mh"><button id="wkPrev">‹</button><h3 style="text-align:center">本週小結<br><small style="font-weight:normal;color:var(--dim)">${md(S.ws)}（一）～${md(S.we)}（日）</small></h3><button id="wkNext" ${weekOff>=0?'disabled':''}>›</button></div>
+  ${S.rec===0&&!S.exDays?'<div class="empty" style="margin-top:10px">這週還沒有記錄</div>':`
+  <div class="wk">
+   <div><span>📝 記錄</span><b>完成 ${S.done}／${S.days.length} 天${cmp(S.done,P.days.length?P.done:null,1,' 天')}</b></div>
+   <div><span>🔥 平均熱量</span><b>${r0(S.kcal)}${S.lim?`／上限 ${r0(S.lim)}`:''}${cmp(S.kcal,P.rec?P.kcal:null,-1)}</b></div>
+   ${S.def!=null?`<div><span>　本週${S.def>=0?'總赤字':'總盈餘'}</span><b>${r0(Math.abs(S.def))} kcal <small>（約 ${S.def>=0?'−':'+'}${r1(Math.abs(S.def)/7700)} kg）</small></b></div>`:''}
+   <div><span>　總熱量</span><b><small>${r0(S.totK).toLocaleString()} kcal・總蛋白質 ${r0(S.totP)} g</small></b></div>
+   <div><span>🥩 平均蛋白質</span><b>${r0(S.p)} g <small>（達標 ${S.pOk} 天）</small>${cmp(S.p,P.rec?P.p:null,1,' g')}</b></div>
+   <div><span>　熱量占比</span><b><small>蛋白質 ${S.kcal?r0(S.p*4/S.kcal*100):0}%・脂肪 ${S.kcal?r0(S.f*9/S.kcal*100):0}%・碳水 ${S.kcal?r0(S.c*4/S.kcal*100):0}%</small></b></div>
+   <div><span>　平均糖</span><b>${r0(S.s)} g${S.cOver?` <small>・碳水超標 ${S.cOver} 天</small>`:''}</b></div>
+   <div><span>⚖️ 體重週平均</span><b>${S.wAvg!=null?r1(S.wAvg)+' kg':'–'}${cmp(S.wAvg,P.wAvg,-1,' kg',1)}</b></div>
+   <div><span>🏃 運動</span><b>${S.exDays}／${S.days.length} 天・${r0(S.exMin)} 分鐘${cmp(S.exMin,P.days.length?P.exMin:null,1,' 分')}</b></div>
+   <div><span>　項目</span><b><small>${items}・消耗 ${r0(S.exKcal)} kcal・連續 ${st.n} 天</small></b></div>
+   <div><span>🌙 平均睡眠</span><b>${S.sleep!=null?r1(S.sleep)+' 小時':'–'}${S.bedN?` <small>（12 點前 ${S.bedOk}／${S.bedN} 天）</small>`:''}${cmp(S.sleep,P.sleep,1,' 時',1)}</b></div>
+   <div><span>⏰ 平均進食時段</span><b>${S.win!=null?r1(S.win)+' 小時':'–'}</b></div>
+  </div>
+  ${S.top.length?`<div class="wksec">🍱 熱量來源前 ${S.top.length} 名</div>${S.top.map((x,i)=>`<div class="wkrow"><span>${i+1}. ${esc(x.name)} ×${x.n}</span><b>${x.k} kcal <small>${x.pct}%</small></b></div>`).join('')}`:''}
+  ${N.g.length?`<div class="wksec">👍 做得好</div>${N.g.map(t=>`<div class="wknote">${esc(t)}</div>`).join('')}`:''}
+  ${N.w.length?`<div class="wksec">💡 下週可以注意</div>${N.w.map(t=>`<div class="wknote">${esc(t)}</div>`).join('')}`:''}
+  <div class="wksec">📚 本週小知識</div>${F.map(t=>`<div class="wknote small">${esc(t)}</div>`).join('')}
+  <div class="row"><button id="wkCopy">📋 複製給 AI</button><button id="wkAI">✨ AI 點評</button></div>`}`;
+  $('#wkPrev').onclick=()=>{weekOff--;renderWeek()};$('#wkNext').onclick=()=>{if(weekOff<0){weekOff++;renderWeek()}};
+  const cp=$('#wkCopy');if(cp)cp.onclick=async()=>{const t=weekAIText(S);try{await navigator.clipboard.writeText(t);toast('已複製，貼到 Claude 或 ChatGPT 就能分析')}catch(e){openModal(`<h3>本週資料</h3><textarea readonly style="min-height:260px">${esc(t)}</textarea><div class="row"><button id="shX">關閉</button></div>`);$('#shX').onclick=closeModal}};
+  const ai=$('#wkAI');if(ai)ai.onclick=()=>weekAI(S)}
+function weekAIText(S){const c=calc(todayStr());const md=d=>d.slice(5).replace('-','/');
+  const head=`請以客觀、直接的方式分析我這一週的飲食、運動與睡眠紀錄。不要恭維或客套，請直接指出問題和可以改進的地方，每個結論都用數據說明；資料不足以下結論的地方也請說明。
+
+【基本資料】${profile.sex}性、${profile.age||'?'} 歲、身高 ${profile.height||'?'} cm、目前體重 ${c.w||'?'} kg、目標體重 ${profile.goal||'?'} kg
+【我的目標】每日熱量赤字 ${profile.deficit} kcal（上限 ${c.limit??'?'} kcal，不含運動，運動消耗另外加回）、蛋白質至少 ${profile.pMin} g、碳水不超過熱量 ${profile.cPct}%、脂肪 ${profile.fLo}～${profile.fHi}%、晚上 12 點前就寢
+【期間】${S.ws} ～ ${S.we}
+
+【每日明細】
+日期｜熱量｜上限(含運動)｜蛋白質｜脂肪｜碳水｜糖｜運動(分鐘/消耗)｜體重｜就寢｜起床｜睡眠時數｜早餐時間｜最後用餐｜完成記錄`;
+  const rows=S.days.map(d=>{const T=dayTotals(d),C=calc(d),ek=exKcal(d),x=days[d]||{};const has=(logs[d]||[]).length;
+    return [md(d),has?r0(T.kcal):'未記錄',C.limit!=null?C.limit+r0(ek):'',has?r0(T.p):'',has?r0(T.f):'',has?r0(T.c):'',has?r0(T.s):'',hasEx(d)?`${r0(exMinutes(d))}/${r0(ek)}`:'無',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bed||'',x.wake||'',sleepHours(x)??'',x.bf??'',x.last??'',x.done?'是':''].join('｜')}).join('\n');
+  const foods_=S.days.flatMap(d=>(logs[d]||[]).map(e=>`${md(d)} ${e.meal}：${e.name}（${e.unit}×${e.qty}，${r0(e.kcal*e.qty)} kcal）`)).join('\n');
+  const ex=S.days.flatMap(d=>{const dd=days[d]||{};const a=[];exdefs.list.forEach(x=>{const r=(dd.ex||{})[x.id];if(r)a.push(`${md(d)} ${r.alt&&x.alt?x.alt.share||x.alt.label:x.share||x.name} ${r.amt}${x.unit}`)});(dd.other||[]).forEach(o=>a.push(`${md(d)} ${o.name} ${o.min}分鐘`));return a}).join('\n');
+  return `${head}\n${rows}\n\n【吃了什麼】\n${foods_||'無'}\n\n【運動項目】\n${ex||'無'}\n\n（連續運動天數：${exStreak().n} 天）`}
+async function geminiText(prompt){if(!settings.key)throw new Error('請先到「⚙️ 設定」輸入 Gemini API Key');
+  const models=[...new Set([settings.model||AI_MAIN,AI_MAIN,AI_BACKUP])];let last;
+  for(const m of models){try{const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.4}})});
+      const j=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(j.error?.message||('連線錯誤 '+res.status));e.status=res.status;throw e}
+      return (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim()}
+    catch(e){last=e;if(!(e.status===404||e.status===400||/not found|not supported|deprecated|no longer/i.test(e.message)))break}}
+  throw last}
+async function weekAI(S){openModal(`<h3>✨ AI 點評</h3><div id="aiWk" class="note"><span class="spin"></span> 分析中…</div><button class="pri wide" id="aiWkX">關閉</button>`);$('#aiWkX').onclick=closeModal;
+  try{const t=await geminiText(weekAIText(S)+'\n\n請用繁體中文回答，約 300～500 字，分成「主要發現」「需要改進」「下週具體建議（最多 3 點）」三段。語氣直接、像嚴格但友善的教練，不要稱讚做得好的部分超過一句。');
+    $('#aiWk').innerHTML=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');$('#aiWk').style.color='var(--text)';$('#aiWk').style.fontSize='.95rem'}
+  catch(e){$('#aiWk').textContent='❌ '+e.message}}
+function weeklyTable(){const all=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days),...aliveWeights()])].sort();if(!all.length)return[WEEK_H];
+  const rows=[WEEK_H];for(let ws=weekStartOf(all[0]);ws<=todayStr();ws=addDays(ws,7)){const S=weekStats(ws);if(!S.rec&&!S.exDays&&S.wAvg==null)continue;
+    rows.push([ws,S.rec,S.done,r0(S.kcal),S.lim?r0(S.lim):'',S.def!=null?r0(S.def):'',r0(S.p),r0(S.f),r0(S.c),r0(S.s),S.pOk,S.cOver,S.wAvg!=null?r1(S.wAvg):'',S.exDays,r0(S.exMin),r0(S.exKcal),S.sleep!=null?r1(S.sleep):'',S.bedOk,S.win!=null?r1(S.win):''])}
+  return rows}
+const WEEK_H=['週起始日(週一)','有記錄天數','完成記錄天數','平均熱量','平均上限(含運動)','總赤字','平均蛋白質','平均脂肪','平均碳水','平均糖','蛋白質達標天數','碳水超標天數','體重週平均','運動天數','運動分鐘','運動消耗','平均睡眠','12點前就寢天數','平均進食時段'];
+
+function renderWeight(){renderWeek();
   const R=[[30,'1 個月'],[90,'3 個月'],[0,'全部']];
   $('#wRange').innerHTML=R.map(([v,t])=>`<button class="chip ${v===wRange?'on':''}" data-r="${v}">${t}</button>`).join('');
   $$('#wRange .chip').forEach(b=>b.onclick=()=>{wRange=+b.dataset.r;renderWeight()});
@@ -880,7 +992,7 @@ function buildTables(){
   const allD=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days).filter(d=>{const x=days[d];return x.done||x.bf!=null||x.last!=null||x.bed||x.wake||Object.keys(x.ex||{}).length||(x.other||[]).length}),...aliveWeights()])].sort();
   const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.f),r1(t.c),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':'',x.bed||'',x.wake||'',sleepHours(x)??'',hasEx(d)?'是':''])});
   const ex=[['日期','運動','版本','數量','單位','消耗熱量']];Object.keys(days).sort().forEach(d=>{const w=weightOn(d);Object.entries(days[d].ex||{}).forEach(([id,rec])=>{const x=exdefs.list.find(v=>v.id===id);if(!x)return;ex.push([d,x.name,rec.alt&&x.alt?x.alt.label:(x.altBase||''),rec.amt,x.unit,r0(exItemKcal(x,rec,w))])});(days[d].other||[]).forEach(o=>ex.push([d,o.name,'其他運動',o.min,'分鐘',r0(otherKcal(o,w))]))});
-  return{'每日總結':daily,'飲食明細':logRows(),'運動':ex,'體重':[['日期','體重'],...aliveWeights().map(d=>[d,weights[d].kg])],'食物庫':foodRows()}}
+  return{'每週總結':weeklyTable(),'每日總結':daily,'飲食明細':logRows(),'運動':ex,'體重':[['日期','體重'],...aliveWeights().map(d=>[d,weights[d].kg])],'食物庫':foodRows()}}
 function scheduleSync(delay){if(!settings.gasUrl)return;delay=delay??SYNC_NORMAL;const due=now()+delay;if(syncTimer&&syncDue<=due)return;clearTimeout(syncTimer);syncDue=due;setSyncSt('wait');syncTimer=setTimeout(()=>{syncTimer=null;doSync(true)},delay)}
 function setSyncSt(st,msg){const b=$('#syncSt');if(!settings.gasUrl){b.hidden=true;return}b.hidden=false;b.dataset.msg=msg||'';
   b.textContent={ok:'☁️ ✓',wait:'☁️ …',busy:'🔄',err:'☁️ ⚠️'}[st]||'☁️';b.style.color=st==='err'?'var(--warn)':st==='ok'?'var(--acc)':'var(--dim)'}

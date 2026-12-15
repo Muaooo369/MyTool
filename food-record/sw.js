@@ -1,6 +1,6 @@
 /* 飲食記錄 Service Worker：同網站的檔案先連網抓最新，抓不到才用快取（離線也能開）。
    Google 試算表、Gemini 等外部連線不經過這裡。改版時改 CACHE 名稱即可。 */
-const CACHE = 'food-record-v2.4';
+const CACHE = 'food-record-v2.5';
 const PRECACHE = ['./', 'my-food-record.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))).then(() => self.skipWaiting()));
