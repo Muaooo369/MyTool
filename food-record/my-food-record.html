@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>飲食記錄 v2.5</title>
+<title>飲食記錄 v2.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111418">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -154,6 +154,7 @@ svg.chart{width:100%;height:auto;display:block}
 .wl{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
 .wl span:first-child{flex:1;color:var(--dim)}
 .wl button{min-height:34px;padding:2px 10px}
+#noteChips{margin:6px 0 0}#noteChips .chip{min-height:34px;padding:4px 12px;font-size:.85rem}
 #doneBtn{width:100%;margin-top:12px;font-size:1.15rem;font-weight:bold;min-height:54px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 @media(min-width:900px){html,body{font-size:18px}.fab{right:calc(50% - 360px)}}
@@ -361,7 +362,7 @@ function writeTables(tables) {
 </script>
 
 <script>
-const VER='v2.5';
+const VER='v2.6';
 const SYNC_FOOD=3000,SYNC_NORMAL=60000,SYNC_PULL=5*60000;
 const AI_MAIN='gemini-3.8-flash',AI_BACKUP='gemini-3.5-flash-lite';
 const K={foods:'dietlog_foods',logs:'dietlog_logs',set:'dietlog_settings',days:'dietlog_days',weights:'dietlog_weights',exdefs:'dietlog_exdefs',profile:'dietlog_profile'};
@@ -550,10 +551,17 @@ function renderSummary(){const t=dayTotals(curDate),c=calc(curDate),ek=exKcal(cu
   :'<div class="note wn" style="margin-top:8px">到「👤 個人」填身高、年齡，並記錄體重，就會算出每日熱量上限。</div>'}`;
 }
 function hourOpts(sel){return '<option value="">—</option>'+Array.from({length:24},(_,h)=>`<option value="${h}" ${sel===h?'selected':''}>${h} 點</option>`).join('')}
+function recentNotes(cur){const seen=[];Object.keys(days).sort().reverse().forEach(d=>{const n=days[d].note;if(n&&n!==cur&&!seen.includes(n))seen.push(n)});return seen.slice(0,6)}
 function renderMealTime(){const dd=day(curDate);let win='';
   if(dd.bf!=null&&dd.last!=null){let h=dd.last-dd.bf;if(h<0)h+=24;win=`進食時段 ${dd.bf} 點～${dd.last} 點，共 ${h} 小時`}
   $('#mealTime').innerHTML=`<div class="g2b"><div><label class="f">早餐時間</label><select id="bfH">${hourOpts(dd.bf)}</select></div><div><label class="f">最後用餐時間</label><select id="lastH">${hourOpts(dd.last)}</select></div></div>
-  <div class="note" style="margin-top:8px">${win}</div><button class="pri" id="doneBtn">${dd.done?'✅ 已完成記錄（再慶祝一次）':'🎉 完成記錄'}</button>`;
+  <div class="note" style="margin-top:8px">${win}</div>
+  <label class="f">📝 備註（今天的特殊狀況）</label><input id="noteIn" value="${esc(dd.note||'')}" placeholder="例如：水刀清洗原木、工廠工作、出國">
+  <div class="chips" id="noteChips">${recentNotes(dd.note).map(n=>`<button class="chip nchip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <button class="pri" id="doneBtn">${dd.done?'✅ 已完成記錄（再慶祝一次）':'🎉 完成記錄'}</button>`;
+  $('#noteIn').oninput=e=>{day(curDate).note=e.target.value.trim();touch(curDate);save()};
+  $('#noteIn').onchange=()=>renderMealTime();
+  $$('#noteChips .nchip').forEach(b=>b.onclick=()=>{day(curDate).note=b.dataset.n;touch(curDate);save();renderMealTime();toast('已填入備註')});
   $('#bfH').onchange=e=>{day(curDate).bf=e.target.value===''?null:+e.target.value;touch(curDate);save();renderMealTime()};
   $('#lastH').onchange=e=>{day(curDate).last=e.target.value===''?null:+e.target.value;touch(curDate);save();renderMealTime()};
   $('#doneBtn').onclick=()=>{const dd=day(curDate);dd.done=true;touch(curDate);save();renderToday();celebrate();showDoneSummary()};
@@ -836,6 +844,7 @@ function renderWeek(){const ws=addDays(weekStartOf(todayStr()),7*weekOff);const 
    <div><span>⏰ 平均進食時段</span><b>${S.win!=null?r1(S.win)+' 小時':'–'}</b></div>
   </div>
   ${S.top.length?`<div class="wksec">🍱 熱量來源前 ${S.top.length} 名</div>${S.top.map((x,i)=>`<div class="wkrow"><span>${i+1}. ${esc(x.name)} ×${x.n}</span><b>${x.k} kcal <small>${x.pct}%</small></b></div>`).join('')}`:''}
+  ${(()=>{const ns=S.days.filter(d=>days[d]&&days[d].note).map(d=>`<div class="wkrow"><span>${md(d)}</span><b style="font-weight:normal">${esc(days[d].note)}</b></div>`);return ns.length?`<div class="wksec">📝 本週備註</div>${ns.join('')}`:''})()}
   ${N.g.length?`<div class="wksec">👍 做得好</div>${N.g.map(t=>`<div class="wknote">${esc(t)}</div>`).join('')}`:''}
   ${N.w.length?`<div class="wksec">💡 下週可以注意</div>${N.w.map(t=>`<div class="wknote">${esc(t)}</div>`).join('')}`:''}
   <div class="wksec">📚 本週小知識</div>${F.map(t=>`<div class="wknote small">${esc(t)}</div>`).join('')}
@@ -851,9 +860,9 @@ function weekAIText(S){const c=calc(todayStr());const md=d=>d.slice(5).replace('
 【期間】${S.ws} ～ ${S.we}
 
 【每日明細】
-日期｜熱量｜上限(含運動)｜蛋白質｜脂肪｜碳水｜糖｜運動(分鐘/消耗)｜體重｜就寢｜起床｜睡眠時數｜早餐時間｜最後用餐｜完成記錄`;
+日期｜熱量｜上限(含運動)｜蛋白質｜脂肪｜碳水｜糖｜運動(分鐘/消耗)｜體重｜就寢｜起床｜睡眠時數｜早餐時間｜最後用餐｜完成記錄｜備註`;
   const rows=S.days.map(d=>{const T=dayTotals(d),C=calc(d),ek=exKcal(d),x=days[d]||{};const has=(logs[d]||[]).length;
-    return [md(d),has?r0(T.kcal):'未記錄',C.limit!=null?C.limit+r0(ek):'',has?r0(T.p):'',has?r0(T.f):'',has?r0(T.c):'',has?r0(T.s):'',hasEx(d)?`${r0(exMinutes(d))}/${r0(ek)}`:'無',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bed||'',x.wake||'',sleepHours(x)??'',x.bf??'',x.last??'',x.done?'是':''].join('｜')}).join('\n');
+    return [md(d),has?r0(T.kcal):'未記錄',C.limit!=null?C.limit+r0(ek):'',has?r0(T.p):'',has?r0(T.f):'',has?r0(T.c):'',has?r0(T.s):'',hasEx(d)?`${r0(exMinutes(d))}/${r0(ek)}`:'無',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bed||'',x.wake||'',sleepHours(x)??'',x.bf??'',x.last??'',x.done?'是':'',x.note||''].join('｜')}).join('\n');
   const foods_=S.days.flatMap(d=>(logs[d]||[]).map(e=>`${md(d)} ${e.meal}：${e.name}（${e.unit}×${e.qty}，${r0(e.kcal*e.qty)} kcal）`)).join('\n');
   const ex=S.days.flatMap(d=>{const dd=days[d]||{};const a=[];exdefs.list.forEach(x=>{const r=(dd.ex||{})[x.id];if(r)a.push(`${md(d)} ${r.alt&&x.alt?x.alt.share||x.alt.label:x.share||x.name} ${r.amt}${x.unit}`)});(dd.other||[]).forEach(o=>a.push(`${md(d)} ${o.name} ${o.min}分鐘`));return a}).join('\n');
   return `${head}\n${rows}\n\n【吃了什麼】\n${foods_||'無'}\n\n【運動項目】\n${ex||'無'}\n\n（連續運動天數：${exStreak().n} 天）`}
@@ -989,8 +998,8 @@ function applySheetFoods(rows,prevSync){const res={add:0,upd:0};if(!rows||rows.l
     foods.push({id:uid(),name,unit,...it,uses:0,last:0,lq:1,created:now(),u:now()});res.add++});
   if(res.add||res.upd)foodDirty=false;return res}
 function buildTables(){
-  const allD=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days).filter(d=>{const x=days[d];return x.done||x.bf!=null||x.last!=null||x.bed||x.wake||Object.keys(x.ex||{}).length||(x.other||[]).length}),...aliveWeights()])].sort();
-  const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.f),r1(t.c),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':'',x.bed||'',x.wake||'',sleepHours(x)??'',hasEx(d)?'是':''])});
+  const allD=[...new Set([...Object.keys(logs).filter(d=>logs[d].length),...Object.keys(days).filter(d=>{const x=days[d];return x.done||x.bf!=null||x.last!=null||x.bed||x.wake||x.note||Object.keys(x.ex||{}).length||(x.other||[]).length}),...aliveWeights()])].sort();
+  const daily=[DAILY_H];allD.forEach(d=>{const t=dayTotals(d),c=calc(d),ek=exKcal(d),x=days[d]||{};daily.push([d,r0(t.kcal),r1(t.p),r1(t.f),r1(t.c),r1(t.s),r0(ek),c.limit!=null?c.limit+r0(ek):'',weights[d]&&weights[d].kg>0?weights[d].kg:'',x.bf??'',x.last??'',x.done?'是':'',x.bed||'',x.wake||'',sleepHours(x)??'',hasEx(d)?'是':'',x.note||''])});
   const ex=[['日期','運動','版本','數量','單位','消耗熱量']];Object.keys(days).sort().forEach(d=>{const w=weightOn(d);Object.entries(days[d].ex||{}).forEach(([id,rec])=>{const x=exdefs.list.find(v=>v.id===id);if(!x)return;ex.push([d,x.name,rec.alt&&x.alt?x.alt.label:(x.altBase||''),rec.amt,x.unit,r0(exItemKcal(x,rec,w))])});(days[d].other||[]).forEach(o=>ex.push([d,o.name,'其他運動',o.min,'分鐘',r0(otherKcal(o,w))]))});
   return{'每週總結':weeklyTable(),'每日總結':daily,'飲食明細':logRows(),'運動':ex,'體重':[['日期','體重'],...aliveWeights().map(d=>[d,weights[d].kg])],'食物庫':foodRows()}}
 function scheduleSync(delay){if(!settings.gasUrl)return;delay=delay??SYNC_NORMAL;const due=now()+delay;if(syncTimer&&syncDue<=due)return;clearTimeout(syncTimer);syncDue=due;setSyncSt('wait');syncTimer=setTimeout(()=>{syncTimer=null;doSync(true)},delay)}
@@ -1031,7 +1040,7 @@ function download(name,text,type){const b=new Blob([text],{type:(type||'text/csv
 const stamp=()=>todayStr().replace(/-/g,'');
 const FOOD_H=['名稱','份量','熱量','蛋白質','脂肪','碳水','糖','來源','使用次數','備註'];
 const LOG_H=['日期','餐別','食物','份量','數量','每份熱量','每份蛋白質','每份脂肪','每份碳水','每份糖','總熱量','總蛋白質','總脂肪','總碳水','總糖'];
-const DAILY_H=['日期','熱量','蛋白質','脂肪','碳水','糖','運動消耗','熱量上限(含運動)','體重','早餐時間','最後用餐時間','完成記錄','就寢時間','起床時間','睡眠時數','有運動'];
+const DAILY_H=['日期','熱量','蛋白質','脂肪','碳水','糖','運動消耗','熱量上限(含運動)','體重','早餐時間','最後用餐時間','完成記錄','就寢時間','起床時間','睡眠時數','有運動','備註'];
 const foodRows=()=>[FOOD_H,...sortFoods(FL(),'name').map(f=>[f.name,f.unit,f.kcal,f.p,f.f,f.c,f.s||0,f.src,f.uses||0,f.note||''])];
 function logRows(){const rows=[LOG_H];Object.keys(logs).sort().forEach(d=>logs[d].slice().sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal)).forEach(e=>rows.push([d,e.meal,e.name,e.unit,e.qty,e.kcal,e.p,e.f,e.c,e.s||0,r0(e.kcal*e.qty),r1(e.p*e.qty),r1(e.f*e.qty),r1(e.c*e.qty),r1((e.s||0)*e.qty)])));return rows}
 $('#expFoods').onclick=()=>download(`食物庫_${stamp()}.csv`,toCSV(foodRows()));
