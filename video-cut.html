@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.1</title>
+<title>剪輯清單工具 v2.2</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -83,12 +83,15 @@ button.fold{width:100%;text-align:left}
 .clip input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
 .k-短影音{background:var(--accent)}.k-開頭預告{background:var(--warn)}
 input[type=range]{width:100%;accent-color:var(--accent)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--accent);border-radius:12px;padding:18px;width:min(560px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#dtL button{display:block;width:100%;text-align:left;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:#082b26;padding:10px 18px;border-radius:8px;font-weight:bold;display:none;z-index:9}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.1</span><span class="sub">開專案 → 試聽、勾選剪輯點 → 剪片（字幕會一起產生）→ 進 Filmora</span></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.2</span><span class="sub">開專案 → 試聽、勾選剪輯點 → 剪片（字幕會一起產生）→ 進 Filmora</span></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -143,7 +146,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
    <select id="oMode" style="flex:1 1 220px;width:auto"><option value="test">測試：剪小檔（很快）</option><option value="final">正式：剪 4K 原檔（比較久）</option></select>
    <button id="bBat" class="pri">▶ 開始剪片</button>
   </div>
-  <div class="hint">影片和同名的字幕 .srt 會一起放進專案的 <b>output</b>，兩個一起匯入 Filmora 就對得上。正式版是 <b>原檔名_cut</b>，測試版是 <b>小檔名_test_cut</b>。</div>
+  <div id="tzInfo" style="margin:6px 0;font-size:15px"></div>
+  <div class="hint">影片和同名的字幕 .srt 會一起放進專案的 <b>output</b>，兩個都從 0 秒開始放進 Filmora 就對得上。正式版是 <b>原檔名_cut</b>，測試版是 <b>小檔名_test_cut</b>。</div>
   <details style="margin-top:8px"><summary class="hint">進階（檔名、音效軌、編碼方式）</summary>
    <label>原始影片檔名（自動帶入）</label>
    <input type="text" id="oVideo" value="">
@@ -180,7 +184,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 </div>
 <div id="colR">
  <section id="secR">
-  <div class="tabs" role="tablist"><button id="tabCut" role="tab">剪輯清單</button><button id="tabClip" role="tab">短影音</button></div>
+  <div class="tabs" role="tablist"><button id="tabCut" role="tab">剪輯清單</button><button id="tabClip" role="tab">短影音與預告</button></div>
   <div id="paneCut" class="pane">
   <div class="stats">
    <div class="stat"><b id="sN">0</b><span>已勾選 / 全部</span></div>
@@ -196,18 +200,20 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <label>短影音輸出版面</label>
   <select id="oLay"><option value="blur">直式 1080×1920：模糊背景＋完整畫面（推薦，不會切到手）</option><option value="c45">直式 1080×1920：4:5 放大＋模糊背景</option><option value="c916">直式 1080×1920：直接裁切 9:16（畫面最大，但兩側會被切掉）</option><option value="h">保持橫式（進 Filmora 再自己調直式）</option></select>
   <div id="posBox"><label>裁切的左右位置：<span id="posV">50</span>%（左邊畫面會直接顯示裁切範圍）</label><input type="range" id="oPos" min="0" max="100" value="50"></div>
-  <div class="hint">開頭預告一律保持橫式原尺寸，方便直接放在長片最前面。</div>
+  <div class="hint">開頭預告不受這裡影響，一律保持橫式。</div>
   <div class="row" style="margin-top:12px">
    <select id="oMode2" style="flex:1 1 180px;width:auto"><option value="test">測試：切小檔（很快）</option><option value="final">正式：切 4K 原檔（比較久）</option></select>
    <button id="bClipBat" class="pri">▶ 開始切片段</button>
   </div>
-  <div class="hint">勾選的片段會和同名字幕 .srt 一起放進 <b>output</b>（檔名結尾是 _short1、_teaser1……）。</div>
+  <div class="hint">這裡只切勾選的<b>短影音</b>，會和同名字幕 .srt 一起放進 <b>output</b>（檔名結尾是 _short1……）。勾選的<b>開頭預告</b>不用另外切，按「開始剪片」時會自動接在長片最前面，一次只接一段。</div>
   <div id="clips" style="margin-top:8px"><div class="hint">剪輯清單裡有片段建議時會顯示在這裡。</div></div>
   <div class="hint">按「▶ 預覽」會套用「剪輯清單」勾選的剪輯點，聽起來就是切出來的樣子。標題可以直接改，只是給你參考，不會燒進影片。</div>
   </div>
  </section>
 </div>
 </main>
+<dialog id="dlgT"><h2 id="dtH"></h2><div class="hint" id="dtP"></div><div id="dtL"></div>
+ <div class="row" style="margin-top:12px"><button id="dtGo">試看預告再決定</button><button id="dtNo">不加預告，直接剪</button><button id="dtX">取消</button></div></dialog>
 <div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -284,7 +290,7 @@ function tick(){const t=vid.currentTime;
  const s=subs.find(x=>t>=x.s&&t<=x.e);const cap=$('cap');if(s){cap.textContent=s.t;cap.style.display=''}else cap.style.display='none';
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+document.addEventListener('keydown',e=>{if($('dlgT').open||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
  if(e.code==='Space'){e.preventDefault();vid.paused?vid.play():vid.pause()}
  else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();if(!cuts.length)return;const t=vid.currentTime;let i;if(e.code==='ArrowRight')i=cuts.findIndex(c=>c.start>t+0.6);else{i=-1;cuts.forEach((c,k)=>{if(c.start<t-3)i=k})}if(i<0)return;curIdx=i;vid.currentTime=Math.max(0,cuts[i].start-2.5);renderList();const el=$('it'+i);if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
  else if(e.code==='Enter'&&curIdx>=0){e.preventDefault();playItem(curIdx,'cut')}});
@@ -295,19 +301,41 @@ function cutSubs(){const M=merged(),out=[];subs.forEach(x=>{if(M.some(([s,e])=>x
 function guard(final,src){if(!final){const orig=$('oVideo').value.trim();if(orig&&src.toLowerCase()===orig.toLowerCase()){alert('「測試用小檔檔名」跟「原始影片檔名」一樣（'+src+'）。\n\n測試模式要用小檔，例如 20261221test.mp4 或 原檔名_preview.mp4。\n請到「剪片 → 進階」改一下測試用小檔檔名。');return false}}return true}
 function selectExpr(M){return M.map(([s,e])=>'between(t,'+s.toFixed(3)+','+e.toFixed(3)+')').join('+')}
 function batHead(){return ['@echo off','chcp 65001 >nul','cd /d "%~dp0"','where ffmpeg >nul 2>nul','if errorlevel 1 (','  echo 找不到 ffmpeg，請先安裝 ffmpeg 並加入 PATH。','  pause','  exit /b 1',')','if exist "%~n0.lock" (','  echo ⚠️ 這個批次檔好像已經在執行中（或上次被中途關掉）。','  echo 如果另一個黑色視窗還在跑，請直接關掉這個視窗，不要重複執行。','  echo 確定沒有在跑的話，按任意鍵繼續。','  pause >nul',')','echo.>"%~n0.lock"']}
-$('bBat').onclick=()=>{if(!proj){toast('請先開啟專案資料夾');return}const M=merged();if(!M.length){toast('沒有勾選任何剪輯點');return}
- const final=$('oMode').value==='final';const src=(final?$('oVideo').value:$('oTest').value).trim();if(!src){toast('請填影片檔名');return}
+function teasers(){return clips.filter(c=>c.kind==='開頭預告')}
+function tzOn(){return teasers().filter(c=>c.checked)}
+function tzLen(){const t=tzOn();return t.length===1?clipLen(t[0]):0}
+function tzInfo(){const t=tzOn();$('tzInfo').innerHTML=t.length===1?'🎬 開頭預告：<b>'+esc(t[0].title||t[0].id)+'</b>（'+clipLen(t[0]).toFixed(1)+' 秒）＋長片':t.length?'<span style="color:var(--warn)">⚠️ 勾了 '+t.length+' 段開頭預告，只能接一段</span>':'<span style="color:var(--warn)">⚠️ 還沒選開頭預告</span>'}
+/* 預告剛好勾一段就直接剪；沒勾或勾太多，先問 */
+$('bBat').onclick=()=>{if(!proj){toast('請先開啟專案資料夾');return}if(tzOn().length===1){runCut(tzOn()[0]);return}
+ const all=teasers(),many=tzOn().length>1,L=many?tzOn():all;
+ $('dtH').textContent=many?'開頭預告只能接一段，要用哪一段？':'還沒選開頭預告';
+ $('dtP').textContent=many?'點一段，就會接在長片最前面並開始剪。':all.length?'點一段，就會接在長片最前面並開始剪；這支不需要預告，就按「不加預告，直接剪」。':'這份剪輯清單裡沒有預告候選，可以請 Claude 挑幾段；這支不需要預告，就按「不加預告，直接剪」。';
+ $('dtL').innerHTML=L.map(c=>'<button data-id="'+esc(c.id)+'">🎬 '+esc(c.title||c.id)+'（'+clipLen(c).toFixed(1)+' 秒）</button>').join('');
+ $('dtL').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('dlgT').close();const t=all.find(c=>String(c.id)===b.dataset.id);all.forEach(c=>c.checked=c===t);store();renderClips();runCut(t)});
+ $('dtGo').style.display=all.length?'':'none';$('dlgT').showModal()};
+$('dtX').onclick=()=>$('dlgT').close();
+$('dtNo').onclick=()=>{$('dlgT').close();teasers().forEach(c=>c.checked=false);store();renderClips();runCut(null)};
+$('dtGo').onclick=()=>{$('dlgT').close();setTab('clip');const i=clips.findIndex(c=>c.kind==='開頭預告');const el=$('cl'+i);if(el)el.scrollIntoView({block:'nearest'});if(i>=0)playClip(i)};
+function selV(M){return M.length?"select='not("+selectExpr(M)+")',setpts=N/FRAME_RATE/TB":'setpts=PTS-STARTPTS'}
+function selA(M){return M.length?"aselect='not("+selectExpr(M)+")',asetpts=N/SR/TB":'asetpts=PTS-STARTPTS'}
+function runCut(t){const M=merged();if(!M.length&&!t){toast('沒有勾選任何剪輯點');return}
+ const final=$('oMode').value==='final';const src=(final?$('oVideo').value:$('oTest').value).trim();if(!src){toast('找不到要剪的影片，請看「檔案狀態」');return}
  if(!guard(final,src))return;
- const X=selectExpr(M);const vf="select='not("+X+")',setpts=N/FRAME_RATE/TB"+vAdj()+",format=yuv420p";const af0="aselect='not("+X+")',asetpts=N/SR/TB";const af=af0+aAdj();
- const out=base(src)+(final?'_cut.mp4':'_test_cut.mp4');const L=batHead();
+ const TM=t?clipCuts(t).map(([s,e])=>[s-t.start,e-t.start]):[];
+ const inp=f=>(t?'-ss '+t.start.toFixed(3)+' -t '+(t.end-t.start).toFixed(3)+' -i "'+f+'" ':'')+'-i "'+f+'"';
+ const fx=t?'-filter_complex "[0:v:0]'+selV(TM)+'[v0];[0:a:0]'+selA(TM)+'[a0];[1:v:0]'+selV(M)+'[v1];[1:a:0]'+selA(M)+'[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[vc][ac];[vc]null'+vAdj()+',format=yuv420p[v];[ac]anull'+aAdj()+'[a]" -map "[v]" -map "[a]"'
+  :'-vf "'+selV(M)+vAdj()+',format=yuv420p" -af "'+selA(M)+aAdj()+'"';
+ const out=base(src)+(final?'_cut.mp4':'_test_cut.mp4');const L=batHead(),run=enc=>'ffmpeg -hide_banner -y '+inp(src)+' '+fx+' '+enc+' -movflags +faststart "'+out+'"';
+ if(t)L.push('echo 開頭預告：'+(t.title||t.id)+'（'+clipLen(t).toFixed(1)+' 秒），接在長片前面');
  L.push('echo 剪掉 '+M.length+' 段，共 '+M.reduce((s,[a,b])=>s+b-a,0).toFixed(1)+' 秒','echo 來源：'+src,'echo.');
- if(!final){L.push('ffmpeg -hide_banner -y -i "'+src+'" -vf "'+vf+'" -af "'+af+'" -c:v libx264 -preset veryfast -crf 26 -c:a aac -b:a 128k -movflags +faststart "'+out+'"')}
- else{const cpu='ffmpeg -hide_banner -y -i "'+src+'" -vf "'+vf+'" -af "'+af+'" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "'+out+'"';
-  if($('oEnc').value==='auto'){L.push('echo 嘗試 Intel 硬體加速……','ffmpeg -hide_banner -y -i "'+src+'" -vf "'+vf+'" -af "'+af+'" -c:v h264_qsv -global_quality 22 -c:a aac -b:a 192k -movflags +faststart "'+out+'"','if not errorlevel 1 goto qsvok','echo 硬體加速不能用，改用一般方式（比較慢）……',cpu,':qsvok')}else L.push(cpu)}
- const sfx=$('oSfx').value.trim();if(sfx){L.push('echo.','echo 剪音效軌……','ffmpeg -hide_banner -y -i "'+sfx+'" -af "'+af0+'" "'+base(sfx)+'_cut.wav"')}
+ if(!final)L.push(run('-c:v libx264 -preset veryfast -crf 26 -c:a aac -b:a 128k'));
+ else{const cpu=run('-c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k');
+  if($('oEnc').value==='auto')L.push('echo 嘗試 Intel 硬體加速……',run('-c:v h264_qsv -global_quality 22 -c:a aac -b:a 192k'),'if not errorlevel 1 goto qsvok','echo 硬體加速不能用，改用一般方式（比較慢）……',cpu,':qsvok');else L.push(cpu)}
+ const sfx=$('oSfx').value.trim();if(sfx)L.push('echo.','echo 剪音效軌……','ffmpeg -hide_banner -y '+inp(sfx)+' '+(t?'-filter_complex "[0:a:0]'+selA(TM)+'[a0];[1:a:0]'+selA(M)+'[a1];[a0][a1]concat=n=2:v=0:a=1[a]" -map "[a]"':'-af "'+selA(M)+'"')+' "'+base(sfx)+'_cut.wav"');
  L.push('echo.','echo 完成！輸出：'+out+(sfx?' 和 '+base(sfx)+'_cut.wav':''),'pause');
- if(L.join('\n').length>7800)alert('剪輯點太多，批次檔指令可能超過 Windows 的長度上限，請告訴 Claude。');
- submitJob('cut_'+(final?'final':'test')+'.bat',L.join('\n')+'\n',[[base(out)+'.srt',cutSubs()]])};
+ if(L.some(l=>l.length>7800))alert('剪輯點太多，批次檔指令可能超過 Windows 的長度上限，請告訴 Claude。');
+ const off=t?clipLen(t):0,rows=(t?clipSubs(t).map(x=>[x[0],Math.min(x[1],off),x[2]]):[]).concat(cutSubs().map(x=>[x[0]+off,x[1]+off,x[2]]));
+ submitJob('cut_'+(final?'final':'test')+'.bat',L.join('\n')+'\n',[[base(out)+'.srt',rows]])}
 function proxyBat(names){const L=batHead();names.forEach((src,i)=>{const b=base(src);
   L.push('echo ['+(i+1)+'/'+names.length+'] '+src+' → 小檔和人聲……','ffmpeg -hide_banner -loglevel error -stats -y -i "'+src+'" -map 0:v:0 -map 0:a:0 -vf "scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30" -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 96k -movflags +faststart "'+b+'_preview.mp4" -map 0:a:0 -vn -ac 1 -c:a libmp3lame -b:a 96k "'+b+'_voice.mp3"','echo.')});
  L.push('echo 完成！共 '+names.length+' 支影片','pause');submitJob('make_preview.bat',L.join('\n')+'\n')}
@@ -351,7 +379,7 @@ function editTimes(i){const c=cuts[i];const v=prompt('輸入開始和結束時�
  const p=v.split(/到|~|～|\s+/).map(x=>x.trim()).filter(Boolean);if(p.length<2){alert('請輸入開始和結束兩個時間');return}
  const a=parseT(p[0]),b=parseT(p[1]);if(!(a>=0)||!(b>a)){alert('時間格式不對，或結束早於開始');return}
  c.edited=true;c.start=+a.toFixed(2);c.end=+b.toFixed(2);cuts.sort((x,y)=>x.start-y.start);curIdx=cuts.indexOf(c);changed();playItem(curIdx,'cut')}
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='i'||e.key==='I'){$('bMs').click()}else if(e.key==='o'||e.key==='O'){$('bMe').click()}});
+document.addEventListener('keydown',e=>{if($('dlgT').open||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='i'||e.key==='I'){$('bMs').click()}else if(e.key==='o'||e.key==='O'){$('bMe').click()}});
 
 
 function visible(c){return filter==='全部'||(filter==='未勾選'?!c.checked:c.type===filter)}
@@ -373,12 +401,12 @@ setSpeed((()=>{try{return +localStorage.getItem('cuttool-speed')||1}catch(e){ret
 function clipCuts(c){return merged().map(([s,e])=>[Math.max(s,c.start),Math.min(e,c.end)]).filter(([s,e])=>e>s)}
 function clipLen(c){return (c.end-c.start)-clipCuts(c).reduce((a,[s,e])=>a+e-s,0)}
 function clipSubs(c){const M=clipCuts(c);const out=[];subs.forEach(x=>{if(x.e<=c.start+0.05||x.s>=c.end-0.05)return;const s0=Math.max(x.s,c.start),e0=Math.min(x.e,c.end);if(M.some(([s,e])=>s0>=s-0.01&&e0<=e+0.01))return;const a=mapT(s0,M)-c.start,b=mapT(e0,M)-c.start;if(b-a<0.15)return;out.push([Math.max(0,a),b,x.t])});return out}
-function renderClips(){const L=$('clips');if(!clips.length){L.innerHTML='<div class="hint">剪輯清單裡有片段建議時會顯示在這裡。</div>';return}
+function renderClips(){tzInfo();const L=$('clips');if(!clips.length){L.innerHTML='<div class="hint">剪輯清單裡有片段建議時會顯示在這裡。</div>';return}
  const M=merged();
  L.innerHTML=clips.map((c,i)=>'<div class="clip'+(c.kind==='開頭預告'?' teaser':'')+(c.checked?'':' unchecked')+(i===clipIdx?' cur':'')+'" id="cl'+i+'">'+
  '<div class="top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="checkbox" data-ci="'+i+'"'+(c.checked?' checked':'')+'><span class="tag k-'+c.kind+'">'+c.kind+'</span><b>'+esc(c.id)+'</b>'+
  '<span class="time" data-seek="'+c.start+'">'+fmt(c.start,2)+'</span>–<span class="time" data-seek="'+c.end+'">'+fmt(c.end,2)+'</span>'+
- '<span class="dur">剪後約 '+clipLen(c).toFixed(1)+' 秒｜在剪好的長片中約 '+fmt(mapT(c.start,M))+'</span></div>'+
+ '<span class="dur">剪後約 '+clipLen(c).toFixed(1)+' 秒｜在剪好的長片中約 '+fmt(mapT(c.start,M)+tzLen())+'</span></div>'+
  '<input type="text" data-ti="'+i+'" value="'+esc(c.title||'')+'">'+
  '<div class="ctx">開頭：'+esc(c.hook||'')+'</div><div class="note">'+esc(c.note||'')+'</div>'+
  '<div class="acts"><button class="sm pri" data-cp="'+i+'">▶ 預覽</button>'+
@@ -405,7 +433,7 @@ function layoutFilter(lay,P){const bg='scale=270:480:force_original_aspect_ratio
  if(lay==='c45')return ',split[a][b];[a]'+bg+';[b]crop=trunc(ih*4/5/2)*2:ih:(iw-ow)*'+P+':0,scale=1080:1350[fg];[bg][fg]overlay=0:(H-h)/2';
  if(lay==='c916')return ',crop=trunc(ih*9/16/2)*2:ih:(iw-ow)*'+P+':0,scale=1080:1920';return ''}
 function clipName(c,src){return base(src)+($('oMode').value==='final'?'_':'_test_')+c.id}
-$('bClipBat').onclick=()=>{if(!proj){toast('請先開啟專案資料夾');return}const sel=clips.filter(c=>c.checked);if(!sel.length){toast('沒有勾選任何片段');return}
+$('bClipBat').onclick=()=>{if(!proj){toast('請先開啟專案資料夾');return}const sel=clips.filter(c=>c.checked&&c.kind!=='開頭預告');if(!sel.length){toast(tzOn().length?'開頭預告會在「開始剪片」時自動接上；要切短影音請勾選短影音':'沒有勾選任何短影音');return}
  const final=$('oMode').value==='final';const src=(final?$('oVideo').value:$('oTest').value).trim();if(!src){toast('找不到要切的影片，請看「檔案狀態」');return}
  if(!guard(final,src))return;
  const lay=$('oLay').value,P=(+$('oPos').value/100).toFixed(2);const L=batHead();const sfx=$('oSfx').value.trim();
