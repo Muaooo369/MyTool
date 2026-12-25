@@ -106,7 +106,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.3</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.4</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -175,7 +175,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
    <button id="bBat" class="pri">▶ 開始剪片</button>
   </div>
   <div id="tzInfo" style="margin:6px 0;font-size:15px"></div>
-  <div class="hint">影片和同名的字幕 .srt 會一起放進專案的 <b>output</b>，兩個都從 0 秒開始放進 Filmora 就對得上。正式版是 <b>原檔名_cut</b>，測試版是 <b>小檔名_test_cut</b>。</div>
+  <div class="hint">影片和同名的字幕 .srt 會一起放進專案的 <b>output</b>，兩個都從 0 秒開始放進 Filmora 就對得上。有英文字幕時會多一份 <b>_en.srt</b>，直接上傳 YouTube 用。正式版是 <b>原檔名_cut</b>，測試版是 <b>小檔名_test_cut</b>。</div>
   <details style="margin-top:8px"><summary class="hint">進階（檔名、音效軌、編碼方式）</summary>
    <label>原始影片檔名（自動帶入）</label>
    <input type="text" id="oVideo" value="">
@@ -247,7 +247,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 const $=id=>document.getElementById(id);
 const vid=$('vid');
 let clips=[], clipIdx=-1;
-let data=null, cuts=[], subs=[], dur=0, mode='orig', seg=null, curIdx=-1, filter='全部', videoName='';
+let data=null, cuts=[], subs=[], enSubs=[], dur=0, mode='orig', seg=null, curIdx=-1, filter='全部', videoName='';
 const COLORS={'手動':'#5ad17a','停頓':'var(--blue)','贅字':'var(--warn)','重複':'var(--purple)','口誤':'var(--red)'};
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
 function fmt(t,dec=1){if(!isFinite(t))t=0;const k=Math.pow(10,dec);t=Math.round(t*k)/k;const m=Math.floor(t/60),s=+(t-m*60).toFixed(dec);return m+':'+(s<10?'0':'')+s.toFixed(dec)}
@@ -324,7 +324,7 @@ document.addEventListener('keydown',e=>{if(page!=='cut'||$('dlgT').open||e.targe
  else if(e.code==='Enter'&&curIdx>=0){e.preventDefault();playItem(curIdx,'cut')}});
 
 function srtText(rows){return rows.map((x,i)=>(i+1)+'\n'+srtT(x[0])+' --> '+srtT(x[1])+'\n'+x[2]+'\n').join('\n')}
-function cutSubs(){const M=merged(),out=[];subs.forEach(x=>{if(M.some(([s,e])=>x.s>=s-0.01&&x.e<=e+0.01))return;const a=mapT(x.s,M),b=mapT(x.e,M);if(b-a<0.15)return;out.push([a,b,x.t])});return out}
+function cutSubs(list=subs){const M=merged(),out=[];list.forEach(x=>{if(M.some(([s,e])=>x.s>=s-0.01&&x.e<=e+0.01))return;const a=mapT(x.s,M),b=mapT(x.e,M);if(b-a<0.15)return;out.push([a,b,x.t])});return out}
 
 function guard(final,src){if(!final){const orig=$('oVideo').value.trim();if(orig&&src.toLowerCase()===orig.toLowerCase()){alert('「測試用小檔檔名」跟「原始影片檔名」一樣（'+src+'）。\n\n測試模式要用小檔，例如 20261221test.mp4 或 原檔名_preview.mp4。\n請到「剪片 → 進階」改一下測試用小檔檔名。');return false}}return true}
 function selectExpr(M){return M.map(([s,e])=>'between(t,'+s.toFixed(3)+','+e.toFixed(3)+')').join('+')}
@@ -362,8 +362,8 @@ function runCut(t){const M=merged();if(!M.length&&!t){toast('沒有勾選任何�
  const sfx=$('oSfx').value.trim();if(sfx)L.push('echo.','echo 剪音效軌……','ffmpeg -hide_banner -y '+inp(sfx)+' '+(t?'-filter_complex "[0:a:0]'+selA(TM)+'[a0];[1:a:0]'+selA(M)+'[a1];[a0][a1]concat=n=2:v=0:a=1[a]" -map "[a]"':'-af "'+selA(M)+'"')+' "'+base(sfx)+'_cut.wav"');
  L.push('echo.','echo 完成！輸出：'+out+(sfx?' 和 '+base(sfx)+'_cut.wav':''),'pause');
  if(L.some(l=>l.length>7800))alert('剪輯點太多，批次檔指令可能超過 Windows 的長度上限，請告訴 Claude。');
- const off=t?clipLen(t):0,rows=(t?clipSubs(t).map(x=>[x[0],Math.min(x[1],off),x[2]]):[]).concat(cutSubs().map(x=>[x[0]+off,x[1]+off,x[2]]));
- submitJob('cut_'+(final?'final':'test')+'.bat',L.join('\n')+'\n',[[base(out)+'.srt',rows]])}
+ const off=t?clipLen(t):0,rowsOf=list=>(t?clipSubs(t,list).map(x=>[x[0],Math.min(x[1],off),x[2]]):[]).concat(cutSubs(list).map(x=>[x[0]+off,x[1]+off,x[2]]));
+ submitJob('cut_'+(final?'final':'test')+'.bat',L.join('\n')+'\n',[[base(out)+'.srt',rowsOf(subs)],[base(out)+'_en.srt',rowsOf(enSubs)]])}
 function proxyBat(names){const L=batHead();names.forEach((src,i)=>{const b=base(src);
   L.push('echo ['+(i+1)+'/'+names.length+'] '+src+' → 小檔和人聲……','ffmpeg -hide_banner -loglevel error -stats -y -i "'+src+'" -map 0:v:0 -map 0:a:0 -vf "scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30" -c:v libx264 -preset veryfast -crf 30 -c:a aac -b:a 96k -movflags +faststart "'+b+'_preview.mp4" -map 0:a:0 -vn -ac 1 -c:a libmp3lame -b:a 96k "'+b+'_voice.mp3"','echo.')});
  L.push('echo 完成！共 '+names.length+' 支影片','pause');submitJob('make_preview.bat',L.join('\n')+'\n')}
@@ -428,7 +428,7 @@ setSpeed((()=>{try{return +localStorage.getItem('cuttool-speed')||1}catch(e){ret
 
 function clipCuts(c){return merged().map(([s,e])=>[Math.max(s,c.start),Math.min(e,c.end)]).filter(([s,e])=>e>s)}
 function clipLen(c){return (c.end-c.start)-clipCuts(c).reduce((a,[s,e])=>a+e-s,0)}
-function clipSubs(c){const M=clipCuts(c);const out=[];subs.forEach(x=>{if(x.e<=c.start+0.05||x.s>=c.end-0.05)return;const s0=Math.max(x.s,c.start),e0=Math.min(x.e,c.end);if(M.some(([s,e])=>s0>=s-0.01&&e0<=e+0.01))return;const a=mapT(s0,M)-c.start,b=mapT(e0,M)-c.start;if(b-a<0.15)return;out.push([Math.max(0,a),b,x.t])});return out}
+function clipSubs(c,list=subs){const M=clipCuts(c);const out=[];list.forEach(x=>{if(x.e<=c.start+0.05||x.s>=c.end-0.05)return;const s0=Math.max(x.s,c.start),e0=Math.min(x.e,c.end);if(M.some(([s,e])=>s0>=s-0.01&&e0<=e+0.01))return;const a=mapT(s0,M)-c.start,b=mapT(e0,M)-c.start;if(b-a<0.15)return;out.push([Math.max(0,a),b,x.t])});return out}
 function renderClips(){tzInfo();const L=$('clips');if(!clips.length){L.innerHTML='<div class="hint">剪輯清單裡有片段建議時會顯示在這裡。</div>';return}
  const M=merged();
  L.innerHTML=clips.map((c,i)=>'<div class="clip'+(c.kind==='開頭預告'?' teaser':'')+(c.checked?'':' unchecked')+(i===clipIdx?' cur':'')+'" id="cl'+i+'">'+
@@ -499,10 +499,10 @@ async function submitJob(name,text,srts){const P=proj;try{const jd=await P.getDi
   if(await has(jd,'job.txt')){alert('上一個工作還在排隊，剪輯助手還沒開始處理。\n請確認「剪輯助手」的黑色視窗有開著。');return}
   if(await has(jd,'running.cmd')&&!confirm('剪輯助手正在處理上一個工作。\n要把這個工作排在後面嗎？'))return;
   const isProxy=/^make_preview/i.test(name);
-  const withSrt=!!srts&&subs.length>0;
+  const withSrt=!!srts&&(subs.length>0||enSubs.length>0),wrote=n=>srts.some(([x,rows])=>/_en\.srt$/i.test(x)===n&&rows.length>0);
   if(withSrt){const o=await P.getDirectoryHandle('output',{create:true});for(const[n,rows]of srts){if(rows.length)await writeTo(o,n,crlf(srtText(rows)));else try{await o.removeEntry(n)}catch(e){}}}
   await writeTo(jd,'status.txt','queued');await writeTo(jd,'job.txt',toJob(text,isProxy));
-  jobSent=Date.now();jobName=name;setJob('⏳ 已送出工作（'+jobLabel(name)+'），等待剪輯助手開始……');pollJob();toast('已送出：'+jobLabel(name)+(srts?(withSrt?'，字幕已存到 output':'（沒有字幕檔，這次只有影片）'):''))}catch(e){alert('送出工作失敗：'+e.message)}}
+  jobSent=Date.now();jobName=name;setJob('⏳ 已送出工作（'+jobLabel(name)+'），等待剪輯助手開始……');pollJob();toast('已送出：'+jobLabel(name)+(srts?(withSrt?'，'+(wrote(false)?(wrote(true)?'中英文字幕':'字幕'):'英文字幕')+'已存到 output':'（沒有字幕檔，這次只有影片）'):''))}catch(e){alert('送出工作失敗：'+e.message)}}
 let jobName='';
 function jobLabel(n){return /^make_preview/.test(n)?'做小檔':/^cut_final/.test(n)?'剪正式版':/^cut_test/.test(n)?'剪測試版':/^clips_final/.test(n)?'切正式短片':/^clips_test/.test(n)?'切測試短片':n}
 function setJob(t){$('pJob').innerHTML=t}
@@ -521,7 +521,7 @@ async function stamp(dir,name){return name+'|'+(await (await dir.getFileHandle(n
 function applySettings(st){try{if(st.keep)$('oKeep').value=st.keep;if(st.lay)$('oLay').value=st.lay;if(st.pos)$('oPos').value=st.pos;updPos()}catch(e){}}
 ['oLay','oPos'].forEach(id=>$(id).addEventListener('change',()=>proj&&data&&schedSave()));
 /* 換專案或換影片時清空，避免上一支的清單存進新的資料夾 */
-function resetAll(){clearTimeout(saveT);saveT=null;data=null;cuts=[];clips=[];subs=[];dur=0;seg=null;curIdx=clipIdx=-1;cutFile='';loaded={};curOrig=null;markS=markE=null;showMark();
+function resetAll(){clearTimeout(saveT);saveT=null;data=null;cuts=[];clips=[];subs=[];enSubs=[];dur=0;seg=null;curIdx=clipIdx=-1;cutFile='';loaded={};curOrig=null;markS=markE=null;showMark();
  if(vid.src){const u=vid.src;vid.pause();vid.onloadedmetadata=null;vid.removeAttribute('src');vid.load();URL.revokeObjectURL(u)}
  $('oVideo').value=$('oTest').value=$('oSfx').value='';setMode('orig');renderAll();resetPub()}
 async function openProj(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted'){toast('沒有取得資料夾的讀寫權限');return}
@@ -543,6 +543,9 @@ function choose(k,list,rules){if(!list.length)return{n:'',sure:true};const p=get
 function fillSel(id,wrap,list,n,k){const s=$(id);s.innerHTML=list.map(x=>'<option>'+esc(x)+'</option>').join('');s.value=n;$(wrap).style.display=list.length>1?'':'none';
  s.onchange=async()=>{const v=s.value;await flushSave();setPick(k,list,v);if(k==='orig')resetAll();if(k==='cl')loaded.cl='';await scanProj()}}
 function scanProj(){return scanP=scanP.then(doScan).catch(e=>alert('讀取資料夾失敗：'+e.message))}
+/* 中英文字幕要一句對一句；對不起來時回傳提醒文字 */
+function enCheck(){if(!enSubs.length||!subs.length)return '';if(enSubs.length!==subs.length)return '句數和中文字幕不同（中文 '+subs.length+' 句、英文 '+enSubs.length+' 句），請 Claude 重新核對';
+ const i=subs.findIndex((x,k)=>Math.abs(x.s-enSubs[k].s)>0.3||Math.abs(x.e-enSubs[k].e)>0.3);return i<0?'':'第 '+(i+1)+' 句（'+fmt(subs[i].s)+'）的時間和中文字幕不同，請 Claude 重新核對'}
 async function doScan(){const P=proj;if(!P)return;const F={};for await(const [n,e] of P.entries())if(e.kind==='file')F[n]=await e.getFile().catch(()=>null);
  const names=Object.keys(F).filter(n=>F[n]),low=x=>x.toLowerCase(),newest=(a,b)=>F[b].lastModified-F[a].lastModified;
  if(P!==proj)return;
@@ -550,7 +553,8 @@ async function doScan(){const P=proj;if(!P)return;const F={};for await(const [n,
  const vids=names.filter(n=>/\.(mp4|mov|mkv|m4v)$/i.test(n)&&!isOut(n)).sort((a,b)=>F[b].size-F[a].size);
  const prevs=names.filter(n=>/_preview\.(mp4|mov)$/i.test(n)).sort(newest);
  const cls=names.filter(n=>/_cutlist[^.]*\.json$/i.test(n)).sort(newest);
- const srts=names.filter(n=>/\.srt$/i.test(n)&&!isOut(n)).sort(newest);
+ const ens=names.filter(n=>/_en\.srt$/i.test(n)&&!isOut(n)).sort(newest);
+ const srts=names.filter(n=>/\.srt$/i.test(n)&&!isOut(n)&&!ens.includes(n)).sort(newest);
  const O=choose('orig',vids,[n=>prevs.some(p=>low(p).startsWith(low(base(n))+'_preview.')),n=>cls.some(c=>low(c)===low(base(n))+'_cutlist.json')]);
  const orig=O.n;if(curOrig!==null&&curOrig!==orig){await flushSave();if(P!==proj)return;resetAll()}curOrig=orig;
  const b=low(orig?base(orig):prevs.length?prevs[0].replace(/_preview\.[^.]+$/i,''):'');
@@ -563,15 +567,19 @@ async function doScan(){const P=proj;if(!P)return;const F={};for await(const [n,
  $('oVideo').value=orig||(prev?prev.replace(/_preview\.[^.]+$/i,'')+'.mp4':'');$('oTest').value=prev;
  if(prev&&loaded.prev!==id(prev)){loadVideo(F[prev]);loaded.prev=id(prev)}
  if(srt){if(loaded.srt!==id(srt)){const t=await F[srt].text();if(P!==proj)return;loadSrt(t);loaded.srt=id(srt)}}else if(loaded.srt){subs=[];loaded.srt='';renderAll()}
+ /* 英文字幕：原檔名_en.srt，時間和中文字幕一樣是原始影片的時間 */
+ const en=ens.find(n=>low(n)===b+'_en.srt')||(vids.length<=1&&ens.length===1?ens[0]:'');
+ const enT=en?parseSrt(await F[en].text()):[];if(P!==proj)return;enSubs=enT;const enBad=enCheck();
  if(cl){await saveP;const now=await stamp(P,cl);if(P!==proj)return;if(loaded.cl!==now||cutFile!==cl){clearTimeout(saveT);saveT=null;const t=await (await (await P.getFileHandle(cl)).getFile()).text();if(P!==proj)return;cutFile=cl;curIdx=clipIdx=-1;loadJson(t,cl);loaded.cl=now}}
  await loadPub(P,F,names,b,vids.length<=1);if(P!==proj)return;
  const line=(ok,t,m)=>'<div'+(ok?'':' class="miss"')+'>'+(ok?'✅ ':'⚠️ ')+(ok?t:m)+'</div>';
  $('pInfo').innerHTML=line(orig,'原始影片：'+esc(orig)+(orig?'（'+(F[orig].size/1048576).toFixed(0)+' MB）':''),'缺原始影片：請把影片放進「'+esc(P.name)+'」資料夾')+
   line(prev,'小檔：'+esc(prev),'缺小檔：先開著「剪輯助手」，再按「▶ 做小檔＋人聲」')+
   line(srt,'字幕：'+esc(srt),'缺字幕：用 Buzz 轉好後放進資料夾，再按「重新讀取資料夾」。沒有字幕也能剪，只是不會產生 srt')+
+  line(en&&!enBad,'英文字幕：'+esc(en),en?'英文字幕：'+esc(en)+'。'+enBad:'沒有英文字幕：不影響剪片，只是不會產生英文 srt。需要的話請 Claude 翻好「'+esc(orig?base(orig):'原檔名')+'_en.srt」放進資料夾')+
   line(cl,'剪輯清單：'+esc(cl),'缺剪輯清單：請 Claude 分析後放進資料夾，再按「重新讀取資料夾」；或按「沒有清單，我自己剪」');
  const miss=[!orig&&'原始影片',!prev&&'小檔',!srt&&'字幕',!cl&&'剪輯清單'].filter(Boolean),sure=O.sure&&S.sure&&C.sure;
- $('pName').textContent='📂 '+P.name;$('pState').textContent=miss.length?'⚠️ 缺：'+miss.join('、'):sure?'✅ 檔案齊全':'⚠️ 有同類檔案，請確認要用哪一個';
+ $('pName').textContent='📂 '+P.name;$('pState').textContent=miss.length?'⚠️ 缺：'+miss.join('、'):sure?(enBad?'⚠️ 英文字幕和中文字幕對不起來，請看「檔案狀態」':'✅ 檔案齊全'+(en?'（含英文字幕）':'，沒有英文字幕')):'⚠️ 有同類檔案，請確認要用哪一個';
  $('pStart').style.display='none';$('pBar').style.display='';
  $('bPrev0').style.display=orig?'':'none';$('bPrev0').classList.toggle('pri',!prev);$('bBlank').style.display=cl?'none':'';
  const need=miss.length>0||!sure;if(need!==doScan.need){panelOpen=null;doScan.need=need}showPanel(panelOpen===null?need:panelOpen)}
@@ -627,7 +635,7 @@ function renderPub(){if(page!=='pub')return;const its=pubItems();if(!its.some(i=
  $('pbTable').querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const S=pubLog.status[b.dataset.it]=pubLog.status[b.dataset.it]||{},k=b.dataset.col,c=S[k];if(!c)S[k]='done';else if(c==='done')S[k]='skip';else delete S[k];schedLog();renderPub();const q=[...$('pbTable').querySelectorAll('.cell')].find(x=>x.dataset.it===b.dataset.it&&x.dataset.col===k);if(q)q.focus()});
  let left=0;its.forEach(it=>COLS.forEach(([k])=>{if(appliesTo(k,it)&&!(pubLog.status[it.id]||{})[k])left++}));$('pbLeft').innerHTML=left?'<span style="color:var(--warn)">還有 '+left+' 格沒完成</span>':'<span style="color:var(--accent)">🎉 全部完成</span>';
  const miss=SHOP.filter(([k])=>!shop[k]&&JSON.stringify(pubDraft||'').includes('{{'+k+'}}')).map(x=>x[1]);
- $('pbNote').innerHTML=(pubDraft?'章節時間已照目前的剪輯點和預告換算。如果在 Filmora 又加了片頭或轉場，貼上前請核對。':'⚠️ 還沒有文案檔。可以請 Claude 寫好「'+esc(base(curOrig||'原檔名'))+'_publish.json」放進專案資料夾，再按「重新讀取資料夾」；也可以直接在下面自己寫。')+(miss.length?'<br>⚠️ '+miss.join('、')+'還沒填，文案先省略了那幾行。可以在最下面的「店家資料」填。':'');
+ $('pbNote').innerHTML=(pubDraft?'章節時間已照目前的剪輯點和預告換算。如果在 Filmora 又加了片頭或轉場，貼上前請核對。'+(enSubs.length?'<br>YouTube 的中英文字幕檔在專案的 <b>output</b> 資料夾，剪正式版後是 <b>'+esc(base(curOrig||'原檔名'))+'_cut.srt</b> 和 <b>_cut_en.srt</b>；在 Filmora 動過時間就不能直接用。':''):'⚠️ 還沒有文案檔。可以請 Claude 寫好「'+esc(base(curOrig||'原檔名'))+'_publish.json」放進專案資料夾，再按「重新讀取資料夾」；也可以直接在下面自己寫。')+(miss.length?'<br>⚠️ '+miss.join('、')+'還沒填，文案先省略了那幾行。可以在最下面的「店家資料」填。':'');
  $('pbItems').innerHTML=its.map(it=>'<button class="sm'+(it.id===pubItem?' on':'')+'" data-p="'+esc(it.id)+'">'+it.kind+'｜'+esc(it.title)+'</button>').join('');
  $('pbItems').querySelectorAll('button').forEach(b=>b.onclick=()=>{pubItem=b.dataset.p;renderPub()});
  renderCards();renderSet()}
