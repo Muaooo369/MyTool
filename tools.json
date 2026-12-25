@@ -167,8 +167,8 @@
       "fileName": "video_cut_tool.html",
       "url": "video-cut.html",
       "tags": [],
-      "desc": "影片專案資料夾：做小檔、試聽勾選剪輯點、剪片、切短影音（需搭配剪輯助手與 ffmpeg，電腦版 Chrome）。",
-      "version": "2.2",
+      "desc": "影片專案資料夾：做小檔、試聽勾選剪輯點、剪片、切短影音、發布檢查表（需搭配剪輯助手與 ffmpeg，電腦版 Chrome）。",
+      "version": "2.3",
       "status": "使用中",
       "note": "",
       "pinned": false
