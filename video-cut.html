@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.3</title>
+<title>剪輯清單工具 v2.5.1</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -106,7 +106,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.5</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.5.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -306,11 +306,12 @@ $('bOrig').onclick=()=>{seg=null;setMode('orig');vid.play()};
 $('bBack').onclick=()=>{vid.currentTime=Math.max(0,vid.currentTime-5)};
 $('tl').onclick=e=>{const r=$('tl').getBoundingClientRect();const D=dur||(data&&data.duration)||0;vid.currentTime=(e.clientX-r.left)/r.width*D};
 
+/* 瀏覽器回報的位置可能比設定值少百萬分之一秒，所以跳過段落時終點要留容許範圍，否則會一直重跳 */
 function tick(){const t=vid.currentTime;
  if(!vid.paused){
-  if(mode==='prev'){for(const[s,e]of merged()){if(t>=s-0.02&&t<e){vid.currentTime=e;break}}}
-  else if(mode==='clip'&&seg){for(const[s,e]of merged()){if(t>=s-0.02&&t<e){vid.currentTime=e;break}}if(t>=seg.to){vid.pause();seg=null;setMode('orig')}}
-  else if(mode==='item'&&seg){if(seg.skip&&t>=seg.skip[0]-0.02&&t<seg.skip[1])vid.currentTime=seg.skip[1];if(t>=seg.to){vid.pause();seg=null;setMode('orig')}}
+  if(mode==='prev'){for(const[s,e]of merged()){if(t>=s-0.02&&t<e-0.03){vid.currentTime=e+0.001;break}}}
+  else if(mode==='clip'&&seg){for(const[s,e]of merged()){if(t>=s-0.02&&t<e-0.03){vid.currentTime=e+0.001;break}}if(t>=seg.to){vid.pause();seg=null;setMode('orig')}}
+  else if(mode==='item'&&seg){if(seg.skip&&t>=seg.skip[0]-0.02&&t<seg.skip[1]-0.03)vid.currentTime=seg.skip[1]+0.001;if(t>=seg.to){vid.pause();seg=null;setMode('orig')}}
  }
  const D=dur||1;$('ph').style.left=(t/D*100)+'%';
  const M=merged();$('now').textContent=fmt(t)+'（剪後約 '+fmt(mapT(t,M))+'）';
