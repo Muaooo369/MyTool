@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.7</title>
+<title>剪輯清單工具 v2.7.1</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -135,7 +135,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.7</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.7.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -772,9 +772,9 @@ function renderSet(){const S=$('pbSet');if(S.dataset.ok)return;S.dataset.ok='1';
 
 /* ===== v2.7 標題圖頁 =====
    同一份文字和照片排成兩張：yt 橫版 1920×1080（大字在左側）、sq 方版 1080×1080（字在中間）；位置、大小和取景各自記住
-   輸出 output/標題圖/原檔名_標題圖_YT.jpg 和 _標題圖_正方形.jpg
+   輸出 成品/原檔名_標題圖_YT.jpg 和 _標題圖_正方形.jpg
    data/原檔名_thumb.json 和 _thumb_photo.jpg：存檔時一起寫入，下次打開可以接著改 */
-const TW=1920,TH=1080,TLEFT=44,TLW=860,TSAFE=[420,1500],TBADGE=[1590,895,1900,1062],TDIR='標題圖';
+const TW=1920,TH=1080,TLEFT=44,TLW=860,TSAFE=[420,1500],TBADGE=[1590,895,1900,1062],TDIR='成品';
 /* g＝Google Fonts 的寫法；u＝GitHub 上原作者的字型檔；b＝細字補粗（字級的比例） */
 const GH=(r,c,f)=>['https://raw.githubusercontent.com/'+r+'/'+c+'/'+f,'https://cdn.jsdelivr.net/gh/'+r+'@'+c+'/'+f];
 const TFONTS=[
@@ -973,13 +973,13 @@ async function tHdDone(){const h=tHdFor;tHdFor=null;if(!h||h.proj!==proj)return;
 /* ---- 存檔 ---- */
 /* 手機上傳 YouTube 的標題圖上限是 2 MB，超過就降一點品質 */
 async function tJpg(cv,max){let b=null;for(const q of[.93,.88,.82,.74,.65]){b=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(!max||b.size<=max)break}return b}
-function tHint(){$('tSave').textContent=proj?'💾 儲存 YT＋方版（兩張一起）':'⬇ 下載 YT＋方版（兩張一起）';$('tSaveHint').textContent=proj?'會放進專案的 output\\'+TDIR+'，再按一次會蓋掉上一次存的。橫版給 YouTube，方版給脆和 FB。':'還沒開啟專案，圖片會下載到這台裝置。瀏覽器問能不能下載多個檔案時，請按允許。'}
+function tHint(){$('tSave').textContent=proj?'💾 儲存 YT＋方版（兩張一起）':'⬇ 下載 YT＋方版（兩張一起）';$('tSaveHint').textContent=proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。橫版給 YouTube，方版給脆和 FB。':'還沒開啟專案，圖片會下載到這台裝置。瀏覽器問能不能下載多個檔案時，請按允許。'}
 $('tSave').onclick=async()=>{const P=proj;if(!tImg){toast('請先放一張照片，或用影片畫面');return}$('tSave').disabled=true;try{
   if(tFontErr&&!confirm('字型沒有下載成功，現在存會是內建的字。還是要存嗎？'))return;
   const me=tRender(),al=tOther(tRender),yt=tS.mode==='yt',A=await tJpg(yt?me:al,2e6),S=await tJpg(yt?al:me,2e6),n=(P?base(curOrig||$('oVideo').value||P.name):'影片')+'_標題圖';
-  if(P){await writeTo(P,'output/'+TDIR+'/'+n+'_YT.jpg',A);await writeTo(P,'output/'+TDIR+'/'+n+'_正方形.jpg',S);
+  if(P){await writeTo(P,TDIR+'/'+n+'_YT.jpg',A);await writeTo(P,TDIR+'/'+n+'_正方形.jpg',S);
    const c=document.createElement('canvas');const k=Math.min(1,3840/tImg.width);c.width=Math.round(tImg.width*k);c.height=Math.round(tImg.height*k);c.getContext('2d').drawImage(tImg,0,0,c.width,c.height);const t=tKey(P);
-   await writeTo(P,t+'_photo.jpg',await tJpg(c));await writeTo(P,t+'.json',JSON.stringify({v:1,state:tS,src:tSrc,savedAt:new Date().toISOString()},null,1));toast('兩張都存到 output\\'+TDIR+' 了')}
+   await writeTo(P,t+'_photo.jpg',await tJpg(c));await writeTo(P,t+'.json',JSON.stringify({v:1,state:tS,src:tSrc,savedAt:new Date().toISOString()},null,1));toast('兩張都存到 '+TDIR+' 了')}
   else{const dl=(b,m)=>{const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=m;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(x.href);x.remove()},4000)};dl(A,n+'_YT.jpg');setTimeout(()=>dl(S,n+'_正方形.jpg'),600);toast('已下載兩張圖')}
   tLastSet();
  }catch(e){alert('存檔失敗：'+e.message)}finally{$('tSave').disabled=false}};
