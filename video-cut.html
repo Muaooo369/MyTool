@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.10.1</title>
+<title>剪輯清單工具 v2.10.2</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -135,7 +135,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.10.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.10.2</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -201,7 +201,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
   <div class="tg"><b>2. 文字</b>
    <div id="tLines"></div>
    <div class="hint" style="margin-top:8px">點上面的單字換顏色：一般 → 重點 → 強調。</div>
-   <div class="row"><button class="sm" id="tTitle">帶入影片標題</button><button class="sm" id="tAuto">自動排好</button></div>
+   <div class="row"><button class="sm" id="tTitle">帶入影片標題</button><button class="sm" id="tAuto">自動排好</button><button class="sm" id="tSame">三張用一樣的分行</button></div>
    <label for="tTilt">歪斜角度：<span id="tTiltV"></span></label><input type="range" id="tTilt" min="-10" max="10" step="0.5" value="0">
    <label for="tKey">重點字放大：<span id="tKeyV"></span></label><input type="range" id="tKey" min="100" max="150" step="5" value="115">
    <label for="tOut">外框粗細：<span id="tOutV"></span></label><input type="range" id="tOut" min="50" max="160" step="5" value="100">
@@ -925,7 +925,7 @@ function tWarn(){const W=tCheck().concat(...Object.values(tOther(tCheck)),tGrp()
 function tLinesUI(){$('tLines').innerHTML=tS.lines.map((l,i)=>'<div'+(i?' style="margin-top:12px"':'')+'><label for="tT'+i+'">第 '+(i+1)+' 行</label><input type="text" id="tT'+i+'" maxlength="24" placeholder="'+['例如：香篆怎麼做','可以留空','可以留空'][i]+'"><div class="chs" id="tC'+i+'"></div><label for="tZ'+i+'">大小：<span id="tZV'+i+'"></span></label><input type="range" id="tZ'+i+'" min="50" max="420"></div>').join('');
  tS.lines.forEach((l,i)=>{const inp=$('tT'+i);inp.value=l.t;
   inp.oninput=()=>{const a=tChars(l),b=Array.from(inp.value);let p=0,q=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;while(q<a.length-p&&q<b.length-p&&a[a.length-1-q]===b[b.length-1-q])q++;/* 只改中間的字，前後的顏色不變 */
-   const s=a.map((_,k)=>l.s[k]||0);l.s=s.slice(0,p).concat(Array(b.length-p-q).fill(p?s[p-1]:0),q?s.slice(-q):[]);l.t=inp.value;tFollow();tPush();tChs(i);tRelay();tDraw();tUseFont()};
+   const s=a.map((_,k)=>l.s[k]||0);l.s=s.slice(0,p).concat(Array(b.length-p-q).fill(p?s[p-1]:0),q?s.slice(-q):[]);l.t=inp.value;tFollow();tPush(true);tChs(i);tRelay();tDraw();tUseFont()};
   $('tZ'+i).oninput=e=>{const L=tS.lines.filter(x=>x.t.trim()),n=L.indexOf(l);if(tGrp()&&n>=0){tS.k[n]=Math.max(.2,Math.min(3,e.target.value/l.base));tLayout()}else{l.size=+e.target.value;tS.auto=false;tSync()}tDraw()};tChs(i)});tSync()}
 function tChs(i){const l=tS.lines[i],P=tPal();$('tC'+i).innerHTML=tChars(l).map((c,k)=>{const st=l.s[k]||0;return '<button data-k="'+k+'" title="'+TSTYN[st]+'" aria-label="'+esc(c)+'：'+TSTYN[st]+'" style="color:'+P[TSTY[st]][0]+';background:'+(st===2&&P.inv?P.edge:P.ink)+'">'+esc(c)+'</button>'}).join('')+(l.t?'<button data-all="1" style="font-size:13px;font-weight:normal">整行換色</button>':'');
  $('tC'+i).querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.all){const v=((l.s[0]||0)+1)%3;l.s=tChars(l).map(()=>v);if(tGrp()){const L=tS.lines.filter(x=>x.t.trim());tS.ls=[tLineSt(L[0]),L[1]?tLineSt(l===L[0]?L[1]:l):(tS.ls||tLg.st)[1]];tS.own=false;tFollow();tS.lines.forEach((_,j)=>j!==i&&tChs(j))}tS.fs=false}else{if(tS.mode==='v'){tS.own=true;if(!tGrp())tS.fs=false}const k=+b.dataset.k;l.s=tChars(l).map((_,j)=>j===k?((l.s[j]||0)+1)%3:l.s[j]||0)}tPush();tChs(i);tRelay();tDraw()})}
@@ -952,13 +952,14 @@ function tAllUI(){tModeUI();tLastUI();tLinesUI();tPalUI();tFontUI()}
 function tHead(t){t=t.trim();const m=t.match(/^[^？?！!：:｜|。]{3,}[？?！!]?/),n=x=>Array.from(x).length;let h=m?m[0]:t;if(n(h)>15){const q=h.split(/[，,]/);h=q.shift();while(q.length&&n(h)<5)h+=' '+q.shift()}return Array.from(h.replace(/[，,]\s*/g,' ').trim()).slice(0,20)}
 /* 回傳每行的字數；橫版一行字少才大，所以分成三行 */
 function tBreaks(c,m){const n=c.length,k=m==='yt'?(n<=4?1:n<=7?2:3):n<=5?1:(m==='v'||m==='lv')&&n>10?3:2,out=[];let from=0;
- for(let r=k;r>1;r--){let at=from+Math.ceil((n-from)/r);const pick=(D,re)=>{for(const d of D){const i=at+d;if(i>from+1&&i<n-1&&re.test(c[i])){at=i;return true}}};pick([0,1,-1,2,-2,3,-3],/ /)||pick([0,1,-1,2,-2],/[才就會要最不為怎可用]/);out.push(at-from);from=at}
+ for(let r=k;r>1;r--){let at=from+Math.ceil((n-from)/r);const pick=(D,re)=>{for(const d of D){const i=at+d;if(i>from+1&&i<n-1&&re.test(c[i])&&!(c[i]==='用'&&/[麼么何樣使]/.test(c[i-1]))){at=i;return true}}};pick([0,1,-1,2,-2,3,-3],/ /)||pick([0,1,-1,2,-2],/[才就會要最不為怎可用]/);out.push(at-from);from=at}
  out.push(n-from);return out}
 function tFill(c,st){let i=0;const N=tBreaks(c,tS.mode);tS.lines=[0,1,2].map(k=>{let a=i,b=i+(N[k]||0);i=b;while(a<b&&c[a]===' ')a++;while(b>a&&c[b-1]===' ')b--;const l=tLine();l.t=c.slice(a,b).join('');l.s=c.slice(a,b).map((_,j)=>st[a+j]||0);return l});tS.auto=true}
-/* 文字和重點字同步到另一張。那張沿用預設分行就重新分行；自己改過分行的，只在同一個位置增減字 */
+/* 文字和重點字同步到另外幾張。same＝自己打字或按「分行套用」時，分行也完全一樣；只換顏色時各張保留自己的分行 */
 function tFlat(L){const c=[],st=[];L.forEach(l=>tChars(l).forEach((x,i)=>{c.push(x);st.push(l.s[i]||0)}));return{c,st}}
-function tPush(){const{c,st}=tFlat(tS.lines);tOther(()=>{const a=tFlat(tS.lines).c,len=tS.lines.map(l=>tChars(l).length),m=tS.mode,def=tBreaks(a,m);let N;
-  if(len.every((n,i)=>n===(def[i]||0)))N=tBreaks(c,m);
+function tPush(same){const{c,st}=tFlat(tS.lines),src=tS.lines;tOther(()=>{if(same){/* 原本空白、還沒排過位置的行有字了，就重新排好 */if(src.some((l,i)=>l.t.trim()&&!tS.lines[i].t.trim()&&tS.lines[i].x===960&&tS.lines[i].y===860))tS.auto=true;tS.lines.forEach((l,i)=>{l.t=src[i].t;l.s=[...src[i].s]});return}
+  const a=tFlat(tS.lines).c,len=tS.lines.map(l=>tChars(l).length),m=tS.mode,def=tBreaks(a,m);let N;
+  if(a.join('')===c.join(''))N=len;else if(len.every((n,i)=>n===(def[i]||0)))N=tBreaks(c,m);
   else{let p=0,q=0;while(p<a.length&&p<c.length&&a[p]===c[p])p++;while(q<a.length-p&&q<c.length-p&&a[a.length-1-q]===c[c.length-1-q])q++;
    N=[];let from=0,put=-1;len.forEach((n,i)=>{const to=from+n,del=Math.max(0,Math.min(to,a.length-q)-Math.max(from,p));if(put<0&&n&&p<=to)put=i;N.push(n-del);from=to});N[Math.max(0,put)]+=c.length-p-q}
   let i=0;tS.lines.forEach((l,k)=>{const n=N[k]||0;l.t=c.slice(i,i+n).join('');l.s=st.slice(i,i+n);i+=n})})}
@@ -973,7 +974,8 @@ $('tTitle').onclick=()=>{if(!tSetTitle())toast('還沒有影片標題可以帶�
 /* 換成編輯另一張：把現在這張的設定收起來，換上那張的 */
 const TMK=['lines','auto','zoom','px','py','tilt','ox','oy','k'];
 function tSetMode(m){if(m===tS.mode||!tS.alts||!tS.alts[m])return;const now={};TMK.forEach(k=>now[k]=tS[k]);const old=tS.alts[m];delete tS.alts[m];tS.alts[tS.mode]=now;Object.assign(tS,old);tS.mode=m;tAltCv=null;tModeUI();tLinesUI();tSync();tDraw()}
-function tModeUI(){const yt=tS.mode==='yt',v=tS.mode==='v';['tModeT','tModeR','tAlW','tModeH'].forEach(i=>$(i).style.display=v?'none':'');$('tBox').classList.toggle('v',tV());$('tSmN').textContent=v?'縮小後的樣子':'YouTube 手機列表上的大小';tItemUI();document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===tS.mode);b.setAttribute('aria-pressed',b.dataset.m===tS.mode)});$('tBox').classList.toggle('sq',tS.mode==='sq');if(tS.alts)$('tAlW').innerHTML=Object.keys(TLN).filter(m=>m!==tS.mode).map(m=>'<div><span>'+TLN[m]+'（點一下改這張）</span><button class="alb" data-al="'+m+'" aria-label="改'+TLN[m]+'"><canvas width="'+(m==='lv'?'248" height="440" style="width:124px;height:220px':m==='yt'?'440" height="248" style="width:220px;height:124px':'440" height="440" style="width:220px;height:220px')+'"></canvas></button></div>').join('');$('tAlW').querySelectorAll('button').forEach(b=>b.onclick=()=>tSetMode(b.dataset.al));$('tAuto').textContent=yt?'自動排好（撐滿左側）':tV()?'自動排好（避開最下面）':'自動排好（放中間）';tHint();tShUI()}
+$('tSame').onclick=()=>{tPush(true);tOther(()=>{tS.auto=true});tRelay();tAltCv=null;tDraw();toast('另外兩張已改成一樣的分行，並重新排好')};
+function tModeUI(){$('tSame').style.display=tS.alts?'':'none';const yt=tS.mode==='yt',v=tS.mode==='v';['tModeT','tModeR','tAlW','tModeH'].forEach(i=>$(i).style.display=v?'none':'');$('tBox').classList.toggle('v',tV());$('tSmN').textContent=v?'縮小後的樣子':'YouTube 手機列表上的大小';tItemUI();document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===tS.mode);b.setAttribute('aria-pressed',b.dataset.m===tS.mode)});$('tBox').classList.toggle('sq',tS.mode==='sq');if(tS.alts)$('tAlW').innerHTML=Object.keys(TLN).filter(m=>m!==tS.mode).map(m=>'<div><span>'+TLN[m]+'（點一下改這張）</span><button class="alb" data-al="'+m+'" aria-label="改'+TLN[m]+'"><canvas width="'+(m==='lv'?'248" height="440" style="width:124px;height:220px':m==='yt'?'440" height="248" style="width:220px;height:124px':'440" height="440" style="width:220px;height:220px')+'"></canvas></button></div>').join('');$('tAlW').querySelectorAll('button').forEach(b=>b.onclick=()=>tSetMode(b.dataset.al));$('tAuto').textContent=yt?'自動排好（撐滿左側）':tV()?'自動排好（避開最下面）':'自動排好（放中間）';tHint();tShUI()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tSetMode(b.dataset.m));
 /* ---- 選影片：長片和每支短片各有自己的文字、照片和設定 ---- */
 function tItems(){const L=proj?pubItems():[{id:'long',kind:'長片',title:'三張標題圖'}];if(!L.some(x=>x.id!=='long'))L.push({id:'short',kind:'短片',title:'直式封面'});return L}
