@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.10</title>
+<title>剪輯清單工具 v2.10.1</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -111,7 +111,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 #tCv{cursor:grab;touch-action:none}.thc.v{width:min(100%,calc(72vh*9/16));margin:0 auto;aspect-ratio:9/16}#tStrip{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}#tStrip button{padding:3px;min-height:0;line-height:0;border-radius:8px}#tStrip canvas{width:72px;height:128px;border-radius:5px}.thc.v.sh{width:min(100%,calc(58vh*9/16))}#tItems button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tCv.drag{cursor:grabbing}
 #tGd{position:absolute;inset:0;pointer-events:none}
 .thp{display:flex;gap:14px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}
-.thp canvas{display:block;border-radius:6px;background:#000}
+#tAlW{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}.thp canvas{display:block;border-radius:6px;background:#000}
 .thp span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
 #tMsg{margin-top:8px;font-size:14px;line-height:1.6;min-height:22px}
 .tg{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
@@ -135,7 +135,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.10</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.10.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -182,12 +182,12 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
   <div class="thc" id="tBox"><canvas id="tCv" width="1920" height="1080" aria-label="標題圖預覽，可拖動文字和照片"></canvas><canvas id="tGd" width="1920" height="1080"></canvas></div>
   <div id="tMsg"></div>
   <div id="tStrip"></div>
-  <div class="thp" id="tThp"><div class="big" id="tAlW"><span id="tAlN"></span><button id="tAlB" class="alb" aria-label="改另一張"><canvas id="tAl" width="440" height="440" style="width:220px;height:220px"></canvas></button></div><div><span id="tSmN">YouTube 手機列表上的大小</span><canvas id="tSm" width="336" height="189" style="width:168px;height:94px"></canvas></div></div>
+  <div class="thp" id="tThp"><div id="tAlW"></div><div><span id="tSmN">YouTube 手機列表上的大小</span><canvas id="tSm" width="336" height="189" style="width:168px;height:94px"></canvas></div></div>
  </div>
  <div>
-  <div class="tg"><b>要做哪一支影片</b><div class="row" id="tItems"></div><label id="tShL" style="color:var(--text);margin:10px 0 0;display:none"><input type="checkbox" id="tSh"> 所有短片的標題位置和樣式一起變（畫面沿用第一支，也可以各自另選）</label><b id="tModeT" style="display:block;margin-top:12px">現在要調整哪一張</b><div class="row" id="tModeR"><button data-m="yt">▶ YT 橫版</button><button data-m="sq">▣ 方版</button></div>
+  <div class="tg"><b>要做哪一支影片</b><div class="row" id="tItems"></div><label id="tShL" style="color:var(--text);margin:10px 0 0;display:none"><input type="checkbox" id="tSh"> 所有短片的標題位置和樣式一起變（畫面沿用第一支，也可以各自另選）</label><b id="tModeT" style="display:block;margin-top:12px">現在要調整哪一張</b><div class="row" id="tModeR"><button data-m="yt">▶ YT 橫版</button><button data-m="sq">▣ 方版</button><button data-m="lv">📱 直式</button></div>
    <div class="row"><button class="sm" id="tDef">⭐ 回到預設樣式</button><button class="sm" id="tLast">↩ 套用上次的設定</button></div>
-   <div class="hint" id="tModeH">兩張的文字、重點字、配色和字型會同步；位置、大小、歪斜和照片取景各自記住。存檔時兩張一起存。</div></div>
+   <div class="hint" id="tModeH">三張的文字、重點字、配色和字型會同步；位置、大小、歪斜和照片取景各自記住。存檔時三張一起存。</div></div>
   <div class="tg"><b>1. 畫面</b>
    <div class="row"><button class="pri" id="tPick">🖼 放照片</button><button id="tNow">🎬 用影片畫面</button><button id="tHd" style="display:none">✨ 換成原始檔的清晰畫面</button></div>
    <input type="file" id="tFile" accept="image/*" style="display:none">
@@ -792,8 +792,7 @@ function afUI(ok){$('afState').textContent=afOn?(ok===false?'⚠️ 填入小工
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin||!e.data||e.data.app!=='cuttool-ext')return;afOn=String(e.data.version||'');if(e.data.type==='hello'){if(proj)afSoon()}else afUI(e.data.ok)});
 
 /* ===== v2.9 標題圖頁 =====
-   長片：同一份文字和照片排成兩張：yt 橫版 1920×1080（大字在左側）、sq 方版 1080×1080（字在中間）；位置、大小和取景各自記住
-   長片直式（longv）：一張 1080×1920，存成 原檔名_標題圖_直式.jpg，設定在 原檔名_longv_thumb.json
+   長片：同一份文字和照片排成三張：yt 橫版 1920×1080（大字在左側）、sq 方版 1080×1080、lv 直式 1080×1920（字在中間）；位置、大小和取景各自記住
    短片：每支一張 v 直式 1080×1920。預設所有短片共用文字位置和樣式，畫面沿用第一支，也可以各自另選（state.pic）；tSh 關掉就全部各自調整
    輸出 成品/原檔名_標題圖_YT.jpg、_標題圖_正方形.jpg、原檔名_short1_標題圖_直式.jpg
    data/原檔名_thumb.json 和 _thumb_photo.jpg（短片的文字在 原檔名_short1_thumb.json，共用的畫面在 原檔名_shorts_thumb…）：存檔時一起寫入，下次打開可以接著改 */
@@ -822,27 +821,35 @@ const TSTY=['n','k','e'],TSTYN=['一般','重點','強調'];
 const TDEF={pal:'wood',font:'serif',key:115,out:100,shade:40};
 let tView=false,tS=tNew(),tImg=null,tSrc=null,tDrag=null,tPtr=new Map(),tOk=new Set(),tFontErr='',tMiss=[],tFontRun=0,tMine=[],tProj=null,tVid=null,tDrawQ=0,tLoaded={},tHdFor=null,tItem='long',tRead=new Set();const tStash=new Map();
 try{tMine=JSON.parse(localStorage.getItem('cuttool-pals')||'[]')||[]}catch(e){}
-function tNew(){return{mode:'yt',lines:[tLine(),tLine(),tLine()],auto:true,zoom:120,px:0,py:.5,tilt:0,alt:{lines:[tLine(),tLine(),tLine()],auto:true,zoom:100,px:.5,py:.5,tilt:0},cus:null,bri:0,...TDEF}}
-function tNewV(){return Object.assign(tNew(),{mode:'v',zoom:100,px:.5,py:.5,alt:null,fp:true,fs:true,ox:0,oy:0,k:[1,1,1]})}/* fp、fs＝配色、每行顏色跟著長片；自己改過就不再跟 */
+const TLN={yt:'YT 橫版',sq:'方版',lv:'直式'};
+/* 每種版型一開始的位置和取景 */
+function tPos(m){return Object.assign({lines:[tLine(),tLine(),tLine()],auto:true,tilt:0},tCrop(m),m==='lv'?{ox:0,oy:0,k:[1,1,1]}:{})}
+function tCrop(m){return m==='yt'?{zoom:120,px:0,py:.5}:{zoom:100,px:.5,py:.5}}
+/* 直式版型：長片的 lv 和短片的 v */
+function tV(){return tS.mode==='v'||tS.mode==='lv'}
+/* alts＝長片另外兩張的設定；短片沒有 */
+function tNew(){return Object.assign({mode:'yt'},tPos('yt'),{alts:{sq:tPos('sq'),lv:tPos('lv')},cus:null,bri:0},TDEF)}
+function tNewV(){return Object.assign(tNew(),{mode:'v',zoom:100,px:.5,py:.5,alts:null,fp:true,fs:true,ox:0,oy:0,k:[1,1,1]})}/* fp、fs＝配色、每行顏色跟著長片；自己改過就不再跟 */
 function tLine(){return{t:'',s:[],size:200,x:960,y:860}}
 /* 補齊舊存檔沒有的欄位；另一張還沒排過的就用目前的文字排 */
-function tFix(d){const o=Object.assign(tNew(),d),pad=a=>a.concat([tLine(),tLine(),tLine()]).slice(0,3);if(!d.mode)o.mode='sq';o.lines=pad(o.lines);if(!TFONTS.some(f=>f.k===o.font))o.font=TDEF.font;if(o.mode==='v'){o.alt=null;if(!o.k)Object.assign(o,{ox:0,oy:0,k:[1,1,1]});if(d.fp===undefined){o.fp=d.pal==='wood'&&!d.cus;o.fs=o.lines.every(l=>!l.s.some(x=>x))}return o}
- const n=tNew();o.alt=Object.assign(o.mode==='yt'?n.alt:{lines:n.lines,auto:true,zoom:120,px:0,py:.5,tilt:0},d.alt||{});o.alt.lines=pad(o.alt.lines);return o}
-/* 暫時換成另一張來計算或繪圖，做完換回來；直式短片只有一張，不做事 */
-function tOther(fn){const me=tS;if(!me.alt)return;tS=Object.assign({},me,me.alt,{mode:me.mode==='yt'?'sq':'yt',alt:null});tView=true;try{return fn()}finally{TMK.forEach(k=>me.alt[k]=tS[k]);tS=me;tView=false}}
+function tFix(d){const o=Object.assign(tNew(),d),pad=a=>a.concat([tLine(),tLine(),tLine()]).slice(0,3);if(!d.mode)o.mode='sq';o.lines=pad(o.lines);if(!TFONTS.some(f=>f.k===o.font))o.font=TDEF.font;if(o.mode==='v'){o.alts=null;if(!o.k)Object.assign(o,{ox:0,oy:0,k:[1,1,1]});if(d.fp===undefined){o.fp=d.pal==='wood'&&!d.cus;o.fs=o.lines.every(l=>!l.s.some(x=>x))}return o}
+ /* v2.10 以前只記一張 alt */
+ const A=d.alts||(d.alt?{[o.mode==='yt'?'sq':'yt']:d.alt}:{});o.alts={};Object.keys(TLN).forEach(m=>{if(m===o.mode)return;const x=o.alts[m]=Object.assign(tPos(m),A[m]);x.lines=pad(x.lines)});delete o.alt;return o}
+/* 輪流換成另外幾張來計算或繪圖，做完換回來；回傳 {版型:結果}。短片只有一張，不做事 */
+function tOther(fn){const me=tS,out={};if(!me.alts)return out;for(const m of Object.keys(me.alts)){const a=me.alts[m];tS=Object.assign({},me,a,{mode:m,alts:null});tView=true;try{out[m]=fn()}finally{TMK.forEach(k=>a[k]=tS[k]);tS=me;tView=false}}return out}
 function tRelay(){if(tS.auto)tLayout();tOther(()=>{if(tS.auto)tLayout()})}
 /* 短片的顏色跟著長片：第一行用長片第一行的顏色，其餘用長片最後一行的；長片整張都是一般色時，用預設的「第一行重點、其餘一般」 */
 let tLg={pal:null,cus:null,st:[1,0]};
 function tLineSt(l){const n=[0,0,0];tChars(l).forEach((_,i)=>n[l.s[i]||0]++);return n.indexOf(Math.max(...n))}
 async function tReadLong(){const has=S=>S&&(S.cus||S.pal!==TDEF.pal||S.lines.some(l=>l.t.trim())),h=tStash.get('long');let S=h&&h.S;
  if(!has(S)&&proj&&curOrig!==null){try{const j=await readTxt(proj,tKey(proj,'')+'.json');if(j)S=tFix(JSON.parse(j).state)}catch(e){}}
- if(!S)return{pal:null,cus:null,st:[1,0]};const L=(S.mode==='yt'?S:S.alt).lines.filter(l=>l.t.trim()).map(tLineSt),st=L.some(x=>x)?[L[0],L.length>1?L[L.length-1]:0]:[1,0];
+ if(!S)return{pal:null,cus:null,st:[1,0]};const L=(S.mode==='yt'?S:S.alts.yt).lines.filter(l=>l.t.trim()).map(tLineSt),st=L.some(x=>x)?[L[0],L.length>1?L[L.length-1]:0]:[1,0];
  return{pal:S.pal,cus:S.cus,st}}
 function tFollow(){if(tS.mode!=='v')return;if(tS.fp&&tLg.pal){tS.pal=tLg.pal;tS.cus=tLg.cus?JSON.parse(JSON.stringify(tLg.cus)):null}
  const st=tS.fs?tLg.st:tS.ls;if(st&&!tS.own)tS.lines.filter(l=>l.t.trim()).forEach((l,i)=>l.s=tChars(l).map(()=>st[i?1:0]))}/* ls＝所有短片共用的每行顏色；own＝這支有自己點過的單字 */
 /* 目前這張在畫布座標裡的範圍 */
-function tFr(){return tS.mode==='yt'?{x:0,w:TW,h:TH}:{x:TSAFE[0],w:TH,h:tS.mode==='v'?TVH:TH}}
-function tZmin(){return tS.mode==='v'?30:100}
+function tFr(){return tS.mode==='yt'?{x:0,w:TW,h:TH}:{x:TSAFE[0],w:TH,h:tV()?TVH:TH}}
+function tZmin(){return tV()?30:100}
 function tFont(){return TFONTS.find(f=>f.k===tS.font)||TFONTS[0]}
 function tPal(){return tS.cus||TPALS.concat(tMine).find(p=>p.id===tS.pal)||TPALS[0]}
 const tChars=l=>Array.from(l.t);
@@ -873,7 +880,7 @@ function tLayout(){const L=tS.lines.filter(l=>l.t.trim());
  if(tS.mode==='yt'){/* 大字靠左：每行撐滿左側，總高度放不下就一起縮小，上下置中 */
   const fit=()=>L.reduce((h,l)=>h+tBox(l).h-tRing(l)*.9,0);L.forEach(l=>{l.size=300;l.size=Math.max(50,Math.min(300,Math.floor(300*TLW/tBox(l).w)))});
   const h=fit();if(h>TH-50)L.forEach(l=>l.size=Math.floor(l.size*(TH-50)/h));let y=(TH-fit())/2;L.forEach(l=>{const b=tBox(l);l.x=Math.round(TLEFT+b.w/2);l.y=Math.round(y+b.h/2);y+=b.h-tRing(l)*.9});tSync();return}
- const v=tS.mode==='v';let y=v?TVLOW-20+tS.oy:TH-34;/* 直式：ox、oy＝整組文字的移動量，k＝每行相對自動大小的倍數 */
+ const v=tV();let y=v?TVLOW-20+tS.oy:TH-34;/* 直式：ox、oy＝整組文字的移動量，k＝每行相對自動大小的倍數 */
  [...L].reverse().forEach((l,r)=>{l.size=230;const b=tBox(l),max=TSAFE[1]-TSAFE[0]-50;if(b.w>max)l.size=Math.max(50,Math.floor(230*max/b.w));
   if(v){l.base=l.size;l.size=Math.max(50,Math.round(l.size*tS.k[L.length-1-r]));const w=tBox(l).w;if(w>1070)l.size=Math.floor(l.size*1070/w)}
   const c=tBox(l);l.x=960+(v?tS.ox:0);l.y=Math.round(y-c.h/2);y-=c.h-tRing(l)*.9});tSync()}
@@ -897,23 +904,22 @@ function tPaint(c,z=1){const F=tFr(),H=F.h;c.setTransform(z,0,0,z,-F.x*z,0);c.fi
 function tRender(){const c=document.createElement('canvas');c.width=tFr().w;c.height=tFr().h;tPaint(c.getContext('2d'));return c}
 let tAltCv=null;
 function tDraw(){if(tDrawQ||page!=='thumb')return;tDrawQ=requestAnimationFrame(()=>{tDrawQ=0;const cv=$('tCv'),{w,h}=tFr(),v=tS.mode==='v',sm=$('tSm');if(cv.width!==w||cv.height!==h){cv.width=$('tGd').width=w;cv.height=$('tGd').height=h}if(sm.height!==(v?336:189)){sm.width=v?189:336;sm.height=v?336:189;sm.style.width=v?'106px':'168px';sm.style.height=v?'189px':'94px'}tPaint(cv.getContext('2d'));
- const put=(id,src)=>{const k=$(id),x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,k.width,k.height)};
- if(v){put('tSm',cv);tStripSoon()}else{if(!tDrag||!tAltCv)tAltCv=tOther(tRender);const al=$('tAl'),aw=Math.round(440*tAltCv.width/TH);if(al.width!==aw){al.width=aw;al.style.width=aw/2+'px'}
-  put('tAl',tAltCv);put('tSm',tS.mode==='yt'?cv:tAltCv)}tGuide();tWarn()})}
+ const put=(id,src)=>{const k=typeof id==='string'?$(id):id,x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,k.width,k.height)};
+ if(v){put('tSm',cv);tStripSoon()}else{if(!tDrag||!tAltCv)tAltCv=tOther(tRender);$('tAlW').querySelectorAll('[data-al]').forEach(b=>put(b.firstChild,tAltCv[b.dataset.al]));put('tSm',tS.mode==='yt'?cv:tAltCv.yt)}tGuide();tWarn()})}
 function tGuide(){const g=$('tGd').getContext('2d'),f=tFr(),yt=tS.mode==='yt';g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,TW,TVH);g.setTransform(1,0,0,1,-f.x,0);
  if(!tImg){g.fillStyle='#9aa1ad';g.font='44px "Microsoft JhengHei",sans-serif';g.textAlign='center';g.fillText('先放一張照片，或用影片畫面',960,120)}
  if(yt&&$('tGuide').checked){g.strokeStyle='#3ec6b0';g.lineWidth=5;g.setLineDash([22,14]);g.beginPath();g.moveTo(960,0);g.lineTo(960,TH);g.stroke();
   const[a,b,c,d]=TBADGE;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(a,b,c-a,d-b);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px "Microsoft JhengHei",sans-serif';g.fillText('影片時間',(a+c)/2,(b+d)/2+14)}
- if(tS.mode==='v'&&$('tGuide').checked){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,TVLOW,TW,TVH-TVLOW);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px "Microsoft JhengHei",sans-serif';g.fillText('這裡可能會被片名蓋住',960,TVLOW+170)}
+ if(tV()&&$('tGuide').checked){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,TVLOW,TW,TVH-TVLOW);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px "Microsoft JhengHei",sans-serif';g.fillText('這裡可能會被片名蓋住',960,TVLOW+170)}
  if(tDrag&&tDrag.snap){g.setLineDash([]);g.strokeStyle='#f0b44c';g.lineWidth=4;const x=yt?TLEFT:960;g.beginPath();g.moveTo(x,0);g.lineTo(x,f.h);g.stroke()}}
 /* 檢查一張圖的文字位置 */
-function tCheck(){const W=[],f=tFr(),yt=tS.mode==='yt',v=tS.mode==='v',N=yt?'橫版':v?'':'方版';tS.lines.forEach((l,i)=>{if(!l.t.trim())return;const b=tBox(l),n=N+'第 '+(i+1)+' 行';
+function tCheck(){const W=[],f=tFr(),yt=tS.mode==='yt',v=tV(),N=yt?'橫版':tS.mode==='v'?'':v?'直式':'方版';tS.lines.forEach((l,i)=>{if(!l.t.trim())return;const b=tBox(l),n=N+'第 '+(i+1)+' 行';
   if(b.x0<f.x-1||b.x1>f.x+f.w+1||b.y0<-1||b.y1>f.h+1)W.push(n+'超出圖片邊緣');
   else if(v&&b.y1>TVLOW+1)W.push(n+'太靠下面，可能會被片名蓋住');
   if(yt&&b.x1>TBADGE[0]&&b.x0<TBADGE[2]&&b.y1>TBADGE[1]&&b.y0<TBADGE[3])W.push(n+'會被右下角的影片時間蓋住')});return W}
-function tWarn(){const W=tCheck().concat(tOther(tCheck)||[],tGrp()?tOthW:[]);if(tS.mode==='v'&&tSrc&&tSrc.kind==='video'&&proj&&curOrig)W.push('直式會放大畫面，現在用的是低畫質小檔，會糊。請開著剪輯助手，按「✨ 換成原始檔的清晰畫面」');
+function tWarn(){const W=tCheck().concat(...Object.values(tOther(tCheck)),tGrp()?tOthW:[]);if(tSrc&&tSrc.kind==='video'&&proj&&curOrig)W.push('直式會放大畫面，現在用的是低畫質小檔，會糊。請開著剪輯助手，按「✨ 換成原始檔的清晰畫面」');
  if(tMiss.length)W.push('「'+tFont().n+'」沒有這些字：'+tMiss.join('、')+'。會變成別的字體，建議換一個字型');if(tFontErr)W.push(tFontErr);
- const m=$('tMsg');m.style.color=W.length?'var(--warn)':'var(--accent)';m.textContent=W.length?'⚠️ '+W.join('；'):tS.lines.some(l=>l.t.trim())?(tS.mode==='v'?'✅ 文字都完整，沒有被切掉或蓋住':'✅ 兩張的文字都完整，沒有被切掉或蓋住'):''}
+ const m=$('tMsg');m.style.color=W.length?'var(--warn)':'var(--accent)';m.textContent=W.length?'⚠️ '+W.join('；'):tS.lines.some(l=>l.t.trim())?(tS.mode==='v'?'✅ 文字都完整，沒有被切掉或蓋住':'✅ 三張的文字都完整，沒有被切掉或蓋住'):''}
 
 /* ---- 控制項 ---- */
 function tLinesUI(){$('tLines').innerHTML=tS.lines.map((l,i)=>'<div'+(i?' style="margin-top:12px"':'')+'><label for="tT'+i+'">第 '+(i+1)+' 行</label><input type="text" id="tT'+i+'" maxlength="24" placeholder="'+['例如：香篆怎麼做','可以留空','可以留空'][i]+'"><div class="chs" id="tC'+i+'"></div><label for="tZ'+i+'">大小：<span id="tZV'+i+'"></span></label><input type="range" id="tZ'+i+'" min="50" max="420"></div>').join('');
@@ -940,12 +946,12 @@ function tFontUI(){$('tFonts').innerHTML=TFONTS.map(f=>'<button data-f="'+f.k+'"
 $('tLic').innerHTML='9 套字型都採用 SIL 開放字型授權（OFL），可以免費商用；不能單獨販售字型檔。<br>'+TFONTS.map(f=>'<a style="color:var(--accent)" target="_blank" rel="noopener" href="'+(f.src||'https://fonts.google.com/specimen/'+f.f.replace(/ /g,'+'))+'">'+f.n+'</a>').join('、');
 $('tGuide').onchange=tDraw;
 $('tAuto').onclick=()=>{tS.auto=true;tBlk0();tS.tilt=Math.max(-3,Math.min(3,tS.tilt));tLayout();tDraw()};
-$('tDef').onclick=()=>{const v=tS.mode==='v';if(!confirm(v?'回到預設樣式：思源宋體，顏色跟長片一樣，並重新排好。\n文字和照片會保留。':'回到預設樣式：思源宋體、深咖啡米白，並重新排好。\n文字、重點字和照片會保留。'))return;Object.assign(tS,TDEF);tS.cus=null;if(v){tS.fp=tS.fs=true;tS.ls=null;tS.own=false;tBlk0();tFollow()}[tS,tS.alt].forEach(x=>{if(x){x.auto=true;x.tilt=0}});tAllUI();tRelay();tUseFont();tDraw()};
+$('tDef').onclick=()=>{const v=tS.mode==='v';if(!confirm(v?'回到預設樣式：思源宋體，顏色跟長片一樣，並重新排好。\n文字和照片會保留。':'回到預設樣式：思源宋體、深咖啡米白，並重新排好。\n文字、重點字和照片會保留。'))return;Object.assign(tS,TDEF);tS.cus=null;if(v){tS.fp=tS.fs=true;tS.ls=null;tS.own=false;tBlk0();tFollow()}[tS,...Object.values(tS.alts||{})].forEach(x=>{x.auto=true;x.tilt=0;if(x.k)Object.assign(x,{ox:0,oy:0,k:[1,1,1]})});tAllUI();tRelay();tUseFont();tDraw()};
 function tAllUI(){tModeUI();tLastUI();tLinesUI();tPalUI();tFontUI()}
 /* 標題通常太長：取到第一個問號或冒號；還是太長就只取逗號前面，太短再往後接。逗號當成分行的位置 */
 function tHead(t){t=t.trim();const m=t.match(/^[^？?！!：:｜|。]{3,}[？?！!]?/),n=x=>Array.from(x).length;let h=m?m[0]:t;if(n(h)>15){const q=h.split(/[，,]/);h=q.shift();while(q.length&&n(h)<5)h+=' '+q.shift()}return Array.from(h.replace(/[，,]\s*/g,' ').trim()).slice(0,20)}
 /* 回傳每行的字數；橫版一行字少才大，所以分成三行 */
-function tBreaks(c,m){const n=c.length,k=m==='yt'?(n<=4?1:n<=7?2:3):n<=5?1:m==='v'&&n>10?3:2,out=[];let from=0;
+function tBreaks(c,m){const n=c.length,k=m==='yt'?(n<=4?1:n<=7?2:3):n<=5?1:(m==='v'||m==='lv')&&n>10?3:2,out=[];let from=0;
  for(let r=k;r>1;r--){let at=from+Math.ceil((n-from)/r);const pick=(D,re)=>{for(const d of D){const i=at+d;if(i>from+1&&i<n-1&&re.test(c[i])){at=i;return true}}};pick([0,1,-1,2,-2,3,-3],/ /)||pick([0,1,-1,2,-2],/[才就會要最不為怎可用]/);out.push(at-from);from=at}
  out.push(n-from);return out}
 function tFill(c,st){let i=0;const N=tBreaks(c,tS.mode);tS.lines=[0,1,2].map(k=>{let a=i,b=i+(N[k]||0);i=b;while(a<b&&c[a]===' ')a++;while(b>a&&c[b-1]===' ')b--;const l=tLine();l.t=c.slice(a,b).join('');l.s=c.slice(a,b).map((_,j)=>st[a+j]||0);return l});tS.auto=true}
@@ -957,25 +963,22 @@ function tPush(){const{c,st}=tFlat(tS.lines);tOther(()=>{const a=tFlat(tS.lines)
    N=[];let from=0,put=-1;len.forEach((n,i)=>{const to=from+n,del=Math.max(0,Math.min(to,a.length-q)-Math.max(from,p));if(put<0&&n&&p<=to)put=i;N.push(n-del);from=to});N[Math.max(0,put)]+=c.length-p-q}
   let i=0;tS.lines.forEach((l,k)=>{const n=N[k]||0;l.t=c.slice(i,i+n).join('');l.s=st.slice(i,i+n);i+=n})})}
 /* 短片用剪輯區的片段名稱，長片用發布頁的標題 */
-function tPid(){return tItem==='longv'?'long':tItem}
-function tName(){const c=clips.find(x=>String(x.id)===tItem);return(c&&(c.title||'').trim())||textOf(tPid(),'yt','title')||draftOf(tPid(),'yt','title')||''}
+function tName(){const c=clips.find(x=>String(x.id)===tItem);return(c&&(c.title||'').trim())||textOf(tItem,'yt','title')||draftOf(tItem,'yt','title')||''}
 /* 剪輯區改了短片名稱：標題沒有自己改過就換新的，改過就只提醒 */
-function tRename(quiet){if(tS.mode!=='v')return;const nm=tName(),old=tS.nm===undefined?textOf(tPid(),'yt','title'):tS.nm,z=a=>a.join('').replace(/ /g,''),now=z(tFlat(tS.lines).c);if(!nm||nm===old||!now)return;const same=now===z(tHead(nm)),mine=now!==z(tHead(old||''));
+function tRename(quiet){if(tS.mode!=='v')return;const nm=tName(),old=tS.nm===undefined?textOf(tItem,'yt','title'):tS.nm,z=a=>a.join('').replace(/ /g,''),now=z(tFlat(tS.lines).c);if(!nm||nm===old||!now)return;const same=now===z(tHead(nm)),mine=now!==z(tHead(old||''));
  if(quiet){if(!same&&!mine){tS.nm=nm;tFill(tHead(nm),[]);tFollow()}return}tS.nm=nm;if(same)return;
- if(!mine){tSetTitle();toast((tItem==='longv'?'影片標題改了':'短片改名了')+'，圖上的標題已經換成新的')}else toast((tItem==='longv'?'影片標題改了':'短片改名了')+'。圖上的標題你自己改過，所以沒有動；要換成新名稱請按「帶入影片標題」')}
+ if(!mine){tSetTitle();toast('短片改名了，標題已經換成新的')}else toast('短片改名了。標題你自己改過，所以沒有動；要換成新名稱請按「帶入影片標題」')}
 function tSetTitle(){const t=tName();if(!t)return false;const c=tHead(t);if(tS.mode==='v'){tS.nm=t;tS.own=false}tFill(c,[]);tFollow();tOther(()=>tFill(c,[]));tLinesUI();tRelay();tUseFont();return true}
 $('tTitle').onclick=()=>{if(!tSetTitle())toast('還沒有影片標題可以帶入');tDraw()};
-/* 換成編輯另一張：把兩張各自的設定對調 */
-const TMK=['lines','auto','zoom','px','py','tilt'];
-function tSetMode(m){if(m===tS.mode||!tS.alt)return;const now={};TMK.forEach(k=>now[k]=tS[k]);const old=tS.alt;Object.assign(tS,old);tS.alt=now;tS.mode=m;tAltCv=null;tModeUI();tLinesUI();tSync();tDraw()}
-function tModeUI(){const yt=tS.mode==='yt',v=tS.mode==='v';['tModeT','tModeR','tAlW','tModeH'].forEach(i=>$(i).style.display=v?'none':'');$('tBox').classList.toggle('v',v);$('tSmN').textContent=v?'縮小後的樣子':'YouTube 手機列表上的大小';tItemUI();document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===tS.mode);b.setAttribute('aria-pressed',b.dataset.m===tS.mode)});$('tBox').classList.toggle('sq',tS.mode==='sq');$('tAlN').textContent=yt?'方版（點一下改這張）':'YT 橫版（點一下改這張）';$('tAuto').textContent=yt?'自動排好（撐滿左側）':v?'自動排好（避開最下面）':'自動排好（放中間）';tHint();tShUI()}
+/* 換成編輯另一張：把現在這張的設定收起來，換上那張的 */
+const TMK=['lines','auto','zoom','px','py','tilt','ox','oy','k'];
+function tSetMode(m){if(m===tS.mode||!tS.alts||!tS.alts[m])return;const now={};TMK.forEach(k=>now[k]=tS[k]);const old=tS.alts[m];delete tS.alts[m];tS.alts[tS.mode]=now;Object.assign(tS,old);tS.mode=m;tAltCv=null;tModeUI();tLinesUI();tSync();tDraw()}
+function tModeUI(){const yt=tS.mode==='yt',v=tS.mode==='v';['tModeT','tModeR','tAlW','tModeH'].forEach(i=>$(i).style.display=v?'none':'');$('tBox').classList.toggle('v',tV());$('tSmN').textContent=v?'縮小後的樣子':'YouTube 手機列表上的大小';tItemUI();document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===tS.mode);b.setAttribute('aria-pressed',b.dataset.m===tS.mode)});$('tBox').classList.toggle('sq',tS.mode==='sq');if(tS.alts)$('tAlW').innerHTML=Object.keys(TLN).filter(m=>m!==tS.mode).map(m=>'<div><span>'+TLN[m]+'（點一下改這張）</span><button class="alb" data-al="'+m+'" aria-label="改'+TLN[m]+'"><canvas width="'+(m==='lv'?'248" height="440" style="width:124px;height:220px':m==='yt'?'440" height="248" style="width:220px;height:124px':'440" height="440" style="width:220px;height:220px')+'"></canvas></button></div>').join('');$('tAlW').querySelectorAll('button').forEach(b=>b.onclick=()=>tSetMode(b.dataset.al));$('tAuto').textContent=yt?'自動排好（撐滿左側）':tV()?'自動排好（避開最下面）':'自動排好（放中間）';tHint();tShUI()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tSetMode(b.dataset.m));
-$('tAlB').onclick=()=>tSetMode(tS.mode==='yt'?'sq':'yt');
 /* ---- 選影片：長片和每支短片各有自己的文字、照片和設定 ---- */
-function tItems(){const L=proj?pubItems():[{id:'long',kind:'長片',title:'YT 橫版＋方版'}];if(!L.some(x=>x.id!=='long'))L.push({id:'short',kind:'短片',title:'直式封面'});L.splice(1,0,{id:'longv',kind:'長片',title:'直式'});return L}
-/* longv＝長片的直式圖：和短片一樣是 v 版型，但不加入短片的共用設定 */
-function tIsS(id){return id!=='long'&&id!=='longv'}
-function tItemUI(){$('tItems').innerHTML=tItems().map(x=>'<button class="sm'+(x.id===tItem?' on':'')+'" data-it="'+esc(x.id)+'" aria-pressed="'+(x.id===tItem)+'">'+(x.id==='long'?'▶ 長片（橫版＋方版）':x.id==='longv'?'📱 長片（直式）':'📱 短片｜'+esc(x.title))+'</button>').join('');
+function tItems(){const L=proj?pubItems():[{id:'long',kind:'長片',title:'三張標題圖'}];if(!L.some(x=>x.id!=='long'))L.push({id:'short',kind:'短片',title:'直式封面'});return L}
+function tIsS(id){return id!=='long'}
+function tItemUI(){$('tItems').innerHTML=tItems().map(x=>'<button class="sm'+(x.id===tItem?' on':'')+'" data-it="'+esc(x.id)+'" aria-pressed="'+(x.id===tItem)+'">'+(x.id==='long'?'▶ 長片':'📱 短片｜'+esc(x.title))+'</button>').join('');
  $('tItems').querySelectorAll('button').forEach(b=>b.onclick=()=>tGo(b.dataset.it))}
 function tGo(id){if(id!==tItem){tPickItem(id);openThumb()}}
 function tPickItem(id){const share=tShOn(),own=!share||!tIsS(tItem)||tS.pic;if(share&&tIsS(tItem))tShKeep();tStash.set(tItem,{S:tS,img:own?tImg:null,src:own?tSrc:null});
@@ -1002,7 +1005,7 @@ function tOwnPic(){if(!tGrp()||tS.pic||!tImg||tItem===tShorts()[0].id)return;tSh
 function tPicUI(){const g=tGrp()&&tShorts().length>1,f=g&&tItem===tShorts()[0].id;$('tPicR').style.display=g&&tImg?'':'none';$('tFol').style.display=tS.pic?'':'none';$('tPicN').textContent=tS.pic?'這支用自己選的畫面':f?'其他短片預設沿用這個畫面':'目前沿用第一支的畫面，另選畫面只會改這一支';$('tClip').style.display=clips.some(x=>String(x.id)===tItem)?'':'none'}
 $('tFol').onclick=()=>{if(!tS.pic||!tShr||!tShr.img)return;if(tImg&&tImg.close)tImg.close();tS.pic=false;tVid=null;tWant=null;tBusy=tFirst=false;tVidShow(false);tShIn();tSync();tHdBtn();tPicUI();tDraw()};
 $('tClip').onclick=()=>{const c=clips.find(x=>String(x.id)===tItem);if(c)tSeekTo(c.start+.5)};
-function tBlk0(){if(tS.mode==='v')Object.assign(tS,{ox:0,oy:0,k:[1,1,1]})}
+function tBlk0(){if(tV())Object.assign(tS,{ox:0,oy:0,k:[1,1,1]})}
 /* 各行分開拖過的舊排法，換成「整組移動量＋每行倍數」，別支短片才能套用 */
 function tToBlock(){if(tS.auto)return;const L=tS.lines.filter(l=>l.t.trim());tS.auto=true;tBlk0();if(!L.length)return;const B=L.map(tBox),z=L.map(l=>l.size),y=Math.max(...B.map(b=>b.y1)),x=L.reduce((a,l)=>a+l.x,0)/L.length;
  tLayout();L.forEach((l,i)=>tS.k[i]=z[i]/l.base);tS.ox=Math.abs(x-960)<14?0:Math.round(x-960);tLayout();tS.oy=Math.round(y-Math.max(...L.map(l=>tBox(l).y1)));tLayout()}
@@ -1052,22 +1055,22 @@ function tHdBtn(){$('tHd').style.display=tLow().length&&proj&&curOrig?'':'none'}
 function tLow(){const L=[],add=(who,s)=>{if(s&&s.kind==='video')L.push({who,t:s.t})};if(!tGrp()){add(tItem,tSrc);return L}add('*',tBase().src);tShorts().forEach(x=>{const me=x.id===tItem,h=me?{S:tS,src:tSrc}:tStash.get(x.id);if(h&&h.S.pic)add(x.id,h.src)});return L}
 /* 上次的設定：每次存檔記一份，換影片也能套用；不含文字和照片 */
 function tLastGet(){try{return JSON.parse(localStorage.getItem('cuttool-tlast')||'null')}catch(e){return null}}
-function tLastSet(){const one=()=>({tilt:tS.tilt,auto:tS.auto,blk:tS.mode==='v'?{ox:tS.ox,oy:tS.oy,k:[...tS.k]}:undefined,lines:tS.lines.map(l=>{const n=tChars(l).length,b=tBox(l);return{size:l.size,x:l.x,y:l.y,x0:b.x0,w:b.w,on:n>0,st:n&&tChars(l).every((_,i)=>(l.s[i]||0)===(l.s[0]||0))?l.s[0]||0:0}})}),me=tItem==='longv'?'lv':tS.mode;
- const o={pal:tPal(),cus:!!tS.cus,font:tS.font,key:tS.key,out:tS.out,shade:tS.shade,m:Object.assign({},(tLastGet()||{}).m)};o.m[me]=one();if(tS.alt)o.m[me==='yt'?'sq':'yt']=tOther(one);try{localStorage.setItem('cuttool-tlast',JSON.stringify(o))}catch(e){}tLastUI()}
+function tLastSet(){const one=()=>({tilt:tS.tilt,auto:tS.auto,blk:tV()?{ox:tS.ox,oy:tS.oy,k:[...tS.k]}:undefined,lines:tS.lines.map(l=>{const n=tChars(l).length,b=tBox(l);return{size:l.size,x:l.x,y:l.y,x0:b.x0,w:b.w,on:n>0,st:n&&tChars(l).every((_,i)=>(l.s[i]||0)===(l.s[0]||0))?l.s[0]||0:0}})}),me=tS.mode;
+ const o={pal:tPal(),cus:!!tS.cus,font:tS.font,key:tS.key,out:tS.out,shade:tS.shade,m:Object.assign({},(tLastGet()||{}).m)};o.m[me]=one();Object.assign(o.m,tOther(one));try{localStorage.setItem('cuttool-tlast',JSON.stringify(o))}catch(e){}tLastUI()}
 function tLastUI(){$('tLast').disabled=!tLastGet();$('tLast').title=tLastGet()?'':'存過一次標題圖之後就能用'}
 $('tLast').onclick=async()=>{const o=tLastGet();if(!o)return;const M=o.m||{[o.mode]:{tilt:o.tilt,auto:o.auto,lines:o.lines}};/* v2.6 只記一種版型 */
  ['key','out','shade'].forEach(k=>tS[k]=o[k]);if(TFONTS.some(f=>f.k===o.font))tS.font=o.font;
  if(o.cus||!TPALS.concat(tMine).some(p=>p.id===o.pal.id))tS.cus=Object.assign({},o.pal);else{tS.cus=null;tS.pal=o.pal.id}
  try{await tFontFile(tFont());await document.fonts.load(tFont().w+' 60px "'+tFont().f+'"',tS.lines.map(l=>l.t).join('')||'香')}catch(e){}
  /* 整行同色的設定以橫版為準，再同步到方版 */
- const v=tS.mode==='v',vk=tItem==='longv'?'lv':'v',tint=()=>{const q=v?M[vk]:M.yt||M.sq;if(q)q.lines.forEach((z,i)=>{const l=tS.lines[i];if(z.st&&l&&l.t)l.s=tChars(l).map(()=>z.st)})};
+ const v=tS.mode==='v',tint=()=>{const q=v?M.v:M.yt||M.sq||M.lv;if(q)q.lines.forEach((z,i)=>{const l=tS.lines[i];if(z.st&&l&&l.t)l.s=tChars(l).map(()=>z.st)})};
  const was=tS.mode;if(!v)tSetMode(M.yt?'yt':'sq');tint();tPush();tSetMode(was);
  /* 沿用位置和大小；這次的字比較長時縮到不超過上次的寬度，橫版對齊左邊 */
- const pos=()=>{const v=M[tS.mode==='v'?vk:tS.mode];if(!v)return;tS.tilt=v.tilt;tS.auto=v.auto;tBlk0();if(v.blk)Object.assign(tS,tCopy(v.blk));if(!v.auto)v.lines.forEach((q,i)=>{const l=tS.lines[i];if(!l||!q.on)return;l.size=q.size;l.x=q.x;l.y=q.y;const w=tBox(l).w;if(l.t&&w>q.w)l.size=Math.max(50,Math.floor(q.size*q.w/w));if(tS.mode==='yt')l.x=Math.round(q.x0+tBox(l).w/2)})};
- pos();tOther(pos);if(v){const c=JSON.stringify;tS.fp=tS.pal===tLg.pal&&c(tS.cus)===c(tLg.cus);if(M[vk])tS.fs=tS.lines.filter(l=>l.t.trim()).every((l,i)=>tChars(l).every((_,k)=>(l.s[k]||0)===tLg.st[i?1:0]));else tFollow();if(tGrp())tToBlock()}tAllUI();tRelay();tSync();tUseFont();tDraw();toast('已套用上次的設定')};
+ const pos=()=>{const v=M[tS.mode];if(!v)return;tS.tilt=v.tilt;tS.auto=v.auto;tBlk0();if(v.blk)Object.assign(tS,tCopy(v.blk));if(!v.auto)v.lines.forEach((q,i)=>{const l=tS.lines[i];if(!l||!q.on)return;l.size=q.size;l.x=q.x;l.y=q.y;const w=tBox(l).w;if(l.t&&w>q.w)l.size=Math.max(50,Math.floor(q.size*q.w/w));if(tS.mode==='yt')l.x=Math.round(q.x0+tBox(l).w/2)})};
+ pos();tOther(pos);if(v){const c=JSON.stringify;tS.fp=tS.pal===tLg.pal&&c(tS.cus)===c(tLg.cus);if(M.v)tS.fs=tS.lines.filter(l=>l.t.trim()).every((l,i)=>tChars(l).every((_,k)=>(l.s[k]||0)===tLg.st[i?1:0]));else tFollow();if(tGrp())tToBlock()}tAllUI();tRelay();tSync();tUseFont();tDraw();toast('已套用上次的設定')};
 
 /* ---- 照片與影片畫面 ---- */
-function tSetImg(im,src,keep){if(tImg&&tImg!==im&&tImg.close)tImg.close();tImg=im;tSrc=src;if(!keep){tS.zoom=tS.mode==='yt'?120:100;tS.px=tS.mode==='yt'?0:.5;tS.py=.5;if(tS.alt)Object.assign(tS.alt,tS.mode==='yt'?{zoom:100,px:.5,py:.5}:{zoom:120,px:0,py:.5});tSync()}tHdBtn();tPicUI();tDraw()}
+function tSetImg(im,src,keep){if(tImg&&tImg!==im&&tImg.close)tImg.close();tImg=im;tSrc=src;if(!keep){Object.assign(tS,tCrop(tS.mode));for(const m in tS.alts||{})Object.assign(tS.alts[m],tCrop(m));tSync()}tHdBtn();tPicUI();tDraw()}
 async function tPhoto(f){try{const im=await createImageBitmap(f);tVidShow(false);tOwnPic();tSetImg(im,{kind:'photo'})}catch(e){alert('這張圖片打不開，請換成 JPG 或 PNG。')}}
 $('tPick').onclick=()=>$('tFile').click();$('tFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)tPhoto(f)};
 function tVidShow(on){$('tVidBox').style.display=on?'':'none';$('tNow').classList.toggle('on',on)}
@@ -1110,18 +1113,17 @@ async function tHdDone(){const h=tHdFor;tHdFor=null;if(!h||h.proj!==proj)return;
 /* ---- 存檔 ---- */
 /* 手機上傳 YouTube 的標題圖上限是 2 MB，超過就降一點品質 */
 async function tJpg(cv,max){let b=null;for(const q of[.93,.88,.82,.74,.65]){b=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(!max||b.size<=max)break}return b}
-function tHint(){if(tItem==='longv'){$('tSave').textContent=proj?'💾 儲存長片直式標題圖':'⬇ 下載長片直式標題圖';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'畫面、文字位置和大小自己調，不會影響橫版、方版和短片；顏色預設跟著長片。';return}
- if(tS.mode==='v'){$('tSave').textContent=proj?'💾 儲存短片封面（直式）':'⬇ 下載短片封面（直式）';if(proj&&tShorts().length>1&&tGrp())$('tSave').textContent='只存現在這一支';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'上傳：電腦版 YouTube 工作室 → 內容 → Shorts → 點這支短片 → 縮圖。';return}
- $('tSave').textContent=proj?'💾 儲存 YT＋方版（兩張一起）':'⬇ 下載 YT＋方版（兩張一起）';$('tSaveHint').textContent=proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。橫版給 YouTube，方版給脆和 FB。':'還沒開啟專案，圖片會下載到這台裝置。瀏覽器問能不能下載多個檔案時，請按允許。'}
+function tHint(){if(tS.mode==='v'){$('tSave').textContent=proj?'💾 儲存短片封面（直式）':'⬇ 下載短片封面（直式）';if(proj&&tShorts().length>1&&tGrp())$('tSave').textContent='只存現在這一支';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'上傳：電腦版 YouTube 工作室 → 內容 → Shorts → 點這支短片 → 縮圖。';return}
+ $('tSave').textContent=proj?'💾 儲存三張標題圖':'⬇ 下載三張標題圖';$('tSaveHint').textContent=proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。會有橫版、方版、直式各一張。':'還沒開啟專案，圖片會下載到這台裝置。瀏覽器問能不能下載多個檔案時，請按允許。'}
 $('tSave').onclick=async()=>{const P=proj,st=tS,im=tImg,sr=tSrc,t=P?tKey(P):'';if(!tImg){toast('請先放一張照片，或用影片畫面');return}$('tSave').disabled=true;try{
   if(tFontErr&&!confirm('字型沒有下載成功，現在存會是內建的字。還是要存嗎？'))return;
-  const me=tRender(),al=tOther(tRender),n=(P?base(curOrig||$('oVideo').value||P.name):'影片')+(tItem==='longv'?'':tSuf())+'_標題圖';
-  const out=al?[['_YT.jpg',tS.mode==='yt'?me:al],['_正方形.jpg',tS.mode==='yt'?al:me]]:[['_直式.jpg',me]];for(const o of out)o[1]=await tJpg(o[1],2e6);
+  const me=tRender(),al=tOther(tRender),n=(P?base(curOrig||$('oVideo').value||P.name):'影片')+tSuf()+'_標題圖';
+  al[tS.mode]=me;const out=[['_YT.jpg',al.yt],['_正方形.jpg',al.sq],['_直式.jpg',al.lv||al.v]].filter(o=>o[1]);for(const o of out)o[1]=await tJpg(o[1],2e6);
   if(P){for(const[x,b]of out)await writeTo(P,TDIR+'/'+n+x,b);
    if(tGrp()){const b=tBase(),own=!!st.pic;await tSaveShared(P,tKey(P,'_shorts'),b.img,tShP(),b.src);if(own)await tSavePic(P,t,im);await writeTo(P,t+'.json',tJson(st,sr,!own));toast('已存到 '+TDIR)}else{
    const c=document.createElement('canvas');const k=Math.min(1,3840/im.width);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-   await writeTo(P,t+'_photo.jpg',await tJpg(c));await writeTo(P,t+'.json',JSON.stringify({v:1,state:st,src:sr,savedAt:new Date().toISOString()},null,1));toast(out.length>1?'兩張都存到 '+TDIR+' 了':'已存到 '+TDIR)}}
-  else{const dl=(b,m)=>{const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=m;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(x.href);x.remove()},4000)};out.forEach(([x,b],i)=>setTimeout(()=>dl(b,n+x),i*600));toast(out.length>1?'已下載兩張圖':'已下載')}
+   await writeTo(P,t+'_photo.jpg',await tJpg(c));await writeTo(P,t+'.json',JSON.stringify({v:1,state:st,src:sr,savedAt:new Date().toISOString()},null,1));toast(out.length>1?'三張都存到 '+TDIR+' 了':'已存到 '+TDIR)}}
+  else{const dl=(b,m)=>{const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=m;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(x.href);x.remove()},4000)};out.forEach(([x,b],i)=>setTimeout(()=>dl(b,n+x),i*600));toast(out.length>1?'已下載三張圖':'已下載')}
   tLastSet();
  }catch(e){alert('存檔失敗：'+e.message)}finally{$('tSave').disabled=false}};
 function tSuf(){return tItem==='long'?'':'_'+tItem}
@@ -1131,9 +1133,9 @@ function resetThumb(){if(tShr&&tShr.img&&tShr.img!==tImg&&tShr.img.close)tShr.im
 async function openThumb(){if(!tItems().some(x=>x.id===tItem))tPickItem('long');tHint();const k=proj?proj.name+'|'+curOrig:'',id=tItem,rk=k+'|'+id;
  if(proj&&curOrig!==null&&tGrp()){tProj=k;if(!await tOpenShared(proj,id))return;if(id!==tItem)return}
  else if(proj&&curOrig!==null&&!tRead.has(rk)){tProj=k;tRead.add(rk);const P=proj,key=tKey(P),j=await readTxt(P,key+'.json');if(P!==proj)return;if(id!==tItem){tRead.delete(rk);return}const typed=tImg||tS.lines.some(l=>l.t.trim());
-  if(j&&!typed){try{const d=JSON.parse(j);const im=await createImageBitmap(await (await fileH(P,(d.shared?tKey(P,'_shorts'):key)+'_photo.jpg')).getFile());if(P!==proj||tProj!==k)return;if(id!==tItem){tRead.delete(rk);im.close();return}tS=tFix(d.state);tPush();tAltCv=null;tSetImg(im,Object.assign({},d.src,{kind:d.src&&d.src.kind==='video'?'video':'photo'}),true);if(!tLastGet())tLastSet();toast('已讀回上次的標題圖')}catch(e){}}
+  if(j&&!typed){try{const d=JSON.parse(j);const im=await createImageBitmap(await (await fileH(P,(d.shared?tKey(P,'_shorts'):key)+'_photo.jpg')).getFile());if(P!==proj||tProj!==k)return;if(id!==tItem){tRead.delete(rk);im.close();return}tS=tFix(d.state);if(!d.state.alts){/* v2.10 短暫把直式另外存，位置接過來 */const z=await readTxt(P,key.replace(/_thumb$/,'_longv_thumb')+'.json').catch(()=>null);if(P!==proj||tProj!==k)return;if(id!==tItem){tRead.delete(rk);im.close();return}if(z&&tS.alts){try{const y=JSON.parse(z).state,x=tS.alts.lv;TMK.forEach(q=>{if(y[q]!==undefined)x[q]=y[q]})}catch(e){}}}tPush();tAltCv=null;tSetImg(im,Object.assign({},d.src,{kind:d.src&&d.src.kind==='video'?'video':'photo'}),true);if(!tLastGet())tLastSet();toast('已讀回上次的標題圖')}catch(e){}}
   else if(!typed)tSetTitle()}
- if(tS.mode==='v'){const g=await tReadLong();if(id!==tItem)return;tLg=g;tFollow();tRename();if(tItem==='longv'&&!tImg){const h=tStash.get('long');let g=null;if(h&&h.img)g={im:await createImageBitmap(h.img),src:h.src};else if(proj&&curOrig!==null)g=await tReadPic(proj,'');if(g){if(id!==tItem||tImg){g.im.close();return}tSetImg(g.im,Object.assign({},g.src))}}
+ if(tS.mode==='v'){const g=await tReadLong();if(id!==tItem)return;tLg=g;tFollow();tRename();
   if(tIsS(tItem)&&!tShOn()&&!tImg&&tShr&&tShr.img){const c=tShr,im=await createImageBitmap(c.img);if(id!==tItem||tImg){im.close();return}Object.assign(tS,tCopy(c.p));tFollow();tSetImg(im,c.src,true)}}
  tAllUI();tSync();tUseFont();tDraw()}
 </script>
