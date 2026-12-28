@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.9.1</title>
+<title>剪輯清單工具 v2.10</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -135,7 +135,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.9.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.10</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -168,6 +168,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
  <div id="pbTable" class="ptw"></div>
  <h2 style="margin-top:18px">文案</h2>
  <div id="pbNote" class="hint"></div>
+ <div id="afState" class="hint" style="margin-top:6px"></div>
  <div id="pbItems" class="row"></div>
  <div id="pbCards" class="cards"></div>
  <details style="margin-top:14px"><summary>⚙️ 店家資料和平台連結（填一次就會記住）</summary>
@@ -328,7 +329,7 @@ function fmt(t,dec=1){if(!isFinite(t))t=0;const k=Math.pow(10,dec);t=Math.round(
 function srtT(t){t=Math.max(0,t);const ms=Math.round(t*1000);const h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+','+String(ms%1000).padStart(3,'0')}
 function parseSrt(txt){const out=[];txt.replace(/\r/g,'').trim().split(/\n\s*\n/).forEach(b=>{const L=b.split('\n');const i=L.findIndex(l=>l.includes('-->'));if(i<0)return;const m=L[i].match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);if(!m)return;const a=+m[1]*3600+ +m[2]*60+ +m[3]+ +m[4]/1000,e=+m[5]*3600+ +m[6]*60+ +m[7]+ +m[8]/1000;const t=L.slice(i+1).join('\n').trim();if(t)out.push({s:a,e:e,t:t})});return out}
 function dlBrowser(name,text,crlf,raw){if(!raw&&/\.bat$/i.test(name))text=batFix(text);const blob=new Blob([crlf?text.replace(/\r?\n/g,'\r\n'):text],{type:'application/octet-stream'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function store(){if(proj&&data)schedSave();try{if(data){localStorage.setItem(skey(),JSON.stringify(cuts));localStorage.setItem('cuttool:'+(data.video||''),JSON.stringify(cuts.map(c=>[c.start,c.end,c.checked])));localStorage.setItem('cuttool-clips:'+(data.video||''),JSON.stringify(clips.map(c=>[c.id,c.start,c.end,c.checked,c.title])))}}catch(e){}}
+function store(){afSoon();if(proj&&data)schedSave();try{if(data){localStorage.setItem(skey(),JSON.stringify(cuts));localStorage.setItem('cuttool:'+(data.video||''),JSON.stringify(cuts.map(c=>[c.start,c.end,c.checked])));localStorage.setItem('cuttool-clips:'+(data.video||''),JSON.stringify(clips.map(c=>[c.id,c.start,c.end,c.checked,c.title])))}}catch(e){}}
 function restoreClips(){try{const s=localStorage.getItem('cuttool-clips:'+(data.video||''));if(!s)return;JSON.parse(s).forEach(x=>{const c=clips.find(k=>k.id===x[0]);if(c){c.start=x[1];c.end=x[2];c.checked=x[3];c.title=x[4]}})}catch(e){}}
 function skey(){return data.listId?'cuttool3:'+(data.video||'')+':'+data.listId:'cuttool2:'+(data.video||'')}
 function restore(){try{const s2=localStorage.getItem(skey());if(s2){const a=JSON.parse(s2);if(Array.isArray(a)&&a.length){cuts=a;cuts.sort((x,y)=>x.start-y.start);return true}}
@@ -711,32 +712,37 @@ const YTSUB=[['yt_zhsub','中文字幕'],['yt_entitle','英文標題'],['yt_ende
 const COLS=[PLAT[0]].concat(YTSUB,PLAT.slice(1));
 const FIELDS=[['yt','YouTube',[['title','標題',100],['desc','說明（含章節）',5000],['title_en','英文標題',100],['desc_en','英文說明',5000]]],['social','FB・IG・TikTok 共用',[['text','貼文',2200]]],['threads','脆',[['text','貼文',500]]]];
 const SHOP=[['shop_en','店名英文'],['address','地址'],['address_en','地址（英文）'],['line','LINE'],['website','官網網址']];
-let pubDraft=null,pubLog=newLog(),logOk=true,logT=null,logP=Promise.resolve(),logFile='',pubItem='long',page='cut',shop={},links={};
+let music=[],pubDraft=null,pubLog=newLog(),logOk=true,logT=null,logP=Promise.resolve(),logFile='',pubItem='long',page='cut',shop={},links={};
 try{shop=JSON.parse(localStorage.getItem('cuttool-shop')||'{}')||{};links=JSON.parse(localStorage.getItem('cuttool-links')||'{}')||{}}catch(e){}
 function newLog(){return{status:{},links:{},edits:{}}}
 function setPage(p){page=p;['colL','colR'].forEach(i=>$(i).style.display=p==='cut'?'':'none');$('pagePub').style.display=p==='pub'?'':'none';$('navCut').classList.toggle('on',p==='cut');$('navPub').classList.toggle('on',p==='pub');$('pageThumb').style.display=p==='thumb'?'':'none';$('navThumb').classList.toggle('on',p==='thumb');if(p==='pub'){vid.pause();renderPub()}if(p==='thumb'){vid.pause();openThumb()}scrollTo(0,0)}
 $('navCut').onclick=()=>setPage('cut');$('navPub').onclick=()=>setPage('pub');$('navThumb').onclick=()=>setPage('thumb');
 function logName(){return base(curOrig||$('oVideo').value||'video')+'_publish_log.json'}
-function schedLog(){if(!proj||!logOk)return;clearTimeout(logT);logT=setTimeout(saveLog,600)}
+function schedLog(){afSoon();if(!proj||!logOk)return;clearTimeout(logT);logT=setTimeout(saveLog,600)}
 function saveLog(){clearTimeout(logT);logT=null;if(!proj||!logOk)return logP;const P=proj,n=logFile||'data/'+logName(),txt=JSON.stringify(Object.assign({},pubLog,{savedAt:new Date().toISOString()}),null,1);
  return logP=logP.then(async()=>{try{await writeTo(P,n,txt)}catch(e){toast('⚠️ 發布紀錄沒有存成功：'+e.message)}})}
-function resetPub(){clearTimeout(logT);logT=null;pubDraft=null;pubLog=newLog();logOk=true;pubItem='long';loaded.log='';logFile='';renderPub()}
+function resetPub(){clearTimeout(logT);logT=null;pubDraft=null;music=[];pubLog=newLog();logOk=true;pubItem='long';loaded.log='';logFile='';renderPub()}
 /* 掃描資料夾時呼叫：讀初稿，紀錄只在第一次開啟這支影片時讀 */
 async function loadPub(P,F,names,b,single){const low=lowName;const c=names.filter(n=>/_publish(?!_log)[^.]*\.json$/i.test(n));
  const n=c.find(x=>low(x)===b+'_publish.json')||(single&&c.length===1?c[0]:'');let d=null;
  if(n){try{d=JSON.parse(await F[n].text())}catch(e){toast('⚠️ 文案檔讀取失敗：'+n)}}
  let L=null,ok=true;const ln=logName();const f=names.find(x=>low(x)===low(ln));
  if(loaded.log!==ln){if(f){try{L=Object.assign(newLog(),JSON.parse(await F[f].text()))}catch(e){ok=false}}}
- if(P!==proj)return;pubDraft=d;logFile=f||'';
+ /* data/music.json：音樂清單播放器加入專案時寫的紀錄，工具只讀 */
+ let mu=[];const mf=names.find(x=>low(x)==='music.json');if(mf){try{mu=(JSON.parse(await F[mf].text()).songs||[]).filter(x=>x&&x.file&&x.title)}catch(e){toast('⚠️ 配樂紀錄讀取失敗：'+mf)}}
+ if(P!==proj)return;music=mu;pubDraft=d;logFile=f||'';
  if(loaded.log!==ln){loaded.log=ln;pubLog=L||newLog();logOk=ok;if(!ok)alert('發布紀錄「'+ln+'」讀不出來，為了不蓋掉它，這次的勾選不會存檔。')}
- renderPub()}
+ renderPub();afSoon()}
 function pubItems(){const D=(pubDraft&&pubDraft.items)||{};const has=id=>Object.keys(pubLog.status[id]||{}).length>0;
  return [{id:'long',kind:'長片',title:(D.long&&D.long.yt&&D.long.yt.title)||base(curOrig||'')||'長片'}].concat(clips.filter(c=>c.kind==='短影音'&&(c.checked||has(c.id))).map(c=>({id:String(c.id),kind:'短影音',title:c.title||c.id})))}
 function appliesTo(col,it){return it.id==='long'||!/^yt_/.test(col)}
 /* 初稿裡的 {{秒數}} 是原始影片的時間，換算成剪完、接上預告後的時間；{{0}} 固定是 0:00 */
 function fillText(t,id){const M=merged(),off=tzLen(),v=Object.assign({},shop,{yt_link:pubLog.links[id]||''});
  return String(t||'').split('\n').map(l=>{let drop=false;l=l.replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,k)=>{if(/^\d+(\.\d+)?$/.test(k)){const x=+k;return x===0?'0:00':fmt(Math.floor(mapT(x,M)+off),0)}if(!v[k])drop=true;return v[k]||''});return drop?null:l}).filter(l=>l!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
-function draftOf(id,g,f){const D=pubDraft&&pubDraft.items&&pubDraft.items[id];let t=D&&D[g]&&D[g][f];if(!t&&g==='yt'&&f==='title'&&id!=='long'){const c=clips.find(x=>String(x.id)===id);t=c&&c.title}return fillText(t,id)}
+/* 配樂來源：在發布頁取消勾選的歌不寫 */
+function musicLine(en){const off=pubLog.musicOff||[],L=music.filter(m=>!off.includes(m.file));if(!L.length)return'';return (en?'🎵 Music: ':'🎵 音樂：')+L.map(m=>m.title+(m.author?(en?' by ':' － ')+m.author:'')+(m.source?(en?' ('+m.source+')':'（'+m.source+'）'):'')).join(en?'; ':'、')}
+function draftOf(id,g,f){const t=draft0(id,g,f);if(g!=='yt'||!/^desc/.test(f)||!t)return t;const m=musicLine(f==='desc_en');return m?t+'\n\n'+m:t}
+function draft0(id,g,f){const D=pubDraft&&pubDraft.items&&pubDraft.items[id];let t=D&&D[g]&&D[g][f];if(!t&&g==='yt'&&f==='title'&&id!=='long'){const c=clips.find(x=>String(x.id)===id);t=c&&c.title}return fillText(t,id)}
 function textOf(id,g,f){const e=pubLog.edits[id+'.'+g+'.'+f];return e?e.t:draftOf(id,g,f)}
 function safeUrl(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:''}
 function linkOf(k){return safeUrl(k==='web'?(links.web||shop.website):(links[k]||PLAT.find(p=>p[0]===k)[2]))}
@@ -755,12 +761,15 @@ function renderCards(){const id=pubItem,go=(k,n)=>linkOf(k)?'<button class="sm" 
  const H=FIELDS.map(([g,n,fs])=>'<div class="card"><div class="row" style="margin-top:0"><b>'+n+'</b><span class="sp"></span>'+(g==='yt'?go('yt','開上傳頁'):g==='threads'?'<button class="sm pri" data-cg="threads">複製並開啟脆 ↗</button>':['fb','ig','tiktok'].map(k=>'<button class="sm pri" data-cg="'+k+'">複製並開 '+PLAT.find(p=>p[0]===k)[1]+' ↗</button>').join(''))+'</div>'+
   fs.map(([f,fn,max])=>{const key=id+'.'+g+'.'+f,t=textOf(id,g,f);return '<div class="fld"><div class="row"><label for="x_'+g+f+'" style="margin:0">'+fn+'</label><span class="cnt" data-c="'+key+'"></span><span class="sp"></span><button class="sm" data-undo="'+key+'">還原初稿</button><button class="sm'+(g==='yt'?' pri':'')+'" data-copy="'+g+'.'+f+'">複製</button></div><textarea id="x_'+g+f+'" data-k="'+key+'" data-g="'+g+'" data-f="'+f+'" data-max="'+max+'" rows="'+(f.startsWith('title')?2:f==='text'?7:8)+'">'+esc(t)+'</textarea></div>'}).join('')+'</div>');
  $('pbCards').innerHTML=H[0]+'<div class="stack">'+H[1]+H[2]+
-  '<div class="card"><div class="row" style="margin-top:0"><b>官網</b><span class="sp"></span><button class="sm" data-copylink>複製連結</button>'+go('web','開官網')+'</div><label for="x_link">這支影片的 YouTube 連結（發布後貼在這裡）</label><input type="text" id="x_link" placeholder="https://youtu.be/…" value="'+esc(pubLog.links[id]||'')+'"></div></div>';
+  '<div class="card"><div class="row" style="margin-top:0"><b>官網</b><span class="sp"></span><button class="sm" data-copylink>複製連結</button>'+go('web','開官網')+'</div><label for="x_link">這支影片的 YouTube 連結（發布後貼在這裡）</label><input type="text" id="x_link" placeholder="https://youtu.be/…" value="'+esc(pubLog.links[id]||'')+'"></div>'+
+  '<div class="card"><div class="row" style="margin-top:0"><b>🎵 配樂</b><span class="sp"></span>'+(music.length?'<button class="sm" data-mucopy>複製音樂來源</button>':'')+'</div>'+(music.length?'<div class="hint">打勾的歌會自動寫在 YouTube 說明的最後面。最後沒用到的請取消勾選。</div>'+music.map((m,i)=>'<label style="color:var(--text)"><input type="checkbox" data-mu="'+i+'"'+((pubLog.musicOff||[]).includes(m.file)?'':' checked')+'> '+esc(m.title)+(m.author?'<span class="hint"> － '+esc(m.author)+'</span>':'')+'</label>').join(''):'<div class="hint">還沒有配樂紀錄。用「音樂清單播放器」v1.7 把歌加入這個專案，再按「重新讀取資料夾」，就會出現在這裡。</div>')+'</div></div>';
  const C=$('pbCards');C.querySelectorAll('textarea').forEach(a=>{cardState(a);a.oninput=()=>{const d=draftOf(id,a.dataset.g,a.dataset.f);if(a.value===d)delete pubLog.edits[a.dataset.k];else pubLog.edits[a.dataset.k]={t:a.value,from:d};cardState(a);schedLog()}});
  C.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{if(!confirm('要丟掉你改過的內容，換回初稿嗎？'))return;delete pubLog.edits[b.dataset.undo];schedLog();renderCards()});
  C.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const[g,f]=b.dataset.copy.split('.');copyText($('x_'+g+f).value,b.parentNode.querySelector('label').textContent)});
  C.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>window.open(linkOf(b.dataset.go),'_blank','noopener'));
  C.querySelectorAll('[data-cg]').forEach(b=>b.onclick=async()=>{const k=b.dataset.cg;if(await copyText($(k==='threads'?'x_threadstext':'x_socialtext').value,PLAT.find(p=>p[0]===k)[1]+' 貼文'))window.open(linkOf(k),'_blank','noopener')});
+ C.querySelectorAll('[data-mu]').forEach(x=>x.onchange=()=>{const f=music[+x.dataset.mu].file,off=(pubLog.musicOff||[]).filter(y=>y!==f);if(!x.checked)off.push(f);pubLog.musicOff=off;schedLog();renderCards()});
+ const mc=C.querySelector('[data-mucopy]');if(mc)mc.onclick=()=>copyText(musicLine(false),'音樂來源');
  $('x_link').oninput=e=>{pubLog.links[id]=e.target.value.trim();schedLog()};
  C.querySelector('[data-copylink]').onclick=()=>copyText($('x_link').value.trim(),'YouTube 連結')}
 function cardState(a){const e=pubLog.edits[a.dataset.k],n=[...a.value].length,max=+a.dataset.max,c=a.parentNode.querySelector('.cnt'),tags=a.dataset.g==='social'?(a.value.match(/#[^\s#]+/g)||[]).length:0;
@@ -769,12 +778,22 @@ function cardState(a){const e=pubLog.edits[a.dataset.k],n=[...a.value].length,ma
  a.parentNode.querySelector('[data-undo]').style.display=e?'':'none'}
 function renderSet(){const S=$('pbSet');if(S.dataset.ok)return;S.dataset.ok='1';
  S.innerHTML='<div class="card"><b>店家資料</b>'+SHOP.map(([k,n])=>'<label for="s_'+k+'">'+n+'</label><input type="text" id="s_'+k+'" value="'+esc(shop[k]||'')+'">').join('')+'</div><div class="card"><b>平台連結</b>'+PLAT.filter(p=>p[0]!=='web').map(([k,n,u])=>'<label for="l_'+k+'">'+n+'</label><input type="text" id="l_'+k+'" placeholder="'+u+'" value="'+esc(links[k]||'')+'">').join('')+'</div>';
- const save=()=>{try{localStorage.setItem('cuttool-shop',JSON.stringify(shop));localStorage.setItem('cuttool-links',JSON.stringify(links))}catch(e){}renderPub()};
+ const save=()=>{try{localStorage.setItem('cuttool-shop',JSON.stringify(shop));localStorage.setItem('cuttool-links',JSON.stringify(links))}catch(e){}renderPub();afSoon()};
  SHOP.forEach(([k])=>$('s_'+k).onchange=e=>{let v=e.target.value.trim();if(k==='website'&&v&&!/^https?:\/\//i.test(v))v='https://'+v;e.target.value=v;shop[k]=v;save()});
  PLAT.filter(p=>p[0]!=='web').forEach(([k])=>$('l_'+k).onchange=e=>{let v=e.target.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;e.target.value=v;links[k]=v;save()})}
 
+/* ===== v2.10 填入小工具（Chrome 擴充功能） =====
+   把目前這支影片的文案交給擴充功能，它會在 YouTube 工作室幫忙填；只在同一個瀏覽器裡傳遞 */
+let afT=null,afOn='';
+function afSoon(){clearTimeout(afT);afT=setTimeout(afSend,400)}
+function afSend(){if(!proj)return;const T=(id,g,f)=>textOf(id,g,f);
+ window.postMessage({app:'cuttool',type:'copy',project:proj.name,items:pubItems().map(x=>({id:x.id,kind:x.kind,name:x.title,yt:{title:T(x.id,'yt','title'),desc:T(x.id,'yt','desc'),title_en:T(x.id,'yt','title_en'),desc_en:T(x.id,'yt','desc_en')}}))},location.origin)}
+function afUI(ok){$('afState').textContent=afOn?(ok===false?'⚠️ 填入小工具沒有存成功，請重新整理這一頁。':'🧩 填入小工具 v'+afOn+'：這支影片的文案已同步，到 YouTube 工作室就能直接填。'):''}
+window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin||!e.data||e.data.app!=='cuttool-ext')return;afOn=String(e.data.version||'');if(e.data.type==='hello'){if(proj)afSoon()}else afUI(e.data.ok)});
+
 /* ===== v2.9 標題圖頁 =====
    長片：同一份文字和照片排成兩張：yt 橫版 1920×1080（大字在左側）、sq 方版 1080×1080（字在中間）；位置、大小和取景各自記住
+   長片直式（longv）：一張 1080×1920，存成 原檔名_標題圖_直式.jpg，設定在 原檔名_longv_thumb.json
    短片：每支一張 v 直式 1080×1920。預設所有短片共用文字位置和樣式，畫面沿用第一支，也可以各自另選（state.pic）；tSh 關掉就全部各自調整
    輸出 成品/原檔名_標題圖_YT.jpg、_標題圖_正方形.jpg、原檔名_short1_標題圖_直式.jpg
    data/原檔名_thumb.json 和 _thumb_photo.jpg（短片的文字在 原檔名_short1_thumb.json，共用的畫面在 原檔名_shorts_thumb…）：存檔時一起寫入，下次打開可以接著改 */
@@ -938,11 +957,12 @@ function tPush(){const{c,st}=tFlat(tS.lines);tOther(()=>{const a=tFlat(tS.lines)
    N=[];let from=0,put=-1;len.forEach((n,i)=>{const to=from+n,del=Math.max(0,Math.min(to,a.length-q)-Math.max(from,p));if(put<0&&n&&p<=to)put=i;N.push(n-del);from=to});N[Math.max(0,put)]+=c.length-p-q}
   let i=0;tS.lines.forEach((l,k)=>{const n=N[k]||0;l.t=c.slice(i,i+n).join('');l.s=st.slice(i,i+n);i+=n})})}
 /* 短片用剪輯區的片段名稱，長片用發布頁的標題 */
-function tName(){const c=clips.find(x=>String(x.id)===tItem);return(c&&(c.title||'').trim())||textOf(tItem,'yt','title')||draftOf(tItem,'yt','title')||''}
+function tPid(){return tItem==='longv'?'long':tItem}
+function tName(){const c=clips.find(x=>String(x.id)===tItem);return(c&&(c.title||'').trim())||textOf(tPid(),'yt','title')||draftOf(tPid(),'yt','title')||''}
 /* 剪輯區改了短片名稱：標題沒有自己改過就換新的，改過就只提醒 */
-function tRename(quiet){if(tS.mode!=='v')return;const nm=tName(),old=tS.nm===undefined?textOf(tItem,'yt','title'):tS.nm,z=a=>a.join('').replace(/ /g,''),now=z(tFlat(tS.lines).c);if(!nm||nm===old||!now)return;const same=now===z(tHead(nm)),mine=now!==z(tHead(old||''));
+function tRename(quiet){if(tS.mode!=='v')return;const nm=tName(),old=tS.nm===undefined?textOf(tPid(),'yt','title'):tS.nm,z=a=>a.join('').replace(/ /g,''),now=z(tFlat(tS.lines).c);if(!nm||nm===old||!now)return;const same=now===z(tHead(nm)),mine=now!==z(tHead(old||''));
  if(quiet){if(!same&&!mine){tS.nm=nm;tFill(tHead(nm),[]);tFollow()}return}tS.nm=nm;if(same)return;
- if(!mine){tSetTitle();toast('短片改名了，標題已經換成新的')}else toast('短片改名了。標題你自己改過，所以沒有動；要換成新名稱請按「帶入影片標題」')}
+ if(!mine){tSetTitle();toast((tItem==='longv'?'影片標題改了':'短片改名了')+'，圖上的標題已經換成新的')}else toast((tItem==='longv'?'影片標題改了':'短片改名了')+'。圖上的標題你自己改過，所以沒有動；要換成新名稱請按「帶入影片標題」')}
 function tSetTitle(){const t=tName();if(!t)return false;const c=tHead(t);if(tS.mode==='v'){tS.nm=t;tS.own=false}tFill(c,[]);tFollow();tOther(()=>tFill(c,[]));tLinesUI();tRelay();tUseFont();return true}
 $('tTitle').onclick=()=>{if(!tSetTitle())toast('還沒有影片標題可以帶入');tDraw()};
 /* 換成編輯另一張：把兩張各自的設定對調 */
@@ -952,22 +972,24 @@ function tModeUI(){const yt=tS.mode==='yt',v=tS.mode==='v';['tModeT','tModeR','t
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tSetMode(b.dataset.m));
 $('tAlB').onclick=()=>tSetMode(tS.mode==='yt'?'sq':'yt');
 /* ---- 選影片：長片和每支短片各有自己的文字、照片和設定 ---- */
-function tItems(){const L=proj?pubItems():[{id:'long',kind:'長片',title:'YT 橫版＋方版'}];if(!L.some(x=>x.id!=='long'))L.push({id:'short',kind:'短片',title:'直式封面'});return L}
-function tItemUI(){$('tItems').innerHTML=tItems().map(x=>'<button class="sm'+(x.id===tItem?' on':'')+'" data-it="'+esc(x.id)+'" aria-pressed="'+(x.id===tItem)+'">'+(x.id==='long'?'▶ 長片':'📱 短片｜'+esc(x.title))+'</button>').join('');
+function tItems(){const L=proj?pubItems():[{id:'long',kind:'長片',title:'YT 橫版＋方版'}];if(!L.some(x=>x.id!=='long'))L.push({id:'short',kind:'短片',title:'直式封面'});L.splice(1,0,{id:'longv',kind:'長片',title:'直式'});return L}
+/* longv＝長片的直式圖：和短片一樣是 v 版型，但不加入短片的共用設定 */
+function tIsS(id){return id!=='long'&&id!=='longv'}
+function tItemUI(){$('tItems').innerHTML=tItems().map(x=>'<button class="sm'+(x.id===tItem?' on':'')+'" data-it="'+esc(x.id)+'" aria-pressed="'+(x.id===tItem)+'">'+(x.id==='long'?'▶ 長片（橫版＋方版）':x.id==='longv'?'📱 長片（直式）':'📱 短片｜'+esc(x.title))+'</button>').join('');
  $('tItems').querySelectorAll('button').forEach(b=>b.onclick=()=>tGo(b.dataset.it))}
 function tGo(id){if(id!==tItem){tPickItem(id);openThumb()}}
-function tPickItem(id){const share=tShOn(),own=!share||tItem==='long'||tS.pic;if(share&&tItem!=='long')tShKeep();tStash.set(tItem,{S:tS,img:own?tImg:null,src:own?tSrc:null});
+function tPickItem(id){const share=tShOn(),own=!share||!tIsS(tItem)||tS.pic;if(share&&tIsS(tItem))tShKeep();tStash.set(tItem,{S:tS,img:own?tImg:null,src:own?tSrc:null});
  const h=tStash.get(id);tStash.delete(id);tItem=id;tS=h?h.S:id==='long'?tNew():tNewV();tImg=h?h.img:null;tSrc=h?h.src:null;
- if(share&&id!=='long')tShIn();
+ if(share&&tIsS(id))tShIn();
  tAltCv=null;tDrag=null;tVid=null;tWant=null;tBusy=tFirst=false;tMiss=[];tOthW=[];tVidShow(false);tHdBtn()}
 
 /* ---- 所有短片共用文字位置和樣式；畫面沿用第一支，state.pic＝這支自己另選了畫面 ---- */
 const TSP=['zoom','px','py','bri'],TSK=[...TSP,'tilt','shade','key','out','font','pal','cus','fp','fs','ls','ox','oy','k'];
 let tShr=null,tOthW=[],tStripT=0;/* tShr＝最近一次的共用內容；正在編輯沿用共用畫面的短片時，以 tS、tImg 為準 */
 const tCopy=o=>JSON.parse(JSON.stringify(o));
-function tShorts(){return proj?tItems().filter(x=>x.id!=='long'):[]}
+function tShorts(){return proj?tItems().filter(x=>tIsS(x.id)):[]}
 function tShOn(){return!!proj&&localStorage.getItem('cuttool-tshare')!=='0'}
-function tGrp(){return tS.mode==='v'&&!tView&&tShOn()}
+function tGrp(){return tS.mode==='v'&&tIsS(tItem)&&!tView&&tShOn()}
 function tShP(){const o={};TSK.forEach(k=>o[k]=tS[k]===undefined?null:tS[k]);if(tS.pic&&tShr)TSP.forEach(k=>o[k]=tShr.p[k]);return tCopy(o)}
 /* 共用的畫面 */
 function tBase(){return tS.pic?tShr||{img:null,src:null}:{img:tImg,src:tSrc}}
@@ -989,7 +1011,7 @@ function tWith(id,S,p,fn,img){const me=tS,it=tItem,w=tView,pic=tImg;tS=p?tPut(S,
 async function tReadShort(P,id){const S=tNewV();try{const j=await readTxt(P,tKey(P,'_'+id)+'.json');if(j)return Object.assign(tFix(JSON.parse(j).state),{rd:true})}catch(e){}S.rd=true;tWith(id,S,null,()=>{const t=tName();if(t){S.nm=t;tFill(tHead(t),[])}});return S}
 async function tReadPic(P,suf){try{const d=JSON.parse(await readTxt(P,tKey(P,suf)+'.json')),im=await createImageBitmap(await(await fileH(P,tKey(P,d.shared?'_shorts':suf)+'_photo.jpg')).getFile());return{d,im,src:Object.assign({},d.src,{kind:d.src&&d.src.kind==='video'?'video':'photo'})}}catch(e){return null}}
 /* 第一次進短片：讀共用的存檔；沒有的話，拿 v2.8 分開存的那支當起點 */
-async function tOpenShared(P,id){const cur=()=>P===proj&&tShOn()&&tItem!=='long';
+async function tOpenShared(P,id){const cur=()=>P===proj&&tShOn()&&tIsS(tItem);
  const raw=S=>!S.rd&&!S.lines.some(l=>l.t.trim()),miss=id=>{const h=tStash.get(id);return id!==tItem&&(!h||raw(h.S))};/* rd＝讀過存檔了；快速切換時可能留下還沒讀的空白 */
  for(const x of tShorts())if(miss(x.id)){const S=await tReadShort(P,x.id);const g=S.pic?await tReadPic(P,'_'+x.id):null;if(!g)S.pic=false;if(cur()&&miss(x.id))tStash.set(x.id,{S,img:g?g.im:null,src:g?g.src:null});else if(g)g.im.close();if(!cur())return false}
  if(raw(tS)){const it=tItem,S=await tReadShort(P,it);const g=S.pic?await tReadPic(P,'_'+it):null;if(!g)S.pic=false;if(!cur()||it!==tItem||!raw(tS)){if(g)g.im.close();return false}if(tImg)tShKeep();tS=S;if(g){tImg=g.im;tSrc=g.src}if(tShr)tShIn()}
@@ -1005,7 +1027,7 @@ function tStripSoon(){clearTimeout(tStripT);if(tGrp())tStripT=setTimeout(tStrip,
 function tStrip(){if(!tGrp()||page!=='thumb'||tShorts().length<2)return;const box=$('tStrip'),ids=tShorts().map(x=>x.id).join();
  if(box.dataset.ids!==ids){box.dataset.ids=ids;box.innerHTML=tShorts().map(x=>'<button data-it="'+esc(x.id)+'" title="'+esc(x.title)+'" aria-label="改這支：'+esc(x.title)+'"><canvas width="144" height="256"></canvas></button>').join('');box.querySelectorAll('button').forEach(b=>b.onclick=()=>tGo(b.dataset.it))}
  const W=[];tEach((x,me)=>{const b=[...box.children].find(b=>b.dataset.it===x.id);b.classList.toggle('on',me);tPaint(b.firstChild.getContext('2d'),144/1080);if(!me)tCheck().forEach(w=>W.push('「'+x.title+'」'+w))});tOthW=W;tWarn()}
-function tShUI(){const v=tS.mode==='v',many=tShorts().length>1,on=tGrp()&&many;$('tShL').style.display=v&&many?'':'none';$('tSh').checked=tShOn();$('tStrip').style.display=on?'flex':'none';$('tThp').style.display=on?'none':'';tPicUI();$('tBox').classList.toggle('sh',on);$('tAll').style.display=on?'':'none';$('tAll').textContent='💾 一鍵產生所有短片標題圖（'+tShorts().length+' 張）';$('tSave').classList.toggle('pri',!on)}
+function tShUI(){const v=tS.mode==='v'&&tIsS(tItem),many=tShorts().length>1,on=tGrp()&&many;$('tShL').style.display=v&&many?'':'none';$('tSh').checked=tShOn();$('tStrip').style.display=on?'flex':'none';$('tThp').style.display=on?'none':'';tPicUI();$('tBox').classList.toggle('sh',on);$('tAll').style.display=on?'':'none';$('tAll').textContent='💾 一鍵產生所有短片標題圖（'+tShorts().length+' 張）';$('tSave').classList.toggle('pri',!on)}
 $('tSh').onchange=async e=>{const on=e.target.checked;
  if(on){try{localStorage.removeItem('cuttool-tshare')}catch(_){}tShorts().forEach(x=>{const h=tStash.get(x.id);if(h){if(h.img)h.img.close();h.img=h.src=null;h.S.pic=false}});if(tShr&&tShr.img&&tShr.img!==tImg)tShr.img.close();tShr=null;tS.pic=false;tToBlock();tShKeep();openThumb()}
  else{const p=tShP(),b=tBase(),im=b.img?await createImageBitmap(b.img):null;try{localStorage.setItem('cuttool-tshare','0')}catch(_){}if(tS.pic&&b.img)b.img.close();tShr={p,img:im,src:b.src};tShorts().forEach(x=>{const h=tStash.get(x.id);if(h){tPut(h.S,p);h.S.auto=true}});tAllUI();tDraw();toast('現在每支短片可以分開調整')}};
@@ -1030,7 +1052,7 @@ function tHdBtn(){$('tHd').style.display=tLow().length&&proj&&curOrig?'':'none'}
 function tLow(){const L=[],add=(who,s)=>{if(s&&s.kind==='video')L.push({who,t:s.t})};if(!tGrp()){add(tItem,tSrc);return L}add('*',tBase().src);tShorts().forEach(x=>{const me=x.id===tItem,h=me?{S:tS,src:tSrc}:tStash.get(x.id);if(h&&h.S.pic)add(x.id,h.src)});return L}
 /* 上次的設定：每次存檔記一份，換影片也能套用；不含文字和照片 */
 function tLastGet(){try{return JSON.parse(localStorage.getItem('cuttool-tlast')||'null')}catch(e){return null}}
-function tLastSet(){const one=()=>({tilt:tS.tilt,auto:tS.auto,blk:tS.mode==='v'?{ox:tS.ox,oy:tS.oy,k:[...tS.k]}:undefined,lines:tS.lines.map(l=>{const n=tChars(l).length,b=tBox(l);return{size:l.size,x:l.x,y:l.y,x0:b.x0,w:b.w,on:n>0,st:n&&tChars(l).every((_,i)=>(l.s[i]||0)===(l.s[0]||0))?l.s[0]||0:0}})}),me=tS.mode;
+function tLastSet(){const one=()=>({tilt:tS.tilt,auto:tS.auto,blk:tS.mode==='v'?{ox:tS.ox,oy:tS.oy,k:[...tS.k]}:undefined,lines:tS.lines.map(l=>{const n=tChars(l).length,b=tBox(l);return{size:l.size,x:l.x,y:l.y,x0:b.x0,w:b.w,on:n>0,st:n&&tChars(l).every((_,i)=>(l.s[i]||0)===(l.s[0]||0))?l.s[0]||0:0}})}),me=tItem==='longv'?'lv':tS.mode;
  const o={pal:tPal(),cus:!!tS.cus,font:tS.font,key:tS.key,out:tS.out,shade:tS.shade,m:Object.assign({},(tLastGet()||{}).m)};o.m[me]=one();if(tS.alt)o.m[me==='yt'?'sq':'yt']=tOther(one);try{localStorage.setItem('cuttool-tlast',JSON.stringify(o))}catch(e){}tLastUI()}
 function tLastUI(){$('tLast').disabled=!tLastGet();$('tLast').title=tLastGet()?'':'存過一次標題圖之後就能用'}
 $('tLast').onclick=async()=>{const o=tLastGet();if(!o)return;const M=o.m||{[o.mode]:{tilt:o.tilt,auto:o.auto,lines:o.lines}};/* v2.6 只記一種版型 */
@@ -1038,11 +1060,11 @@ $('tLast').onclick=async()=>{const o=tLastGet();if(!o)return;const M=o.m||{[o.mo
  if(o.cus||!TPALS.concat(tMine).some(p=>p.id===o.pal.id))tS.cus=Object.assign({},o.pal);else{tS.cus=null;tS.pal=o.pal.id}
  try{await tFontFile(tFont());await document.fonts.load(tFont().w+' 60px "'+tFont().f+'"',tS.lines.map(l=>l.t).join('')||'香')}catch(e){}
  /* 整行同色的設定以橫版為準，再同步到方版 */
- const v=tS.mode==='v',tint=()=>{const q=v?M.v:M.yt||M.sq;if(q)q.lines.forEach((z,i)=>{const l=tS.lines[i];if(z.st&&l&&l.t)l.s=tChars(l).map(()=>z.st)})};
+ const v=tS.mode==='v',vk=tItem==='longv'?'lv':'v',tint=()=>{const q=v?M[vk]:M.yt||M.sq;if(q)q.lines.forEach((z,i)=>{const l=tS.lines[i];if(z.st&&l&&l.t)l.s=tChars(l).map(()=>z.st)})};
  const was=tS.mode;if(!v)tSetMode(M.yt?'yt':'sq');tint();tPush();tSetMode(was);
  /* 沿用位置和大小；這次的字比較長時縮到不超過上次的寬度，橫版對齊左邊 */
- const pos=()=>{const v=M[tS.mode];if(!v)return;tS.tilt=v.tilt;tS.auto=v.auto;tBlk0();if(v.blk)Object.assign(tS,tCopy(v.blk));if(!v.auto)v.lines.forEach((q,i)=>{const l=tS.lines[i];if(!l||!q.on)return;l.size=q.size;l.x=q.x;l.y=q.y;const w=tBox(l).w;if(l.t&&w>q.w)l.size=Math.max(50,Math.floor(q.size*q.w/w));if(tS.mode==='yt')l.x=Math.round(q.x0+tBox(l).w/2)})};
- pos();tOther(pos);if(v){const c=JSON.stringify;tS.fp=tS.pal===tLg.pal&&c(tS.cus)===c(tLg.cus);if(M.v)tS.fs=tS.lines.filter(l=>l.t.trim()).every((l,i)=>tChars(l).every((_,k)=>(l.s[k]||0)===tLg.st[i?1:0]));else tFollow();if(tGrp())tToBlock()}tAllUI();tRelay();tSync();tUseFont();tDraw();toast('已套用上次的設定')};
+ const pos=()=>{const v=M[tS.mode==='v'?vk:tS.mode];if(!v)return;tS.tilt=v.tilt;tS.auto=v.auto;tBlk0();if(v.blk)Object.assign(tS,tCopy(v.blk));if(!v.auto)v.lines.forEach((q,i)=>{const l=tS.lines[i];if(!l||!q.on)return;l.size=q.size;l.x=q.x;l.y=q.y;const w=tBox(l).w;if(l.t&&w>q.w)l.size=Math.max(50,Math.floor(q.size*q.w/w));if(tS.mode==='yt')l.x=Math.round(q.x0+tBox(l).w/2)})};
+ pos();tOther(pos);if(v){const c=JSON.stringify;tS.fp=tS.pal===tLg.pal&&c(tS.cus)===c(tLg.cus);if(M[vk])tS.fs=tS.lines.filter(l=>l.t.trim()).every((l,i)=>tChars(l).every((_,k)=>(l.s[k]||0)===tLg.st[i?1:0]));else tFollow();if(tGrp())tToBlock()}tAllUI();tRelay();tSync();tUseFont();tDraw();toast('已套用上次的設定')};
 
 /* ---- 照片與影片畫面 ---- */
 function tSetImg(im,src,keep){if(tImg&&tImg!==im&&tImg.close)tImg.close();tImg=im;tSrc=src;if(!keep){tS.zoom=tS.mode==='yt'?120:100;tS.px=tS.mode==='yt'?0:.5;tS.py=.5;if(tS.alt)Object.assign(tS.alt,tS.mode==='yt'?{zoom:100,px:.5,py:.5}:{zoom:120,px:0,py:.5});tSync()}tHdBtn();tPicUI();tDraw()}
@@ -1088,11 +1110,12 @@ async function tHdDone(){const h=tHdFor;tHdFor=null;if(!h||h.proj!==proj)return;
 /* ---- 存檔 ---- */
 /* 手機上傳 YouTube 的標題圖上限是 2 MB，超過就降一點品質 */
 async function tJpg(cv,max){let b=null;for(const q of[.93,.88,.82,.74,.65]){b=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(!max||b.size<=max)break}return b}
-function tHint(){if(tS.mode==='v'){$('tSave').textContent=proj?'💾 儲存短片封面（直式）':'⬇ 下載短片封面（直式）';if(proj&&tShorts().length>1&&tGrp())$('tSave').textContent='只存現在這一支';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'上傳：電腦版 YouTube 工作室 → 內容 → Shorts → 點這支短片 → 縮圖。';return}
+function tHint(){if(tItem==='longv'){$('tSave').textContent=proj?'💾 儲存長片直式標題圖':'⬇ 下載長片直式標題圖';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'畫面、文字位置和大小自己調，不會影響橫版、方版和短片；顏色預設跟著長片。';return}
+ if(tS.mode==='v'){$('tSave').textContent=proj?'💾 儲存短片封面（直式）':'⬇ 下載短片封面（直式）';if(proj&&tShorts().length>1&&tGrp())$('tSave').textContent='只存現在這一支';$('tSaveHint').textContent=(proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。':'還沒開啟專案，圖片會下載到這台裝置。')+'上傳：電腦版 YouTube 工作室 → 內容 → Shorts → 點這支短片 → 縮圖。';return}
  $('tSave').textContent=proj?'💾 儲存 YT＋方版（兩張一起）':'⬇ 下載 YT＋方版（兩張一起）';$('tSaveHint').textContent=proj?'會放進專案的 '+TDIR+'，再按一次會蓋掉上一次存的。橫版給 YouTube，方版給脆和 FB。':'還沒開啟專案，圖片會下載到這台裝置。瀏覽器問能不能下載多個檔案時，請按允許。'}
 $('tSave').onclick=async()=>{const P=proj,st=tS,im=tImg,sr=tSrc,t=P?tKey(P):'';if(!tImg){toast('請先放一張照片，或用影片畫面');return}$('tSave').disabled=true;try{
   if(tFontErr&&!confirm('字型沒有下載成功，現在存會是內建的字。還是要存嗎？'))return;
-  const me=tRender(),al=tOther(tRender),n=(P?base(curOrig||$('oVideo').value||P.name):'影片')+tSuf()+'_標題圖';
+  const me=tRender(),al=tOther(tRender),n=(P?base(curOrig||$('oVideo').value||P.name):'影片')+(tItem==='longv'?'':tSuf())+'_標題圖';
   const out=al?[['_YT.jpg',tS.mode==='yt'?me:al],['_正方形.jpg',tS.mode==='yt'?al:me]]:[['_直式.jpg',me]];for(const o of out)o[1]=await tJpg(o[1],2e6);
   if(P){for(const[x,b]of out)await writeTo(P,TDIR+'/'+n+x,b);
    if(tGrp()){const b=tBase(),own=!!st.pic;await tSaveShared(P,tKey(P,'_shorts'),b.img,tShP(),b.src);if(own)await tSavePic(P,t,im);await writeTo(P,t+'.json',tJson(st,sr,!own));toast('已存到 '+TDIR)}else{
@@ -1110,7 +1133,8 @@ async function openThumb(){if(!tItems().some(x=>x.id===tItem))tPickItem('long');
  else if(proj&&curOrig!==null&&!tRead.has(rk)){tProj=k;tRead.add(rk);const P=proj,key=tKey(P),j=await readTxt(P,key+'.json');if(P!==proj)return;if(id!==tItem){tRead.delete(rk);return}const typed=tImg||tS.lines.some(l=>l.t.trim());
   if(j&&!typed){try{const d=JSON.parse(j);const im=await createImageBitmap(await (await fileH(P,(d.shared?tKey(P,'_shorts'):key)+'_photo.jpg')).getFile());if(P!==proj||tProj!==k)return;if(id!==tItem){tRead.delete(rk);im.close();return}tS=tFix(d.state);tPush();tAltCv=null;tSetImg(im,Object.assign({},d.src,{kind:d.src&&d.src.kind==='video'?'video':'photo'}),true);if(!tLastGet())tLastSet();toast('已讀回上次的標題圖')}catch(e){}}
   else if(!typed)tSetTitle()}
- if(tS.mode==='v'){const g=await tReadLong();if(id!==tItem)return;tLg=g;tFollow();tRename();if(!tShOn()&&!tImg&&tShr&&tShr.img){const c=tShr,im=await createImageBitmap(c.img);if(id!==tItem||tImg){im.close();return}Object.assign(tS,tCopy(c.p));tFollow();tSetImg(im,c.src,true)}}
+ if(tS.mode==='v'){const g=await tReadLong();if(id!==tItem)return;tLg=g;tFollow();tRename();if(tItem==='longv'&&!tImg){const h=tStash.get('long');let g=null;if(h&&h.img)g={im:await createImageBitmap(h.img),src:h.src};else if(proj&&curOrig!==null)g=await tReadPic(proj,'');if(g){if(id!==tItem||tImg){g.im.close();return}tSetImg(g.im,Object.assign({},g.src))}}
+  if(tIsS(tItem)&&!tShOn()&&!tImg&&tShr&&tShr.img){const c=tShr,im=await createImageBitmap(c.img);if(id!==tItem||tImg){im.close();return}Object.assign(tS,tCopy(c.p));tFollow();tSetImg(im,c.src,true)}}
  tAllUI();tSync();tUseFont();tDraw()}
 </script>
 </body>
