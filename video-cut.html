@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.10.2</title>
+<title>剪輯清單工具 v2.10.3</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -135,7 +135,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.10.2</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.10.3</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -594,7 +594,7 @@ function pollJob(){clearTimeout(jobT);jobT=setTimeout(async()=>{const P=proj;if(
   const q=await has(jd,'job.txt'),r=await has(jd,'running.cmd'),st=(await readTxt(jd,'status.txt')).trim();if(P!==proj)return;
   if(q){setJob(Date.now()-jobSent>8000?'⚠️ 剪輯助手還沒開始（'+jobLabel(jobName)+'）。請確認「剪輯助手」黑色視窗有開著；沒開的話點兩下開啟就會自動處理。':'⏳ 等待剪輯助手開始……');return pollJob()}
   if(r||st==='running'){setJob('⚙️ 轉檔中：'+jobLabel(jobName)+'（進度看剪輯助手的黑色視窗）');return pollJob()}
-  if(st==='done'){setJob('✅ 完成：'+jobLabel(jobName)+(/^make_preview/.test(jobName)?'，正在載入小檔……':/_test\.bat$/.test(jobName)?'，檔案在專案的 output\\測試':'，檔案在專案的 output。Filmora 請用裡面同名的影片和字幕，成品存到「成品」'));toast('完成：'+jobLabel(jobName));await scanProj();if(/^thumb_frame/.test(jobName))await tHdDone();return}
+  if(st==='done'){setJob('✅ 完成：'+jobLabel(jobName)+(/^make_preview/.test(jobName)?'，正在載入小檔……':/_test\.bat$/.test(jobName)?'，檔案在專案的 output\\測試':'，檔案在專案的 output。Filmora 請用裡面同名的影片和字幕，成品存到「成品」'));toast('完成：'+jobLabel(jobName));await scanProj();if(/^thumb_frame/.test(jobName))await tHdDone();jobName='';return}
   pollJob()},2000)}
 function schedSave(){clearTimeout(saveT);saveT=setTimeout(saveProj,800)}
 function saveProj(){clearTimeout(saveT);saveT=null;if(!proj||!data)return saveP;const P=proj,name=cutFile||('data/'+base(curOrig||data.video||'video')+'_cutlist.json');cutFile=name;
@@ -609,7 +609,7 @@ function resetAll(){clearTimeout(saveT);saveT=null;data=null;cuts=[];clips=[];su
  if(vid.src){const u=vid.src;vid.pause();vid.onloadedmetadata=null;vid.removeAttribute('src');vid.load();URL.revokeObjectURL(u)}
  $('oVideo').value=$('oTest').value=$('oSfx').value='';setMode('orig');renderAll();resetPub();resetThumb()}
 async function openProj(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted'){toast('沒有取得資料夾的讀寫權限');return}
-  await flushSave();clearTimeout(jobT);setJob('');resetAll();proj=h;panelOpen=null;idbSet('proj',h);await scanProj()}catch(e){alert('開啟資料夾失敗：'+e.message)}}
+  await flushSave();clearTimeout(jobT);setJob('');jobName='';resetAll();proj=h;panelOpen=null;idbSet('proj',h);await scanProj()}catch(e){alert('開啟資料夾失敗：'+e.message)}}
 async function pickProj(){if(!window.showDirectoryPicker){alert('這個瀏覽器不支援資料夾讀寫，請用電腦版 Chrome 或 Edge。');return}try{const h=await window.showDirectoryPicker({id:'cutproj',mode:'readwrite'});await openProj(h)}catch(e){if(e.name!=='AbortError')alert(e.message)}}
 $('bProj').onclick=$('bChange').onclick=pickProj;
 $('bProjLast').onclick=async()=>{const h=await idbGet('proj');if(h)openProj(h)};
@@ -903,7 +903,7 @@ function tPaint(c,z=1){const F=tFr(),H=F.h;c.setTransform(z,0,0,z,-F.x*z,0);c.fi
 /* 只畫目前這張的畫布；拖動時另一張不會變，所以不重畫 */
 function tRender(){const c=document.createElement('canvas');c.width=tFr().w;c.height=tFr().h;tPaint(c.getContext('2d'));return c}
 let tAltCv=null;
-function tDraw(){if(tDrawQ||page!=='thumb')return;tDrawQ=requestAnimationFrame(()=>{tDrawQ=0;const cv=$('tCv'),{w,h}=tFr(),v=tS.mode==='v',sm=$('tSm');if(cv.width!==w||cv.height!==h){cv.width=$('tGd').width=w;cv.height=$('tGd').height=h}if(sm.height!==(v?336:189)){sm.width=v?189:336;sm.height=v?336:189;sm.style.width=v?'106px':'168px';sm.style.height=v?'189px':'94px'}tPaint(cv.getContext('2d'));
+function tDraw(){if(tDrawQ||page!=='thumb')return;liveSoon();tDrawQ=requestAnimationFrame(()=>{tDrawQ=0;const cv=$('tCv'),{w,h}=tFr(),v=tS.mode==='v',sm=$('tSm');if(cv.width!==w||cv.height!==h){cv.width=$('tGd').width=w;cv.height=$('tGd').height=h}if(sm.height!==(v?336:189)){sm.width=v?189:336;sm.height=v?336:189;sm.style.width=v?'106px':'168px';sm.style.height=v?'189px':'94px'}tPaint(cv.getContext('2d'));
  const put=(id,src)=>{const k=typeof id==='string'?$(id):id,x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,k.width,k.height)};
  if(v){put('tSm',cv);tStripSoon()}else{if(!tDrag||!tAltCv)tAltCv=tOther(tRender);$('tAlW').querySelectorAll('[data-al]').forEach(b=>put(b.firstChild,tAltCv[b.dataset.al]));put('tSm',tS.mode==='yt'?cv:tAltCv.yt)}tGuide();tWarn()})}
 function tGuide(){const g=$('tGd').getContext('2d'),f=tFr(),yt=tS.mode==='yt';g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,TW,TVH);g.setTransform(1,0,0,1,-f.x,0);
@@ -1073,7 +1073,7 @@ $('tLast').onclick=async()=>{const o=tLastGet();if(!o)return;const M=o.m||{[o.mo
 
 /* ---- 照片與影片畫面 ---- */
 function tSetImg(im,src,keep){if(tImg&&tImg!==im&&tImg.close)tImg.close();tImg=im;tSrc=src;if(!keep){Object.assign(tS,tCrop(tS.mode));for(const m in tS.alts||{})Object.assign(tS.alts[m],tCrop(m));tSync()}tHdBtn();tPicUI();tDraw()}
-async function tPhoto(f){try{const im=await createImageBitmap(f);tVidShow(false);tOwnPic();tSetImg(im,{kind:'photo'})}catch(e){alert('這張圖片打不開，請換成 JPG 或 PNG。')}}
+async function tPhoto(f){const it=tItem,P=proj;try{const im=await createImageBitmap(f);if(it!==tItem||P!==proj){im.close();toast('照片還沒讀完就換了影片，請再放一次');return}tVidShow(false);tOwnPic();tSetImg(im,{kind:'photo'})}catch(e){alert('這張圖片打不開，請換成 JPG 或 PNG。')}}
 $('tPick').onclick=()=>$('tFile').click();$('tFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)tPhoto(f)};
 function tVidShow(on){$('tVidBox').style.display=on?'':'none';$('tNow').classList.toggle('on',on)}
 $('tNow').onclick=()=>{if(!vid.src||!vid.videoWidth){toast('請先開啟專案，並做好小檔');return}tVidShow(true);
@@ -1140,6 +1140,38 @@ async function openThumb(){if(!tItems().some(x=>x.id===tItem))tPickItem('long');
  if(tS.mode==='v'){const g=await tReadLong();if(id!==tItem)return;tLg=g;tFollow();tRename();
   if(tIsS(tItem)&&!tShOn()&&!tImg&&tShr&&tShr.img){const c=tShr,im=await createImageBitmap(c.img);if(id!==tItem||tImg){im.close();return}Object.assign(tS,tCopy(c.p));tFollow();tSetImg(im,c.src,true)}}
  tAllUI();tSync();tUseFont();tDraw()}
+
+/* ===== 分頁被 Chrome 關掉後自動接回 =====
+   Chrome 記憶體不夠時會關掉背景分頁，切回來就重新載入，而且關掉前不會通知網頁。
+   所以切到別的分頁時先記下目前的樣子，重新載入後接回來：
+   sessionStorage 'cut-live'＝這個分頁開著哪個專案；IndexedDB 'live'＝資料夾、頁面、播放位置、進行中的工作和還沒存的標題圖 */
+let liveId='',liveT=null,liveQ=Promise.resolve(),liveBack=false;const liveJpg=new WeakMap();
+function liveSoon(){if(!liveT)liveT=setTimeout(liveSave,4000)}
+function liveSave(){clearTimeout(liveT);liveT=null;return liveQ=liveQ.then(liveDo).catch(()=>{})}
+async function liveDo(){if(!proj||liveBack)return;const P=proj;if(!liveId)liveId=Date.now()+'-'+Math.random();
+ const o={id:liveId,h:P,at:Date.now(),orig:curOrig,page,tab,pub:pubItem,y:scrollY,t:vid.currentTime||0,job:jobName?{n:jobName,s:jobSent,hd:tHdFor&&tHdFor.proj===P?tHdFor.list:null}:null,draft:null};
+ if(tProj){/* 圖片可能隨時被換掉，先同步畫下來再慢慢壓縮；壓過的不重做 */const imgs=[],put=im=>{if(!im||!im.width)return -1;let k=imgs.findIndex(x=>x.im===im);if(k<0){k=imgs.length;let c=null;if(!liveJpg.has(im)){const z=Math.min(1,3840/im.width);c=document.createElement('canvas');c.width=Math.round(im.width*z);c.height=Math.round(im.height*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height)}imgs.push({im,c})}return k};
+  const d={item:tItem,cur:{S:tCopy(tS),src:tSrc,i:put(tImg)},stash:[...tStash].map(([id,h])=>[id,{S:tCopy(h.S),src:h.src,i:put(h.img)}]),shr:null,read:[...tRead],proj:tProj};
+  if(tShr){const b=tIsS(tItem)?tBase():tShr;d.shr={p:tCopy(tShr.p),src:b.src,i:put(b.img)}}
+  d.b=[];for(const x of imgs){if(x.c){liveJpg.set(x.im,await tJpg(x.c));x.c.width=0}d.b.push(liveJpg.get(x.im))}o.draft=d}
+ if(P!==proj)return;await idbSet('live',o);try{sessionStorage.setItem('cut-live',JSON.stringify({id:liveId,name:P.name}))}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&proj){flushSave();liveSave()}});
+async function liveDraft(d){const im=await Promise.all(d.b.map(b=>createImageBitmap(b)));im.forEach((x,i)=>liveJpg.set(x,d.b[i]));const at=i=>i<0?null:im[i];
+ if(!proj||tProj||d.proj!==proj.name+'|'+curOrig){im.forEach(x=>x.close());return}
+ tStash.clear();d.stash.forEach(([id,h])=>tStash.set(id,{S:h.S,src:h.src,img:at(h.i)}));tItem=d.item;tS=d.cur.S;tSrc=d.cur.src;tImg=at(d.cur.i);tShr=d.shr?{p:d.shr.p,src:d.shr.src,img:at(d.shr.i)}:null;tRead=new Set(d.read);tProj=d.proj;tAltCv=null;tHdBtn()}
+async function liveResume(h,o){liveBack=true;try{await openProj(h);if(proj!==h)return false;if(o&&o.orig===curOrig){
+   if(o.draft)try{await liveDraft(o.draft)}catch(e){}
+   if(o.job){jobName=o.job.n;jobSent=o.job.s;tHdFor=o.job.hd?{proj:h,list:o.job.hd}:null;setJob('⏳ 接回進行中的工作（'+jobLabel(jobName)+'）……');pollJob()}
+   pubItem=o.pub||'long';setTab(o.tab||'cut');const go=()=>{vid.currentTime=Math.min(o.t,vid.duration||o.t)};if(o.t>0){if(vid.readyState>=1)go();else vid.addEventListener('loadedmetadata',go,{once:true})}
+   if(o.page!=='cut')setPage(o.page);setTimeout(()=>scrollTo(0,o.y||0),300)}
+  toast(document.wasDiscarded?'Chrome 為了省記憶體關掉了這個分頁，已經接回剛才的地方':'已接回剛才的專案');return true}finally{liveBack=false;if(proj)liveSoon()}}
+(async()=>{let L=null;try{L=JSON.parse(sessionStorage.getItem('cut-live')||'null')}catch(e){}if(!L)return;let o=await idbGet('live');if(!o||o.id!==L.id)o=null;/* 另一個分頁蓋掉了紀錄，就只接回專案 */
+ let h=o&&o.h;if(!h){h=await idbGet('proj');if(!h||h.name!==L.name)return}if(proj)return;
+ let ok=false;try{ok=await h.queryPermission({mode:'readwrite'})==='granted'}catch(e){}if(proj)return;if(ok){await liveResume(h,o);return}
+ /* Chrome 要使用者點一下才肯再給資料夾權限 */
+ const b=document.createElement('button');b.id='liveGo';b.className='pri';b.textContent='↩ 點一下，接回「'+h.name+'」剛才的地方';b.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:99;font-size:20px;padding:22px 30px;max-width:90vw;box-shadow:0 0 0 200vmax rgba(0,0,0,.6)';
+ const x=document.createElement('button');x.textContent='不用，開別的專案';x.className='sm';x.style.cssText='position:fixed;left:50%;top:calc(38% + 62px);transform:translateX(-50%);z-index:100';const off=()=>{b.remove();x.remove()};
+ b.onclick=async()=>{off();if(!await liveResume(h,o))document.body.append(b,x)};x.onclick=()=>{off();try{sessionStorage.removeItem('cut-live')}catch(e){}};document.body.append(b,x);b.focus()})();
 </script>
 </body>
 </html>
