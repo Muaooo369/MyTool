@@ -167,8 +167,8 @@
       "fileName": "video_cut_tool.html",
       "url": "video-cut.html",
       "tags": [],
-      "desc": "影片專案資料夾：做小檔、試聽勾選剪輯點、剪片、切短影音、音效（可自動排）、標籤、片頭片尾圖層、標題圖、發布檢查表（需搭配剪輯助手與 ffmpeg，電腦版 Chrome）。",
-      "version": "2.13",
+      "desc": "影片專案資料夾：做小檔、試聽勾選剪輯點、剪片、切短影音、音效（可自動排）、標籤、短片標題、片頭片尾圖層、標題圖、發布檢查表（需搭配剪輯助手與 ffmpeg，電腦版 Chrome）。",
+      "version": "2.14",
       "status": "使用中",
       "note": "",
       "pinned": false
