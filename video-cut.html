@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.12.2</title>
+<title>剪輯清單工具 v2.13</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -160,10 +160,11 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 #sTl .lb.cd{background:#ff8a5c}#sTl .lb.on{box-shadow:0 0 0 3px #fff;z-index:2}#sTl .lb span{pointer-events:none}
 .lf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center}.out .lf label{margin:0;font-size:14px}.lf textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:15px;line-height:1.6;resize:vertical}.out .lf input[type=text]{background:var(--bg)}
 #sTabs button{padding:6px 8px;font-size:14px}
+#sTl .lb.br{background:#e2a04c}.bg2{display:grid;grid-template-columns:auto minmax(0,1fr) 56px auto minmax(0,1fr) 56px;gap:4px 8px;align-items:center;margin-top:8px}.out .bg2 label{margin:0;font-size:14px;color:var(--dim)}.bg2 input{width:100%}#sTabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.12.2</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navSfx">🔊 音效與標籤</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.13</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navSfx">🔊 音效與標籤</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -214,8 +215,9 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
    <div class="row" id="sMix"><label>旁白<input type="range" id="sVo" min="0" max="100" value="100"><span class="cnt">只影響試聽</span></label><label>全部音效<input type="range" id="sGa" min="-12" max="6" step="1" value="0"><span class="cnt" id="sGaV"></span></label></div>
   </div>
   <div style="min-width:0">
-   <div class="tabs" role="tablist" id="sTabs"><button role="tab" data-st="sfx"></button><button role="tab" data-st="label"></button><button role="tab" data-st="card"></button></div>
+   <div class="tabs" role="tablist" id="sTabs"><button role="tab" data-st="sfx"></button><button role="tab" data-st="label"></button><button role="tab" data-st="card"></button><button role="tab" data-st="brand"></button></div>
    <div class="row" style="margin-top:0"><span class="sp"></span><button class="sm" id="sUndo" disabled>↶ 復原</button><button class="sm" id="sBase">↺ 回到 Claude 的建議</button></div>
+   <div class="row" id="sAutoB" style="margin-top:0"><button class="sm pri" id="sAuto">✨ 自動排一版</button><label for="sDen" style="margin:0">約每</label><select id="sDen" style="width:auto"><option value="12">12 秒一個</option><option value="16">16 秒一個</option><option value="20">20 秒一個</option></select><span class="hint">照字幕和標籤排，你調整過的不會動</span></div>
    <div id="sList"></div>
    <button class="pri" id="sAdd" style="width:100%">＋ 在播放位置加一個音效</button>
   </div>
@@ -1190,6 +1192,40 @@ async function openThumb(){if(!tItems().some(x=>x.id===tItem))tPickItem('long');
   if(tIsS(tItem)&&!tShOn()&&!tImg&&tShr&&tShr.img){const c=tShr,im=await createImageBitmap(c.img);if(id!==tItem||tImg){im.close();return}Object.assign(tS,tCopy(c.p));tFollow();tSetImg(im,c.src,true)}}
  tAllUI();tSync();tUseFont();tDraw()}
 
+/* ===== v2.13 音效自動排一版：只看字幕、標籤和固定規則，不用 AI =====
+   先找出可以放的位置（標籤出現、句子之間的空隙、點火），再挑出間隔平均的一組，最後輪流配聲音 */
+const AR={next:/^(那(?!個|種|邊)|接下來|再來|然後|最後|另外|還有|總之|關於|像這|像是|如果|所以|首先|第[一二三四五六]|我們(先|來)|檀香|假如)/,/* 換段落的開頭 */
+ strong:/(最(?!近|後)|重要|記得|一定|千萬|不要|不能|不好|不會|保證|關鍵|其實|沒有那麼|越來越|根本|建議|推薦|原來|才是|舒服|乾淨|固定|完的)/,/* 值得強調的句子 */
+ fire:/(點燃|點火|點著|打火機|火柴)/,time:/(分鐘|小時|秒鐘)/,skip:/^(light_page_03|pop_01|drop_|horn_|scene_|cash_|fire_|hit_|bell_01|bell_03|emphasis_|timer_)/,
+ bye:/(大概就是這樣|就是這樣囉|謝謝|感謝|再見|掰掰|拜拜|下次見|訂閱|追蹤)/,
+ lab:[['pop','ding','pencil_write','mouse_click'],['pencil_write'],['typewriter','keyboard_type']],after:['clapper','taiko_rim','bell','keyboard_type'],before:['light_page']};
+/* 字幕幾乎沒有空隙（例如只到整秒的 Buzz 字幕），位置會比較不準 */
+const sFew=(S,D)=>S.filter((s,i)=>S[i+1]&&S[i+1].s-s.e>=.45).length<D/30;
+function sAutoPlan(subs,labels,D,files,fixed,T){const C=[],S=subs.filter(s=>s.e>s.s&&s.s<D).sort((a,b)=>a.s-b.s),cut=t=>'「'+(t=t.replace(/\s+/g,' ').trim(),t.length>12?t.slice(-12):t)+'」',min=5;
+ fixed.forEach(x=>C.push({t:x.t,x:x,p:1e4}));
+ labels.forEach(o=>{if(o.a<D&&!bIs(o))C.push({t:o.a+(o.k==='card'?.4:o.m?.3:.05),k:'label',y:o.an==='type'?2:o.m?1:0,p:o.k==='card'?2.2:7,n:o.k==='card'?'「'+(o.tag||'懶人包')+'」出現':'黃字「'+(o.big||o.tag)+'」'})});
+ const few=sFew(S,D);S.forEach((s,i)=>{const q=S[i+1],g=q?q.s-s.e:Math.max(0,D-s.e);if(s.e>D-.3)return;
+  const fire=AR.fire.test(s.t);if(fire&&g>1.2)C.push({t:s.e+Math.min(.85,g*.4),k:'fire',p:4,n:cut(s.t)+'點火的動作'});
+  if(!q||g<.45&&!few)return;const st=AR.strong.test(s.t),nx=AR.next.test(q.t.trim()),long=g>=1.4,w=Math.min(g,2)*1.1+(st||nx?1.2:0)-(g<.8?1:0);
+  /* 停頓夠長又是換段：下一句之前翻書；否則放在這一句講完之後 */
+  if(nx&&long&&!(st&&g<2.2&&/(不好|完的|保證|不會|沒有那麼)/.test(s.t)))C.push({t:q.s-Math.min(.9,g*.55),k:'before',p:w+.4,n:cut(q.t)+'之前'});
+  else C.push({t:s.e,k:AR.time.test(q.t)&&!st?'time':st&&long?'strong':'after',p:w,n:cut(s.t)+'之後'})});
+ /* 結論：倒數幾句裡，講完之後停得最久的地方 */
+ const L=S.map((s,i)=>({s:s,g:S[i+1]?S[i+1].s-s.e:D-s.e})).filter(o=>o.s.e>D-Math.min(20,D*.12)&&o.g>=.8&&o.s.e<D-.8&&!AR.bye.test(o.s.t)).sort((a,b)=>b.g-a.g)[0];if(L)C.push({t:L.s.e,k:'end',p:6,n:cut(L.s.t)+'之後，全片結論'});
+ C.forEach(c=>{if(!c.x&&c.k!=='label'&&c.k!=='end')c.p-=(T-12)*.4});C.sort((a,b)=>a.t-b.t);const cost=d=>{const r=(d-T)/T;return r<0?r*r*4:r*r*5},n=C.length,V=[],B=[];
+ /* 動態規劃：分數高、間隔接近目標的一組 */
+ for(let i=0;i<n;i++){const c=C[i];V[i]=c.p+(c.x?0:c.t<5?-50:0)-cost(Math.max(c.t,T*.65));B[i]=-1;for(let j=0;j<i;j++){const d=c.t-C[j].t;if(d<min&&!(c.x&&C[j].x))continue;const v=V[j]+c.p-(c.x&&C[j].x?0:cost(d));if(v>V[i]){V[i]=v;B[i]=j}}}
+ let b=-1,bv=-1e9;for(let i=0;i<n;i++){const v=V[i]-cost(Math.max(D-C[i].t,T*.5));if(v>bv){bv=v;b=i}}const P=[];for(;b>=0;b=B[b])P.unshift(C[b]);
+ /* 配聲音：同一類輪流，選最久沒用過的；同一個檔案至少隔 40 秒 */
+ const F=files.slice().sort(),cat=f=>f.replace(/_\d+$/,''),use=(f,t)=>{let m=1e3;P.forEach(c=>{if(c.f===f||c.x&&c.x.f===f)m=Math.min(m,Math.abs(c.t-t))});return m},
+ near=(c,t)=>{let m=1e3;P.forEach(p=>{const f=p.f||p.x&&p.x.f;if(f&&cat(f)===c)m=Math.min(m,Math.abs(p.t-t))});return m},
+ pick=(cs,t,ex)=>{let r=null,rv=-1;cs.forEach((c,i)=>F.forEach(f=>{if(cat(f)!==c||!ex&&AR.skip.test(f))return;const v=Math.min(use(f,t),200)+Math.min(near(c,t),200)*1.5-i*.5;if(v>rv){rv=v;r=f}}));return r},
+ has=f=>F.includes(f);let fr=0,tm=0;
+ P.forEach(c=>{if(c.x)return;const k=c.k;if(k==='label')c.f=pick(AR.lab[c.y],c.t)||pick(AR.lab[0],c.t);
+  if(k==='fire'&&!fr++)c.f=pick(['fire_start'],c.t,1);if(k==='time'&&!tm++)c.f=pick(['timer_fast'],c.t,1);if(k==='end'&&has('bell_01'))c.f='bell_01';if(k==='before'){const f=pick(AR.before,c.t);c.f=!f||use(f,c.t)<40?pick(['mouse_click',...AR.after],c.t)||f:f}
+  if(k==='strong'){const f=pick(['emphasis_dodon','emphasis_don'],c.t,1);if(f&&use(f,c.t)>=90&&near('emphasis_don',c.t)>=60&&near('emphasis_dodon',c.t)>=60)c.f=f}
+  if(!c.f)c.f=pick(AR.after,c.t)||pick(AR.lab[0],c.t)||pick([...new Set(F.map(cat))],c.t)});
+ return P.filter(c=>!c.x&&c.f).map(c=>({t:+Math.max(0,c.t).toFixed(2),f:c.f,note:c.n,g:0,u:0}))}
 /* ===== v2.11 音效頁 =====
    data/影片名_sfx.json：Claude 的建議，工具只讀不寫 {video,duration,items:[{t,f,note,g}]}
    data/影片名_sfx_edit.json：使用者調整後的結果，由工具寫入
@@ -1202,11 +1238,15 @@ let sDirH=null,sFiles={},sBuf=new Map(),sVids=[],sCur=null,sIt=[],sGain=0,sSel=-
 const sV=$('sV'),sCat=f=>f.replace(/_\d+$/,''),sNm=f=>SNAME[sCat(f)]||sCat(f),sLab=f=>{const n=Object.keys(sFiles).filter(x=>sCat(x)===sCat(f)).length;return sNm(f)+(n>1?' '+(+f.match(/\d+$/)||''):'')},sDur=()=>isFinite(sV.duration)&&sV.duration>0?sV.duration:sCur&&sCur.dur||0,sSay=t=>{$('sMsg').innerHTML=t||''};
 function sAC(){if(!sCtx){sCtx=new AudioContext({sampleRate:SR});sMas=sCtx.createGain();sMas.connect(sCtx.destination)}sMas.gain.value=10**(sGain/20);return sCtx}
 /* ---- 音效資料夾 ---- */
-async function sReadDir(){const F={};for await(const e of sDirH.values())if(e.kind==='file'){const m=e.name.match(/^([a-z][a-z_]*_\d+)\.(mp3|wav|m4a|ogg)$/i);if(m)F[m[1]]=e}sFiles=F;sBuf.clear();$('sDirN').textContent=sDirH.name+'：'+Object.keys(F).length+' 個音效';$('sDir').textContent='📂 換音效資料夾'}
-async function sDirOpen(ask){if(!sDirH)sDirH=await idbGet('sfxdir');if(!sDirH)return false;let p=await sDirH.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await sDirH.requestPermission({mode:'read'});if(p!=='granted'){$('sDir').textContent='📂 點一下，允許讀取「'+sDirH.name+'」';return false}
+/* 第一次讀完就把音效存進瀏覽器，之後不用再選資料夾；音效檔不會上傳 */
+async function sPackSave(){try{const f={};for(const n in sFiles){const q=await sFiles[n].getFile();f[n]=new Blob([await q.arrayBuffer()],{type:q.type})}await idbSet('sfxpack',{name:sDirH.name,f});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}}
+const sPackUI=(name,n)=>{$('sDirN').textContent='已記住 '+n+' 個音效';$('sDir').textContent='🔄 更新音效';$('sDir').title='音效資料夾「'+name+'」有新增或換檔案時才需要按'};
+async function sPackLoad(){const p=await idbGet('sfxpack');if(!p||!p.f||!Object.keys(p.f).length)return false;const F={};for(const n in p.f)F[n]={getFile:async()=>p.f[n]};sFiles=F;sBuf.clear();sPackUI(p.name,Object.keys(F).length);return true}
+async function sReadDir(){const F={};for await(const e of sDirH.values())if(e.kind==='file'){const m=e.name.match(/^([a-z][a-z_]*_\d+)\.(mp3|wav|m4a|ogg)$/i);if(m)F[m[1]]=e}sFiles=F;sBuf.clear();if(Object.keys(F).length){sPackUI(sDirH.name,Object.keys(F).length);await sPackSave()}}
+async function sDirOpen(ask){if(!ask&&await sPackLoad())return true;if(!sDirH)sDirH=await idbGet('sfxdir');if(!sDirH)return false;let p=await sDirH.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await sDirH.requestPermission({mode:'read'});if(p!=='granted'){$('sDir').textContent='📂 點一下，允許讀取「'+sDirH.name+'」';return false}
  try{await sReadDir()}catch(e){sDirH=null;return false}return Object.keys(sFiles).length>0}
-$('sDir').onclick=async()=>{try{if(sDirH&&!Object.keys(sFiles).length&&await sDirH.queryPermission({mode:'read'})!=='granted'){if(await sDirOpen(true))return sAll()}
-  const h=await showDirectoryPicker({id:'cutsfx',mode:'read'});const o=sDirH;sDirH=h;await sReadDir();if(!Object.keys(sFiles).length){sDirH=o;if(o)await sReadDir();alert('「'+h.name+'」裡沒有改好名的音效（例如 ding_01.mp3）。\n請選 Music 裡的「音效」資料夾。');return}
+$('sDir').onclick=async()=>{try{const had=Object.keys(sFiles).length;if(!sDirH)sDirH=await idbGet('sfxdir');if(sDirH){if(await sDirOpen(true)){const n=Object.keys(sFiles).length;if(had)toast('音效已更新，共 '+n+' 個');return sAll()}}
+  const h=await showDirectoryPicker({id:'cutsfx',mode:'read'});const o=sDirH;sDirH=h;await sReadDir();if(!Object.keys(sFiles).length){sDirH=o;if(o)await sReadDir().catch(()=>{});if(!Object.keys(sFiles).length)await sPackLoad();alert('「'+h.name+'」裡沒有改好名的音效（例如 ding_01.mp3）。\n請選 Music 裡的「音效」資料夾。');return}
   await idbSet('sfxdir',h);await sAll()}catch(e){if(e.name!=='AbortError')alert('讀取音效資料夾失敗：'+e.message)}};
 /* ---- 音量：K 加權、0.2 秒最大值，全部調成一樣大聲 ---- */
 function sKw(x){const f=(b,a,x)=>{const y=new Float64Array(x.length);let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=b[0]*x[i]+b[1]*x1+b[2]*x2-a[0]*y1-a[1]*y2;x2=x1;x1=x[i];y2=y1;y1=v;y[i]=v}return y};
@@ -1221,11 +1261,11 @@ function sGet(f){if(sBuf.has(f))return sBuf.get(f);const h=sFiles[f];if(!h)retur
 const sNow=f=>{const p=sBuf.get(f);return p&&p.r||null},sLoadAll=()=>Promise.all([...new Set(sIt.map(x=>x.f))].map(sGet));
 /* ---- 邊播邊放音效：每次只排接下來 0.4 秒 ---- */
 function sStop(){sLive.forEach(l=>{try{l.n.stop()}catch(e){}});sLive=[]}
-function sTick(){const t=sV.currentTime;if(!sV.paused&&sV.readyState>2){if(sLastT>=0&&(t<sLastT-.05||t>sLastT+1))sStop();sLastT=t;const c=sAC();sLive=sLive.filter(l=>l.end>t);
+function sTick(){const t=sV.currentTime;if(bSolo())sStop();else if(!sV.paused&&sV.readyState>2){if(sLastT>=0&&(t<sLastT-.05||t>sLastT+1))sStop();sLastT=t;const c=sAC();sLive=sLive.filter(l=>l.end>t);
   sIt.forEach(x=>{const r=sNow(x.f);if(!r||sLive.some(l=>l.x===x))return;const R=sV.playbackRate,s=x.t-r.on,e=s+r.b.duration*R;/* 加速時音效本身不變調，只是提早出現 */if(s>t+.4||e<=t+.02)return;const n=c.createBufferSource(),g=c.createGain();n.buffer=r.b;g.gain.value=10**((x.g||0)/20);n.connect(g).connect(sMas);const d=s-t;d>=0?n.start(c.currentTime+d/R):n.start(0,-d/R);sLive.push({x:x,n:n,end:e})})}
  sHead();if(!sV.paused)sRaf=setTimeout(sTick,40)}
 function sHead(){const t=sV.currentTime,D=sDur();$('sNow').textContent=fmt(t);const p=$('sPh');if(p&&D){p.style.left=t/D*100+'%';const w=$('sTlW'),x=t/D*$('sTl').offsetWidth;if(!sV.paused&&(x<w.scrollLeft||x>w.scrollLeft+w.clientWidth-40))w.scrollLeft=x-60}
- const c=$('sSub').checked&&sSubs.find(s=>t>=s.s&&t<s.e);lDraw();$('sCap').style.display=c?'':'none';if(c)$('sCap').textContent=c.t}
+ const c=!bSolo()&&$('sSub').checked&&sSubs.find(s=>t>=s.s&&t<s.e);lDraw();$('sCap').style.display=c?'':'none';if(c)$('sCap').textContent=c.t}
 let sEnd=null;
 async function sPlay(from,to){if(!sCur)return;if(from!==undefined)sV.currentTime=Math.max(0,from);sEnd=to===undefined?null:to;await sAC().resume();sStop();sV.play().catch(e=>{if(e.name!=='AbortError')toast('這支影片播不出來：'+e.message)})}
 sV.onplay=()=>{$('sPlay').textContent='⏸ 暫停'};sV.onplaying=()=>{sLastT=-1;sStop();clearTimeout(sRaf);sTick()};sV.onpause=()=>{$('sPlay').textContent='▶ 播放';clearTimeout(sRaf);sStop();sHead()};sV.onwaiting=sStop;sV.onseeking=()=>{sStop();sLastT=-1;sHead()};sV.ontimeupdate=()=>{if(sEnd!==null&&sV.currentTime>=sEnd){sEnd=null;sV.pause()}};
@@ -1252,22 +1292,22 @@ async function openSfx(){const P=proj,n=++sOpenN;$('sMain').style.display=$('sTl
 $('sPick').onchange=async()=>{const v=sVids.find(v=>v.n===$('sPick').value);if(v)try{await sUse(proj,v,++sOpenN)}catch(e){sSay('⚠️ 讀取失敗：'+esc(e.message))}};
 async function sUse(P,v,n){const same=sCur&&sCur.P===P&&sCur.n===v.n;if(!same){await sFlush();if(n!==sOpenN)return}
  const src=v.p||v.n,f=await (await fileH(P,src)).getFile(),sg=await readTxt(P,'data/'+v.k+'_sfx.json'),lg=await readTxt(P,'data/'+v.k+'_labels.json'),st=await readTxt(P,v.srt);if(n!==sOpenN||P!==proj)return;
- if(!same){const ed=await readTxt(P,'data/'+v.k+'_sfx_edit.json'),le=await readTxt(P,'data/'+v.k+'_labels_edit.json');if(n!==sOpenN||P!==proj)return;sHist=[];sSel=-1;sMore=false;sIt=[];sGain=0;sFrom='';sMis='';sLastT=-1;
+ await bLoad(P);await bBgTry();if(!same){const ed=await readTxt(P,'data/'+v.k+'_sfx_edit.json'),le=await readTxt(P,'data/'+v.k+'_labels_edit.json');if(n!==sOpenN||P!==proj)return;sHist=[];sSel=-1;sMore=false;sIt=[];sGain=0;sFrom='';sMis='';sLastT=-1;
   sCur={P:P,n:v.n,k:v.k,src:'',dur:0,want:0,own:v.own};$('sSub').checked=!v.raw;/* 第一層的影片可能已經印上字幕，預設不再疊一次 */sSugSet(sg);let d=null;try{d=ed?JSON.parse(ed):null}catch(e){sMis='⚠️ 上次調整的檔案讀不出來，先用 Claude 的建議。'}
   if(d&&Array.isArray(d.items)){sIt=sClean(d.items);sGain=+d.gain||0;sFrom=d.from||'';sCur.want=d.duration||0}else if(sSugI){sIt=sClean(sSugI.items);sFrom=sHash(sg);sCur.want=sSugI.duration||0}
   lIt=[];lSel=-1;lFrom='';lOutMsg='';lSugSet(lg);d=null;try{d=le?JSON.parse(le):null}catch(e){sMis='⚠️ 上次調整的標籤讀不出來，先用 Claude 的建議。'}if(d&&Array.isArray(d.items)){lIt=lClean(d.items);lFrom=d.from||'';sCur.want=sCur.want||d.duration||0}else if(lSugI){lIt=lClean(lSugI.items);lFrom=sHash(lg);sCur.want=sCur.want||lSugI.duration||0}}
  else{sSugSet(sg);lSugSet(lg)}
- if(!same)lTab=sIt.length?'sfx':lIt.some(o=>o.k==='label')?'label':lIt.length?'card':'sfx';
+ if(!same)lTab=sIt.length?'sfx':lIt.some(o=>o.k==='label')?'label':lIt.some(o=>o.k==='card')?'card':lIt.length?'brand':'sfx';
  sSubs=st?parseSrt(st):[];$('sProxy').style.display=v.p||v.raw?'none':'';$('sSrc').textContent=v.p?'目前播放的是小檔：'+bn(v.p):'目前播放的是原始大檔（還沒有小檔，會卡再做就好）';
  const id=src+'|'+f.lastModified;if(sCur.src!==id){sCur.src=id;const o=sV.src,t=same?sV.currentTime:0;sV.pause();sV.src=URL.createObjectURL(f);if(t)sV.currentTime=t;if(/^blob:/.test(o))URL.revokeObjectURL(o);sWave=null;sMkWave(f)}
  sGaUI();await sAll()}
 const sHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return t?h+'-'+t.length:''};
-const sClean=a=>a.filter(x=>x&&isFinite(x.t)&&typeof x.f==='string').map(x=>({t:Math.max(0,+x.t),f:x.f,note:String(x.note||''),g:+x.g||0})).sort((a,b)=>a.t-b.t);
+const sClean=a=>a.filter(x=>x&&isFinite(x.t)&&typeof x.f==='string').map(x=>({t:Math.max(0,+x.t),f:x.f,note:String(x.note||''),g:+x.g||0,...(x.u===undefined?{}:{u:x.u?1:0})})).sort((a,b)=>a.t-b.t);
 function sSugSet(t){sSugT=t;sSugI=null;try{const j=t?JSON.parse(t):null;if(j&&Array.isArray(j.items))sSugI=j}catch(e){sMis='⚠️ Claude 的音效清單讀不出來，請 Claude 重做。'}}
 function lSugSet(t){lSugT=t;lSugI=null;try{const j=t?JSON.parse(t):null;if(j&&Array.isArray(j.items))lSugI=j}catch(e){sMis='⚠️ Claude 的標籤清單讀不出來，請 Claude 重做。'}}
 function sChkDur(){if(sCur&&sCur.want&&sDur()&&Math.abs(sCur.want-sDur())>.3)sMis='⚠️ 這支影片的長度和清單不同（'+fmt(sCur.want)+' → '+fmt(sDur())+'），可能重新剪過，請檢查音效和標籤的時間，或請 Claude 重新對。';sTell()}
 function sTell(er){if(!sCur)return;const has_=Object.keys(sFiles).length>0,no=[...new Set(sIt.map(x=>x.f))].filter(f=>!sFiles[f]),a=[];if(!has_)a.push('👉 請先按「'+esc($('sDir').textContent)+'」。音效在 <b>Visual Creation\\Music\\音效</b>，選一次就會記住。');else if(no.length)a.push('⚠️ 音效資料夾裡沒有：'+no.map(esc).join('、'));if(sMis)a.push(sMis);if(!sCur.own&&curOrig)a.push('⚠️ 這支不是目前專案的影片（'+esc(curOrig)+'），產生的檔名和時間都會照 <b>'+esc(bn(sCur.n))+'</b>。');[sSugI,lSugI].forEach(j=>{if(j&&j.tip)a.push('ℹ️ '+esc(j.tip))});
- if(sSugI&&sFrom&&sFrom!==sHash(sSugT)||lSugI&&lFrom&&lFrom!==sHash(lSugT))a.push('ℹ️ Claude 有更新過建議。想用新的，在那個分頁按「↺ 回到 Claude 的建議」；你現在的調整可以再按「復原」拿回來。');if(er)a.push('⚠️ '+esc(er));if(!sIt.length&&!sSugI&&!lIt.length&&!lSugI)a.push('這支影片還沒有 Claude 的建議，可以自己加，或請 Claude 先排好。');lOutUI();sSay(a.join('<br>'));
+ if(sSugI&&sFrom&&sFrom!==sHash(sSugT)||lSugI&&lFrom&&lFrom!==sHash(lSugT))a.push('ℹ️ Claude 有更新過建議。想用新的，在那個分頁按「↺ 回到 Claude 的建議」；你現在的調整可以再按「復原」拿回來。');if(er)a.push('⚠️ '+esc(er));if(!sIt.length&&!sSugI&&!lIt.length&&!lSugI)a.push('這支影片還沒有 Claude 的建議，音效可以按「✨ 自動排一版」，也可以自己加，或請 Claude 先排好。');lOutUI();sSay(a.join('<br>'));
  $('sOut').disabled=sBusy||!has_||!sIt.length||no.length>0||!sDur();$('sOutH').textContent=sBusy?'':'存成 output\\'+sCur.k+'_音效.wav，和影片一樣長，在 Filmora 從 0 秒放'}
 async function sAll(){$('sMain').style.display=$('sTlB').style.display=sCur?'':'none';if(!sCur)return openSfx();sRender();sTell();lNeed();{const P=sCur.P,j=await P.getDirectoryHandle('_job',{create:true});if(!await has(j,'job.txt')&&!await has(j,'running.cmd')&&jobName!=='make_layer.bat')await lGet(P);if(!sCur)return}await sLoadAll();sTell()}
 /* 聲音波形只對小檔做，大檔會吃太多記憶體；沒有波形時看字幕的灰色橫條 */
@@ -1277,35 +1317,40 @@ function sNear(i){const x=sIt[i];for(let k=i-1;k>=0&&x.t-sIt[k].t<40;k--)if(sIt[
 function sTl(){const D=sDur(),T=$('sTl');if(!D){T.innerHTML='';return}T.style.width=sZ*100+'%';const W=Math.max(600,$('sTlW').clientWidth)*sZ,st=[5,10,15,30,60].find(s=>s/D*W>58)||60,p=t=>t/D*100+'%';let h='<canvas width="2400" height="88"></canvas>';for(let t=0;t<D;t+=st)h+='<span class="tk" style="left:'+p(t)+'">'+fmt(t,0)+'</span>';
  sSubs.forEach(s=>h+='<i class="sb" title="'+esc(s.t)+'" style="left:'+p(s.s)+';width:'+p(s.e-s.s)+'"></i>');const end=[-9,-9];
  sIt.forEach((x,i)=>{const X=x.t/D*W,w=20+sLab(x.f).length*14,l=X>=end[0]||end[0]<=end[1]?0:1;const near=W-X<w;end[l]=X+w;h+='<button class="mk'+(i===sSel?' on':'')+(sFiles[x.f]||!Object.keys(sFiles).length?'':' bad')+'" data-i="'+i+'" title="'+fmt(x.t)+' '+esc(sLab(x.f)+' '+x.note)+'" style="left:'+p(x.t)+';top:'+(112+l*35)+'px'+(near?';transform:translateX(-100%)':'')+'">'+esc(sLab(x.f))+'</button>'});
- lIt.forEach((o,i)=>h+='<button class="lb'+(i===lSel?' on':'')+(o.k==='card'?' cd':'')+'" data-i="'+i+'" title="'+fmt(o.a)+' '+esc(o.tag+' '+(o.big||o.lines.join('、')))+'" style="left:'+p(o.a)+';width:'+p(o.b-o.a)+'"><span>'+esc(o.big||o.tag)+'</span></button>');T.innerHTML=h+'<div id="sPh"></div>';if(sWave){const c=T.querySelector('canvas').getContext('2d');c.fillStyle='#6d7787';sWave.forEach((v,i)=>c.fillRect(i,44-v*42,1,v*84+1))}
- T.querySelectorAll('.mk').forEach(b=>{b.onpointerdown=e=>{e.stopPropagation();e.preventDefault();b.setPointerCapture(e.pointerId);const i=+b.dataset.i,x=sIt[i],x0=e.clientX,t0=x.t;let mv=false;b.onpointermove=e=>{const d=e.clientX-x0;if(!mv&&Math.abs(d)<4)return;if(!mv){mv=true;sPush()}x.t=Math.min(D,Math.max(0,t0+d/T.offsetWidth*D));b.style.left=p(x.t);$('sNow').textContent=fmt(x.t)};
+ lIt.forEach((o,i)=>h+='<button class="lb'+(i===lSel?' on':'')+(o.k==='card'?' cd':bIs(o)?' br':'')+'" data-i="'+i+'" title="'+fmt(o.a)+' '+esc(o.tag+' '+(o.big||o.name||(o.lines||[]).join('、')))+'" style="left:'+p(o.a)+';width:'+p(o.b-o.a)+'"><span>'+esc(o.big||o.tag)+'</span></button>');T.innerHTML=h+'<div id="sPh"></div>';if(sWave){const c=T.querySelector('canvas').getContext('2d');c.fillStyle='#6d7787';sWave.forEach((v,i)=>c.fillRect(i,44-v*42,1,v*84+1))}
+ T.querySelectorAll('.mk').forEach(b=>{b.onpointerdown=e=>{e.stopPropagation();e.preventDefault();b.setPointerCapture(e.pointerId);const i=+b.dataset.i,x=sIt[i],x0=e.clientX,t0=x.t;let mv=false;b.onpointermove=e=>{const d=e.clientX-x0;if(!mv&&Math.abs(d)<4)return;if(!mv){mv=true;sPush();x.u=1}x.t=Math.min(D,Math.max(0,t0+d/T.offsetWidth*D));b.style.left=p(x.t);$('sNow').textContent=fmt(x.t)};
    b.onpointercancel=b.onpointerup=()=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;if(mv)sDone(x);else sPickI(i,true)}};b.onclick=e=>{e.stopPropagation();if(e.detail===0)sPickI(+b.dataset.i,true)}});
  /* 標籤橫條：中間拖＝整段移動，兩端拖＝改出現或消失 */
  T.querySelectorAll('.lb').forEach(b=>{b.onclick=e=>{e.stopPropagation();if(e.detail===0)lPick(+b.dataset.i,true)};const zone=e=>{const q=b.getBoundingClientRect(),w=Math.min(8,q.width/4),x=e.clientX-q.left;return x<w?'a':x>q.width-w?'b':'m'};b.onmousemove=e=>{b.style.cursor=zone(e)==='m'?'grab':'ew-resize'};
   b.onpointerdown=e=>{e.stopPropagation();e.preventDefault();b.setPointerCapture(e.pointerId);const i=+b.dataset.i,o=lIt[i],z=zone(e),x0=e.clientX;let mv=false,a=o.a,q=o.b;b.onpointermove=e=>{const d=(e.clientX-x0)/T.offsetWidth*D;if(!mv&&Math.abs(e.clientX-x0)<4)return;mv=true;a=o.a;q=o.b;if(z==='m'){a=Math.min(D-(o.b-o.a),Math.max(0,o.a+d));q=a+o.b-o.a}else if(z==='a')a=Math.max(0,Math.min(o.b-1,o.a+d));else q=Math.min(D,Math.max(o.a+1,o.b+d));b.style.left=p(a);b.style.width=p(q-a);$('sNow').textContent=fmt(z==='b'?q:a)};
-   b.onpointercancel=b.onpointerup=()=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;if(mv){sPush();lMove(o,a,q);lTab=o.k==='card'?'card':'label';sSel=-1;lDone(o)}else lPick(i,true)}}});sHead()}
+   b.onpointercancel=b.onpointerup=()=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;if(mv){sPush();lMove(o,a,q);lTab=lKd(o);sSel=-1;lDone(o)}else lPick(i,true)}}});sHead()}
 $('sTl').onclick=e=>{const r=$('sTl').getBoundingClientRect();sEnd=null;sV.currentTime=(e.clientX-r.left)/r.width*sDur()};
 function sZoom(k){const w=$('sTlW'),z=Math.min(16,Math.max(1,sZ*k));if(z===sZ)return;sZ=z;sTl();w.scrollLeft=sV.currentTime/sDur()*$('sTl').offsetWidth-w.clientWidth/2}$('sZi').onclick=()=>sZoom(2);$('sZo').onclick=()=>sZoom(.5);
 function sChip(f,cur){return '<button class="sm'+(f===cur?' on':'')+'" data-f="'+f+'">'+esc(sLab(f))+'</button>'}
-function sList(){$('sTabs').querySelectorAll('button').forEach(b=>{const t=b.dataset.st,n=t==='sfx'?sIt.length:lIt.filter(o=>(o.k==='card')===(t==='card')).length;b.classList.toggle('on',t===lTab);b.setAttribute('aria-selected',t===lTab);b.textContent={sfx:'🔊 音效',label:'🏷 標籤',card:'📋 預告與懶人包'}[t]+' '+n});$('sAdd').textContent={sfx:'＋ 在播放位置加一個音效',label:'＋ 在播放位置加一個標籤',card:'＋ 在播放位置加一張懶人包'}[lTab];if(lTab!=='sfx')return lList();const L=$('sList'),y=L.scrollTop;const K=Object.keys(sFiles).sort();
+function sList(){$('sTabs').querySelectorAll('button').forEach(b=>{const t=b.dataset.st,n=t==='sfx'?sIt.length:lIt.filter(o=>lKd(o)===t).length;b.classList.toggle('on',t===lTab);b.setAttribute('aria-selected',t===lTab);b.textContent={sfx:'🔊 音效',label:'🏷 標籤',card:'📋 預告與懶人包',brand:'🎬 片頭片尾'}[t]+' '+n});$('sAdd').style.display=lTab==='brand'?'none':'';$('sAdd').textContent={sfx:'＋ 在播放位置加一個音效',label:'＋ 在播放位置加一個標籤',card:'＋ 在播放位置加一張懶人包'}[lTab];if(lTab!=='sfx')return lList();const L=$('sList'),y=L.scrollTop;const K=Object.keys(sFiles).sort();
  L.innerHTML=sIt.map((x,i)=>{const n=sNear(i);let h='<div class="sr'+(i===sSel?' on':'')+'" data-i="'+i+'"><button data-a="sel" aria-expanded="'+(i===sSel)+'"><span class="tm">'+fmt(x.t)+'</span><b>'+esc(sLab(x.f))+'</b><span class="nt">'+esc(x.note)+'</span></button>'+(n?'<div class="wn">和前一個一樣的聲音只隔 '+Math.round(n)+' 秒</div>':'');
   if(i===sSel)h+='<div class="row"><button class="sm pri" data-a="try">▶ 聽這一段</button><button class="sm" data-a="-0.1">早 0.1 秒</button><button class="sm" data-a="0.1">晚 0.1 秒</button><button class="sm" data-a="here">移到播放位置</button><button class="sm" data-a="del">刪除</button></div><div class="row"><label>換聲音</label>'+(sMore?K:K.filter(f=>sCat(f)===sCat(x.f))).map(f=>sChip(f,x.f)).join('')+'<button class="sm" data-a="more">'+(sMore?'收起':'更多聲音 ▾')+'</button></div><div class="row"><label for="sG">這一聲</label><input type="range" id="sG" min="-12" max="6" step="1" value="'+x.g+'" style="flex:1;width:auto"><span class="cnt" id="sGV">'+(x.g?(x.g>0?'＋':'−')+Math.abs(x.g)+' dB':'原本大小')+'</span></div>';return h+'</div>'}).join('')||'<div class="hint">還沒有音效。播放到想加的地方，按下面的按鈕。</div>';L.scrollTop=y}
-function sRender(){sTl();sList();$('sUndo').disabled=!sHist.length;$('sBase').style.display=(lTab==='sfx'?sSugI:lSugI)?'':'none'}
+function sRender(){sTl();sList();$('sUndo').disabled=!sHist.length;$('sAutoB').style.display=lTab==='sfx'?'':'none';$('sBase').style.display=(lTab==='sfx'?sSugI:lTab==='brand'?null:lSugI)?'':'none'}
 function sPickI(i,go){sSel=i;lSel=-1;lTab='sfx';sMore=false;if(go&&sIt[i]){sEnd=null;sV.currentTime=sIt[i].t}sRender();sShow()}
 function sPush(){sHist.push(JSON.stringify([sIt,sGain,sFrom,lIt,lFrom]));if(sHist.length>60)sHist.shift()}
 function sDone(x){sStop();sIt.sort((a,b)=>a.t-b.t);if(x)sSel=sIt.indexOf(x);sRender();sTell();sSave()}
 $('sList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return lAct(e);const i=+b.closest('.sr').dataset.i,x=sIt[i],a=b.dataset.a,f=b.dataset.f;
- if(f){if(f!==x.f){sPush();x.f=f;sDone(x)}sHear(f,x.g);return}
+ if(f){if(f!==x.f){sPush();x.f=f;x.u=1;sDone(x)}sHear(f,x.g);return}
  if(a==='sel'){if(i===sSel){sSel=-1;sRender()}else sPickI(i,true)}else if(a==='try')sPlay(x.t-2,x.t+3);else if(a==='more'){sMore=!sMore;sList()}else if(a==='del'){sPush();sIt.splice(i,1);sSel=-1;sDone();toast('已刪除，可以按「復原」拿回來')}
- else{sPush();x.t=Math.min(sDur(),Math.max(0,a==='here'?sV.currentTime:x.t+ +a));sDone(x)}};
-$('sList').addEventListener('input',e=>{if(e.target.id!=='sG')return;const x=sIt[sSel];if(!e.target._p){e.target._p=1;sPush();$('sUndo').disabled=false}x.g=+e.target.value;$('sGV').textContent=x.g?(x.g>0?'＋':'−')+Math.abs(x.g)+' dB':'原本大小';sSave()});
+ else{sPush();x.u=1;x.t=Math.min(sDur(),Math.max(0,a==='here'?sV.currentTime:x.t+ +a));sDone(x)}};
+$('sList').addEventListener('input',e=>{if(e.target.id!=='sG')return;const x=sIt[sSel];if(!e.target._p){e.target._p=1;sPush();$('sUndo').disabled=false;x.u=1}x.g=+e.target.value;$('sGV').textContent=x.g?(x.g>0?'＋':'−')+Math.abs(x.g)+' dB':'原本大小';sSave()});
 $('sList').addEventListener('change',e=>{if(e.target.id==='sG'){e.target._p=0;sHear(sIt[sSel].f,sIt[sSel].g)}});
-$('sAdd').onclick=()=>{if(lTab!=='sfx')return lAdd();const K=Object.keys(sFiles).sort();if(!K.length){toast('請先選音效資料夾');return}sPush();const x={t:sV.currentTime,f:sFiles.ding_01?'ding_01':K[0],note:'自己加的',g:0};sIt.push(x);sMore=true;sGet(x.f);sDone(x);sMore=true;sList();const e=$('sList').querySelector('.on');if(e)e.scrollIntoView({block:'nearest'})};
+$('sAdd').onclick=()=>{if(lTab!=='sfx')return lAdd();const K=Object.keys(sFiles).sort();if(!K.length){toast('請先選音效資料夾');return}sPush();const x={t:sV.currentTime,f:sFiles.ding_01?'ding_01':K[0],note:'自己加的',g:0,u:1};sIt.push(x);sMore=true;sGet(x.f);sDone(x);sMore=true;sList();const e=$('sList').querySelector('.on');if(e)e.scrollIntoView({block:'nearest'})};
 $('sUndo').onclick=()=>{const h=sHist.pop();if(!h)return;[sIt,sGain,sFrom,lIt,lFrom]=JSON.parse(h);sSel=lSel=-1;lOutMsg='';lNeed();if(sCtx)sMas.gain.value=10**(sGain/20);sGaUI();sLoadAll();sDone()};
-$('sBase').onclick=()=>{if(lTab!=='sfx'){if(!lSugI)return;sPush();lIt=lClean(lSugI.items);lFrom=sHash(lSugT);sMis='';sCur.want=lSugI.duration||0;sChkDur();lDone();toast('標籤和懶人包都換回 Claude 的建議，可以按「復原」拿回剛才的');return}if(!sSugI)return;sPush();sIt=sClean(sSugI.items);sGain=0;sFrom=sHash(sSugT);sSel=-1;sMis='';sCur.want=sSugI.duration||0;sChkDur();if(sCtx)sMas.gain.value=1;sGaUI();sLoadAll().then(sTell);sDone();toast('已換回 Claude 的建議，可以按「復原」拿回剛才的')};
+$('sBase').onclick=()=>{if(lTab!=='sfx'){if(!lSugI)return;sPush();{const k=lIt.filter(bIs);lIt=lClean(lSugI.items);k.forEach(o=>{if(!lIt.some(p=>p.k===o.k))lIt.push(o)})}lFrom=sHash(lSugT);sMis='';sCur.want=lSugI.duration||0;sChkDur();lDone();toast('標籤和懶人包都換回 Claude 的建議，可以按「復原」拿回剛才的');return}if(!sSugI)return;sPush();sIt=sClean(sSugI.items);sGain=0;sFrom=sHash(sSugT);sSel=-1;sMis='';sCur.want=sSugI.duration||0;sChkDur();if(sCtx)sMas.gain.value=1;sGaUI();sLoadAll().then(sTell);sDone();toast('已換回 Claude 的建議，可以按「復原」拿回剛才的')};
+/* ---- 自動排一版：自己動過的（u=1）留著，只重排其他的 ---- */
+const sMine=x=>x.u===undefined?!(sSugI&&sClean(sSugI.items).some(y=>y.f===x.f&&Math.abs(y.t-x.t)<.002&&y.g===x.g)):!!x.u;
+$('sAuto').onclick=()=>{const F=Object.keys(sFiles),D=sDur();if(!sCur||!D){toast('影片還沒載入完成，請再按一次');return}if(!F.length){toast('請先選音效資料夾');return}if(!sSubs.length&&!lIt.length){alert('這支影片沒有字幕，也沒有標籤，沒辦法自動排。\n請先放好字幕：'+sVids.find(v=>v.n===sCur.n).srt);return}
+ const keep=sIt.filter(sMine).map(x=>({...x,u:1})),N=sAutoPlan(sSubs,lIt,D,F,keep,+$('sDen').value);if(!N.length){toast('找不到適合放音效的位置');return}
+ sPush();sIt=keep.concat(N);sSel=-1;sMore=false;sLoadAll().then(sTell);sDone();$('sList').scrollTop=0;toast('排好了 '+N.length+' 個音效'+(keep.length?'，你調整過的 '+keep.length+' 個沒有動':'')+(sSubs.length&&sFew(sSubs,D)?'。字幕幾乎沒有空隙，位置可能不準，請多聽幾處':'')+'。不滿意可以按「復原」')};
 /* ---- 存檔 ---- */
 function sSave(){clearTimeout(sSaveT);sSaveT=setTimeout(sSaveDo,700)}
-function sSaveDo(){clearTimeout(sSaveT);sSaveT=null;const c=sCur;if(!c)return sSaveP;const t=JSON.stringify({video:c.n,duration:sDur()||c.want,gain:sGain,from:sFrom,savedAt:new Date().toISOString(),items:sIt.map(x=>({t:+x.t.toFixed(3),f:x.f,note:x.note,g:x.g}))},null,1);const l=lIt.length||lSugI||lFrom?JSON.stringify({video:c.n,duration:sDur()||c.want,from:lFrom,savedAt:new Date().toISOString(),items:lIt.map(o=>({...o,a:+o.a.toFixed(3),b:+o.b.toFixed(3)}))},null,1):'';return sSaveP=sSaveP.then(()=>writeTo(c.P,'data/'+c.k+'_sfx_edit.json',t)).then(()=>l&&writeTo(c.P,'data/'+c.k+'_labels_edit.json',l)).catch(e=>toast('⚠️ 調整沒有存成功：'+e.message))}
+function sSaveDo(){clearTimeout(sSaveT);sSaveT=null;const c=sCur;if(!c)return sSaveP;const bt=bKeep();const t=JSON.stringify({video:c.n,duration:sDur()||c.want,gain:sGain,from:sFrom,savedAt:new Date().toISOString(),items:sIt.map(x=>({t:+x.t.toFixed(3),f:x.f,note:x.note,g:x.g,...(x.u===undefined?{}:{u:x.u})}))},null,1);const l=lIt.length||lSugI||lFrom?JSON.stringify({video:c.n,duration:sDur()||c.want,from:lFrom,savedAt:new Date().toISOString(),items:lIt.map(o=>({...o,a:+o.a.toFixed(3),b:+o.b.toFixed(3)}))},null,1):'';return sSaveP=sSaveP.then(()=>writeTo(c.P,'data/'+c.k+'_sfx_edit.json',t)).then(()=>l&&writeTo(c.P,'data/'+c.k+'_labels_edit.json',l)).then(()=>bt&&writeTo(c.P,'data/brand.json',bt)).catch(e=>toast('⚠️ 調整沒有存成功：'+e.message))}
 async function sFlush(){if(sSaveT)sSaveDo();await sSaveP}
 function resetSfx(){sOpenN++;clearTimeout(sSaveT);sSaveT=null;clearTimeout(sRaf);sStop();sCur=null;sIt=[];lIt=[];lSel=-1;lOutMsg='';lTab='sfx';sHist=[];sSubs=[];sWave=null;sSel=-1;if(sV.src){const u=sV.src;sV.pause();sV.removeAttribute('src');sV.load();URL.revokeObjectURL(u)}$('sTl').innerHTML=$('sList').innerHTML='';sSay('')}
 /* ---- 產生 ---- */
@@ -1328,19 +1373,19 @@ addEventListener('resize',()=>{if(page==='sfx'&&sCur)sTl()});
 const LV='1',LF='"Chiron GoRound TC","Microsoft JhengHei",sans-serif',LY='#ffd614',LB='#4a1e08',LR='#e8341c',LA={pop:'彈出',type:'逐字打出',fade:'淡入'};
 let lIt=[],lSel=-1,lFrom='',lSugT='',lSugI=null,lTab='sfx',lFontP=null,lFontOk='',lDrag=null,lOutBusy=false,lOutMsg='',lJobT=null;
 const lM=document.createElement('canvas').getContext('2d'),lVert=()=>sV.videoHeight>sV.videoWidth,lW=()=>lVert()?1080:1920,lH=()=>lVert()?1920:1080,lTx=()=>lIt.map(o=>o.tag+(o.big||'')+(o.lines||[]).join('')).join('')+'0123456789';
-const lClean=a=>a.filter(o=>o&&isFinite(o.a)&&isFinite(o.b)&&o.b>o.a&&(o.k==='card'?Array.isArray(o.lines):typeof o.big==='string')).map(o=>{const n=v=>+v||0,c=o.k==='card',r={k:c?'card':'label',a:Math.max(0,+o.a),b:+o.b,tag:String(o.tag||''),x:o.x===undefined?60:n(o.x),y:o.y===undefined?(c?410:589):n(o.y),z:n(o.z)||1,r:o.r===undefined?(c?1.8:3):n(o.r)};
+const lClean=a=>a.filter(o=>o&&isFinite(o.a)&&isFinite(o.b)&&o.b>o.a&&(bIs(o)||(o.k==='card'?Array.isArray(o.lines):typeof o.big==='string'))).map(o=>{if(bIs(o))return bClean(o);const n=v=>+v||0,c=o.k==='card',r={k:c?'card':'label',a:Math.max(0,+o.a),b:+o.b,tag:String(o.tag||''),x:o.x===undefined?60:n(o.x),y:o.y===undefined?(c?410:589):n(o.y),z:n(o.z)||1,r:o.r===undefined?(c?1.8:3):n(o.r)};
  if(c)Object.assign(r,{lines:o.lines.map(String),num:!!o.num,gap:n(o.gap)||.45});else Object.assign(r,{big:o.big,an:LA[o.an]?o.an:'pop',ty:Array.isArray(o.ty)?o.ty.map(n):null,m:o.m?{cx:n(o.m.cx),cy:n(o.m.cy),rx:n(o.m.rx)||60,ry:n(o.m.ry)||40}:null});return r}).sort((p,q)=>p.a-q.a);
 /* 字型：沒載到就不能產生，免得成品變成別的字型 */
-function lFont(){if(!lFontP)lFontP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@800;900&display=swap';l.onload=ok;l.onerror=()=>{l.remove();lFontP=null;no(new Error('連不到字型網站，請檢查網路'))};document.head.append(l)});
- const t=[...new Set(lTx())].join('');if(lFontOk===t)return Promise.resolve();return lFontP.then(()=>Promise.all([800,900].map(w=>document.fonts.load(w+' 60px "Chiron GoRound TC"',t)))).then(r=>{if(!r[0].length||!r[1].length)throw new Error('字型沒有下載成功');lFontOk=t;lGC.clear()})}
+function lFont(){if(!lFontP)lFontP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@800;900&family=Noto+Sans+TC:wght@700&family=Noto+Serif+TC:wght@700;800&display=swap';l.onload=ok;l.onerror=()=>{l.remove();lFontP=null;no(new Error('連不到字型網站，請檢查網路'))};document.head.append(l)});
+ const B=lIt.filter(bIs),bt=[...new Set(B.map(o=>o.name+o.info.join('')).join('')+'：')].join(''),t=[...new Set(lTx())].join('')+(B.length?'|'+bt:'');if(lFontOk===t)return Promise.resolve();return lFontP.then(()=>Promise.all([800,900].map(w=>document.fonts.load(w+' 60px "Chiron GoRound TC"',t)))).then(r=>{if(!r[0].length||!r[1].length)throw new Error('字型沒有下載成功');if(B.length)return Promise.all([['700','Noto Serif TC'],['800','Noto Serif TC'],['700','Noto Sans TC']].map(([w,f])=>document.fonts.load(w+' 60px "'+f+'"',bt))).then(q=>{if(q.some(x=>!x.length))throw new Error('片頭片尾的字型沒有下載成功')})}).then(()=>{lFontOk=t;lGC.clear()})}
 const lF=(p,w)=>w+' '+p+'px '+LF,lTw=(t,p,w)=>{lM.font=lF(p,w);return lM.measureText(t).width};
 /* 黃底的大小（還沒乘倍數） */
 const lGC=new Map();
-function lGeo(o){const k=[o.k,o.tag,o.big,o.num,(o.lines||[]).join('\n')].join('|');let g=lGC.get(k);if(g)return g;if(o.k==='label'){const w=lTw(o.big,84,900)+61;g={w,h:132,tw:lTw(o.tag,45,800),bx:20,by:-64,bh:76}}
+function lGeo(o){if(bIs(o))return bGeo(o);const k=[o.k,o.tag,o.big,o.num,(o.lines||[]).join('\n')].join('|');let g=lGC.get(k);if(g)return g;if(o.k==='label'){const w=lTw(o.big,84,900)+61;g={w,h:132,tw:lTw(o.tag,45,800),bx:20,by:-64,bh:76}}
  else{const n=o.lines.length,big=o.num,rg=big?70:68,tw=lTw(o.tag,46,800),tx=big?92:80;g={w:Math.max(tx+Math.max(0,...o.lines.map(s=>lTw(s,big?52:43,900)))+28,tw+90,big?632:0),h:rg*n+(big?28:24),tw,bx:20,by:-69,bh:78,rg,tx}}
  if(lGC.size>400)lGC.clear();lGC.set(k,g);return g}
 const lChars=o=>Array.from(o.big||''),lTy=o=>{const n=lChars(o).length;return o.ty&&o.ty.length===n+1?o.ty:lChars(o).map((_,i)=>.03+i*.25).concat(.03+n*.25)};
-const lSettle=o=>o.k==='card'?Math.max(.8,.45+o.gap*(o.lines.length-1)+.35):o.an==='type'?Math.max(1.4,lTy(o)[lChars(o).length]+.4):1.4;
+const lSettle=o=>bIs(o)?2.6:o.k==='card'?Math.max(.8,.45+o.gap*(o.lines.length-1)+.35):o.an==='type'?Math.max(1.4,lTy(o)[lChars(o).length]+.4):1.4;
 const lBack=x=>{x=Math.max(0,Math.min(1,x));const c=1.9;return 1+(c+1)*(x-1)**3+c*(x-1)**2},lEase=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
 function lMark(c,o,t){const g=lGeo(o),e=o.m,X=o.x+g.w*o.z,right=e.cx>=(o.x+X)/2,Yc=o.y+g.h*o.z/2,p=[right?X-11*o.z:o.x+11*o.z,Yc-23*o.z],r=[e.cx-(right?1:-1)*e.rx*.85,e.cy+(p[1]<e.cy?-1:1)*e.ry*.95],q=[p[0]+(r[0]-p[0])*.313,p[1]-10],k=lEase((t-.2)/.3),k2=lEase((t-.4)/.75);
  const path=()=>{c.beginPath();if(k>0)for(let i=0;i<=60*k;i++){const u=i/60,a=(1-u)**2,b=2*u*(1-u),d=u*u;c[i?'lineTo':'moveTo'](a*p[0]+b*q[0]+d*r[0],a*p[1]+b*q[1]+d*r[1])}
@@ -1357,13 +1402,13 @@ function lBody(c,o,t){const g=lGeo(o),fade=o.k==='label'&&o.an==='fade',al=c.glo
  c.restore()}
 let lTmp=null;
 /* 先畫在暫存畫布，再連同影子貼上去；ox、oy＝這張畫布從畫面的哪裡開始（像素） */
-function lPaint(c,items,T,S,ox,oy){for(const o of items){const t=T-o.a,d=o.b-o.a;if(t<-1e-6||t>=d-1e-6)continue;if(!lTmp)lTmp=document.createElement('canvas');const w=c.canvas.width,h=c.canvas.height;if(lTmp.width!==w||lTmp.height!==h){lTmp.width=w;lTmp.height=h}const q=lTmp.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.clearRect(0,0,w,h);q.setTransform(S,0,0,S,-ox,-oy);lBody(q,o,t);
+function lPaint(c,items,T,S,ox,oy){for(const o of items.filter(bIs).concat(items.filter(o=>!bIs(o)))){const t=T-o.a,d=o.b-o.a;if(t<-1e-6||t>=d-1e-6)continue;if(bIs(o)){bPaint(c,o,t,S,ox,oy);continue}if(!lTmp)lTmp=document.createElement('canvas');const w=c.canvas.width,h=c.canvas.height;if(lTmp.width!==w||lTmp.height!==h){lTmp.width=w;lTmp.height=h}const q=lTmp.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.clearRect(0,0,w,h);q.setTransform(S,0,0,S,-ox,-oy);lBody(q,o,t);
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=Math.max(0,Math.min(1,(d-1/30-t)/.2));c.shadowColor='rgba(30,12,0,.45)';c.shadowBlur=12*S;c.shadowOffsetX=c.shadowOffsetY=6*S;c.drawImage(lTmp,0,0);c.restore()}}
 /* ---- 預覽：畫布疊在影片畫面上 ---- */
 const lCv=$('lCv');
 function lFit(){const w=sV.clientWidth,h=sV.clientHeight,vw=sV.videoWidth,vh=sV.videoHeight;if(!vw||!w)return 0;const k=Math.min(w/vw,h/vh),W=vw*k,H=vh*k,r=Math.min(2,devicePixelRatio||1),a=Math.round(W*r),b=Math.round(H*r);if(lCv.width!==a||lCv.height!==b){lCv.width=a;lCv.height=b}Object.assign(lCv.style,{left:(w-W)/2+'px',top:(h-H)/2+'px',width:W+'px',height:H+'px'});return a/lW()}
-function lDraw(){const S=lFit();if(!S)return;const c=lCv.getContext('2d'),t=sV.currentTime;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lCv.width,lCv.height);if(!lIt.length)return;lPaint(c,lIt,t,S,0,0);
- const o=lIt[lSel];if(!o||!sV.paused||lTab==='sfx'||t<o.a||t>=o.b)return;c.setTransform(S,0,0,S,0,0);const px=1/S*(devicePixelRatio||1);
+function lDraw(){const S=lFit();if(!S)return;const c=lCv.getContext('2d'),t=sV.currentTime;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lCv.width,lCv.height);const so=bSolo();sV.muted=!!so;if(so)bBgDraw(c,so);else if(bBg&&!bBg.v.paused)bBg.v.pause();if(!lIt.length)return;lPaint(c,lVis(),t,S,0,0);
+ const o=lIt[lSel];if(!o||!sV.paused||lTab==='sfx'||o.solo&&!so||t<o.a||t>=o.b)return;c.setTransform(S,0,0,S,0,0);const px=1/S*(devicePixelRatio||1);
  if(lDrag){c.setLineDash([12,8]);c.lineWidth=2*px;c.strokeStyle='#fff';const y=lH()*.78;c.beginPath();c.moveTo(0,y);c.lineTo(lW(),y);c.stroke();c.setLineDash([]);c.font=lF(28,800);c.fillStyle='#fff';c.textAlign='right';c.textBaseline='bottom';c.fillText('下面留給字幕',lW()-20,y-8)}
  const g=lGeo(o);c.save();c.translate(o.x+g.w*o.z/2,o.y+g.h*o.z/2);c.rotate(-o.r*Math.PI/180);const x=g.w*o.z/2+6*px,y0=-g.h*o.z/2+g.by*o.z-6*px,y1=g.h*o.z/2+6*px;c.strokeStyle='#3ec6b0';c.lineWidth=2*px;c.setLineDash([6*px,4*px]);c.strokeRect(-x,y0,2*x,y1-y0);c.setLineDash([]);lDot(c,x,y1,px);c.restore();
  if(o.m){lDot(c,o.m.cx,o.m.cy,px);lDot(c,o.m.cx+o.m.rx,o.m.cy+o.m.ry,px)}}
@@ -1371,32 +1416,32 @@ function lDot(c,x,y,p){c.beginPath();c.arc(x,y,7*p,0,7);c.fillStyle='#fff';c.fil
 /* 滑鼠點到哪裡：右下角圓點＝大小，圈的圓點＝移動或改大小，標籤本身＝移動 */
 function lHit(e){const r=lCv.getBoundingClientRect(),k=lW()/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k,R=16*k,t=sV.currentTime,near=(a,b)=>Math.hypot(x-a,y-b)<R,loc=o=>{const g=lGeo(o),a=o.r*Math.PI/180,dx=x-o.x-g.w*o.z/2,dy=y-o.y-g.h*o.z/2;return[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a),g]};
  const o=lIt[lSel];if(o&&t>=o.a&&t<o.b){if(o.m){if(near(o.m.cx+o.m.rx,o.m.cy+o.m.ry))return{i:lSel,h:'mr',x,y};if(near(o.m.cx,o.m.cy))return{i:lSel,h:'mc',x,y}}const [u,v,g]=loc(o);if(Math.hypot(u-g.w*o.z/2,v-g.h*o.z/2)<R)return{i:lSel,h:'z',x,y}}
- for(let i=lIt.length-1;i>=0;i--){const o=lIt[i];if(t<o.a||t>=o.b)continue;const [u,v,g]=loc(o);if(Math.abs(u)<=g.w*o.z/2&&v<=g.h*o.z/2&&v>=-g.h*o.z/2+g.by*o.z)return{i,h:'xy',x,y}}return null}
+ const vs=lVis();for(let i=lIt.length-1;i>=0;i--){const o=lIt[i];if(t<o.a||t>=o.b||!vs.includes(o))continue;const [u,v,g]=loc(o);if(Math.abs(u)<=g.w*o.z/2&&v<=g.h*o.z/2&&v>=-g.h*o.z/2+g.by*o.z)return{i,h:'xy',x,y}}return null}
 lCv.onpointermove=e=>{if(lDrag)return;const h=lHit(e);lCv.style.cursor=h?h.h==='z'||h.h==='mr'?'nwse-resize':'move':'default'};
-lCv.onpointerdown=e=>{const h=lHit(e);if(!h)return;e.preventDefault();sEnd=null;if(!sV.paused)sV.pause();const o=lIt[h.i],t=o.k==='card'?'card':'label';if(lSel!==h.i||lTab!==t){lSel=h.i;sSel=-1;sTabTo(t)}
+lCv.onpointerdown=e=>{const h=lHit(e);if(!h)return;e.preventDefault();sEnd=null;if(!sV.paused)sV.pause();const o=lIt[h.i],t=lKd(o);if(lSel!==h.i||lTab!==t){lSel=h.i;sSel=-1;sTabTo(t)}
  const s=JSON.parse(JSON.stringify(o)),g=lGeo(o),r=lCv.getBoundingClientRect(),k=lW()/r.width;let mv=false;lCv.setPointerCapture(e.pointerId);lDrag=h;
  const go=e=>{const x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k,dx=x-h.x,dy=y-h.y;if(!mv&&Math.hypot(dx,dy)<4*k)return;if(!mv){mv=true;sPush()}const cl=(v,a,b)=>Math.round(Math.min(Math.max(a,b),Math.max(a,v)));
   if(h.h==='xy'){o.x=cl(s.x+dx,0,lW()-g.w*o.z);o.y=cl(s.y+dy,-g.by*o.z,lH()-g.h*o.z)}else if(h.h==='z'){o.z=Math.min(2,Math.max(.4,Math.round(s.z*(1+(dx/g.w+dy/g.h)/2/s.z)*50)/50))}
   else if(h.h==='mc'){o.m.cx=cl(s.m.cx+dx,0,lW());o.m.cy=cl(s.m.cy+dy,0,lH())}else{o.m.rx=cl(s.m.rx+dx,15,900);o.m.ry=cl(s.m.ry+dy,15,900)}lDraw()};
  const up=()=>{lCv.removeEventListener('pointermove',go);lCv.removeEventListener('pointerup',up);lCv.removeEventListener('pointercancel',up);lDrag=null;if(mv)lDone(o);else lDraw()};lCv.addEventListener('pointermove',go);lCv.addEventListener('pointerup',up);lCv.addEventListener('pointercancel',up)};
 /* ---- 清單 ---- */
-function sTabTo(t){lTab=t;sMore=false;if(t==='sfx')lSel=-1;else{sSel=-1;if(lIt[lSel]&&(lIt[lSel].k==='card')!==(t==='card'))lSel=-1}sRender()}
+function sTabTo(t){lTab=t;sMore=false;if(t==='sfx')lSel=-1;else{sSel=-1;if(lIt[lSel]&&lKd(lIt[lSel])!==t)lSel=-1}sRender()}
 document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>sTabTo(b.dataset.st));
-const lSnd=o=>sIt.filter(x=>x.t>=o.a-.15&&x.t<=o.a+.6),lOver=i=>lIt.some((p,k)=>k!==i&&p.a<lIt[i].b&&lIt[i].a<p.b);
-function lList(){const L=$('sList'),y=L.scrollTop,card=lTab==='card',b=(a,t,c)=>'<button class="sm'+(c||'')+'" data-l="'+a+'">'+t+'</button>',rg=(id,n,v,a,z,s,u)=>'<label for="'+id+'">'+n+'</label><input type="range" id="'+id+'" min="'+a+'" max="'+z+'" step="'+s+'" value="'+v+'" style="flex:1 1 90px;width:auto"><span class="cnt" id="'+id+'V">'+u+'</span>';
- L.innerHTML=lIt.map((o,i)=>{if((o.k==='card')!==card)return'';const on=i===lSel,nm=card?(o.num?'懶人包':'開頭預告'):o.big;let h='<div class="sr'+(on?' on':'')+'" data-i="'+i+'"><button data-l="sel" aria-expanded="'+on+'"><span class="tm">'+fmt(o.a)+'</span><b>'+esc(nm||'（沒有字）')+'</b><span class="nt">'+esc(card?o.tag+'・'+o.lines.length+' 行':o.tag)+'</span></button>'+(lOver(i)?'<div class="wn">和另一個標籤的時間重疊</div>':'');
+const lSnd=o=>bIs(o)?[]:sIt.filter(x=>x.t>=o.a-.15&&x.t<=o.a+.6),lOver=i=>lIt.some((p,k)=>k!==i&&!bIs(p)&&p.a<lIt[i].b&&lIt[i].a<p.b);
+function lList(){if(lTab==='brand')return bList();const L=$('sList'),y=L.scrollTop,card=lTab==='card',b=(a,t,c)=>'<button class="sm'+(c||'')+'" data-l="'+a+'">'+t+'</button>',rg=(id,n,v,a,z,s,u)=>'<label for="'+id+'">'+n+'</label><input type="range" id="'+id+'" min="'+a+'" max="'+z+'" step="'+s+'" value="'+v+'" style="flex:1 1 90px;width:auto"><span class="cnt" id="'+id+'V">'+u+'</span>';
+ L.innerHTML=lIt.map((o,i)=>{if(bIs(o)||(o.k==='card')!==card)return'';const on=i===lSel,nm=card?(o.num?'懶人包':'開頭預告'):o.big;let h='<div class="sr'+(on?' on':'')+'" data-i="'+i+'"><button data-l="sel" aria-expanded="'+on+'"><span class="tm">'+fmt(o.a)+'</span><b>'+esc(nm||'（沒有字）')+'</b><span class="nt">'+esc(card?o.tag+'・'+o.lines.length+' 行':o.tag)+'</span></button>'+(lOver(i)?'<div class="wn">和另一個標籤的時間重疊</div>':'');
   if(on){const s=lSnd(o);h+='<div class="lf"><label for="lT">紅底小字</label><input type="text" id="lT" value="'+esc(o.tag)+'">'+(card?'<label for="lL">每行一個重點</label><textarea id="lL" rows="'+Math.max(3,o.lines.length)+'">'+esc(o.lines.join('\n'))+'</textarea>':'<label for="lB">黃底大字</label><input type="text" id="lB" value="'+esc(o.big)+'">')+'</div>'+
    '<div class="row">'+b('try','▶ 看這一段',' pri')+b('del','刪除')+'<span class="sp"></span><span class="cnt" id="lTm">'+fmt(o.a)+' ～ '+fmt(o.b)+'，停 '+(o.b-o.a).toFixed(1)+' 秒</span></div>'+
    '<div class="row"><label>整段</label>'+b('m-0.1','早 0.1 秒')+b('m0.1','晚 0.1 秒')+b('a','從播放位置出現')+b('b','到播放位置消失')+'</div>'+
    '<div class="row">'+rg('lZ','大小',Math.round(o.z*100),40,200,2,Math.round(o.z*100)+'%')+rg('lR','歪斜',o.r,-8,8,.2,o.r+'°')+'</div><div class="row">'+
    (card?rg('lG','每行間隔',o.gap,.1,1.5,.05,o.gap+' 秒')+b('num',o.num?'①②③ 編號':'▶ 三角形'):Object.keys(LA).map(k=>b('an-'+k,LA[k],o.an===k?' on':'')).join('')+b('mk','⭕ 圈選和箭頭',o.m?' on':''))+'</div>'+(s.length?'<div class="hint">搭配的音效：'+s.map(x=>esc(sLab(x.f))).join('、')+'，改出現時間會一起移動</div>':'')}return h+'</div>'}).join('')||'<div class="hint">還沒有'+(card?'預告或懶人包':'標籤')+'。播放到想加的地方，按下面的按鈕。</div>';L.scrollTop=y}
-function lPick(i,go){lSel=i;const o=lIt[i];sSel=-1;if(o)lTab=o.k==='card'?'card':'label';sEnd=null;if(go&&o){sV.pause();sV.currentTime=Math.max(o.a,Math.min(o.b-.3,o.a+lSettle(o)))}sRender();sShow()}
+function lPick(i,go){lSel=i;const o=lIt[i];sSel=-1;if(o)lTab=lKd(o);sEnd=null;if(go&&o){sV.pause();sV.currentTime=Math.max(o.a,Math.min(o.b-.3,o.a+lSettle(o)))}sRender();sShow()}
 function sShow(){const e=$('sList').querySelector('.on.sr');if(e){const L=$('sList');if(e.offsetTop-L.offsetTop<L.scrollTop||e.offsetTop-L.offsetTop+e.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTop=e.offsetTop-L.offsetTop-60}}
 function lDone(o){lIt.sort((p,q)=>p.a-q.a);lSel=o?lIt.indexOf(o):-1;lOutMsg='';sDone();lNeed()}
 function lNeed(){if(!lIt.length)return;lFont().then(()=>{if(sCur){if(!sV.paused)return;lDraw();sTell()}}).catch(e=>{sTell(e.message)})}
 /* 移動出現時間時，搭配的音效一起移動；長度至少 1 秒 */
 function lMove(o,a,b){const s=lSnd(o),D=sDur()||1e9,L=o.b-o.a;if(b===undefined){a=Math.min(D-L,Math.max(0,a));b=a+L}else{b=Math.min(D,b);a=Math.max(0,a);if(b-a<1){if(b===o.b)a=Math.max(0,b-1);else b=Math.min(D,a+1)}}const d=a-o.a;o.a=a;o.b=b;if(Math.abs(d)>1e-6)s.forEach(x=>x.t=Math.max(0,x.t+d))}
-function lAct(e){const b=e.target.closest('button'),i=+b.closest('.sr').dataset.i,o=lIt[i],a=b.dataset.l;if(a==='sel'){if(i===lSel){lSel=-1;sRender()}else lPick(i,true);return}if(a==='try')return sPlay(o.a-1.5,Math.min(o.b+.8,sDur()));sPush();
+function lAct(e){const b=e.target.closest('button'),i=+b.closest('.sr').dataset.i,o=lIt[i],a=b.dataset.l;if(bIs(o)&&bAct(o,a))return;if(a==='sel'){if(i===lSel){lSel=-1;sRender()}else lPick(i,true);return}if(a==='try')return sPlay(bIs(o)?o.a:o.a-1.5,Math.min(o.b+.8,sDur()));sPush();
  if(a==='del'){lIt.splice(i,1);toast('已刪除，可以按「復原」拿回來');return lDone()}const t=sV.currentTime;
  if(a[0]==='m'&&a!=='mk')lMove(o,o.a+ +a.slice(1));else if(a==='a'){if(t>=o.b)lMove(o,t);else lMove(o,t,o.b)}else if(a==='b'){if(t<o.a+1){sHist.pop();toast('要比出現時間晚 1 秒以上');return}lMove(o,o.a,t)}else if(a==='num')o.num=!o.num;else if(a==='mk')o.m=o.m?null:{cx:lW()/2,cy:lH()/2,rx:110,ry:60};else if(a.startsWith('an-'))o.an=a.slice(3);lDone(o)}
 $('sList').addEventListener('input',e=>{const o=lIt[lSel],id=e.target.id;if(!o||!/^l[TLBZRG]$/.test(id))return;if(!e.target._p){e.target._p=1;sPush();$('sUndo').disabled=false}const v=e.target.value;
@@ -1404,34 +1449,104 @@ $('sList').addEventListener('input',e=>{const o=lIt[lSel],id=e.target.id;if(!o||
 $('sList').addEventListener('change',e=>{if(/^l[TLBZRG]$/.test(e.target.id)){e.target._p=0;if(!sV.paused)return;sTl();sTell()}});
 function lAdd(){const D=sDur(),card=lTab==='card',t=Math.min(sV.currentTime,Math.max(0,D-4.5)),v=lVert();sPush();const o=lClean([card?{k:'card',a:t,b:Math.min(D,t+7),tag:'懶人包標題',lines:['第一個重點','第二個重點','第三個重點'],num:true}:{k:'label',a:t,b:Math.min(D,t+4.5),tag:'紅底小字',big:'黃底大字'}])[0];if(v)o.y=1200;lIt.push(o);lDone(o);lPick(lIt.indexOf(o),true)}
 /* ---- 產生透明圖層 ---- */
-function lPlan(D){const N=Math.round(D*30),G=[];for(const o of lIt.filter(o=>o.a<D)){const A=Math.floor(o.a),B=Math.ceil(o.b),g=G[G.length-1];if(g&&A<g.B){g.B=Math.max(g.B,B);g.it.push(o)}else G.push({A,B,it:[o]})}return{N,G:G.map(g=>({f0:g.A*30,f1:Math.min(N,g.B*30),it:g.it}))}}
-function lBox(o,S){const g=lGeo(o),a=Math.abs(o.r)*Math.PI/180,w=g.w*o.z,h=(g.h-g.by)*o.z,cx=o.x+w/2,cy=o.y+(g.h/2)*o.z,R=1.12,hx=R*(w/2*Math.cos(a)+(g.h/2-g.by)*o.z*Math.sin(a))+24,up=R*((g.h/2-g.by)*o.z*Math.cos(a)+w/2*Math.sin(a))+24,dn=R*(g.h/2*o.z*Math.cos(a)+w/2*Math.sin(a))+34;let b=[cx-hx,cy-up,cx+hx+10,cy+dn];
+function lPlan(D,I){const N=Math.round(D*30),G=[];for(const o of I.filter(o=>o.a<D)){const A=Math.floor(o.a),B=Math.ceil(o.b),g=G[G.length-1];if(g&&A<g.B){g.B=Math.max(g.B,B);g.it.push(o)}else G.push({A,B,it:[o]})}return{N,G:G.map(g=>({f0:g.A*30,f1:Math.min(N,g.B*30),it:g.it}))}}
+function lBox(o,S){if(bIs(o))return bBox(o);const g=lGeo(o),a=Math.abs(o.r)*Math.PI/180,w=g.w*o.z,h=(g.h-g.by)*o.z,cx=o.x+w/2,cy=o.y+(g.h/2)*o.z,R=1.12,hx=R*(w/2*Math.cos(a)+(g.h/2-g.by)*o.z*Math.sin(a))+24,up=R*((g.h/2-g.by)*o.z*Math.cos(a)+w/2*Math.sin(a))+24,dn=R*(g.h/2*o.z*Math.cos(a)+w/2*Math.sin(a))+34;let b=[cx-hx,cy-up,cx+hx+10,cy+dn];
  if(o.m){const e=o.m,q=50;b=[Math.min(b[0],e.cx-e.rx*1.1-q),Math.min(b[1],e.cy-e.ry*1.1-q),Math.max(b[2],e.cx+e.rx*1.1+q),Math.max(b[3],e.cy+e.ry*1.1+q)]}return b}
 /* 每一格畫面的代號；一樣的就不用重畫 */
-function lKey(o,i){const t=i/30-o.a,d=o.b-o.a;return t<-1e-6||t>=d-1e-6?'-':t>lSettle(o)&&t<d-.27?'h':i}
+function lKey(o,i){const t=i/30-o.a,d=o.b-o.a;if(bIs(o))return t<-1e-6||t>=d-1e-6?'-':o.glow>0||t<=3||o.out&&t>=d-.8?i:'h';return t<-1e-6||t>=d-1e-6?'-':t>lSettle(o)&&t<d-.27?'h':i}
 const LENC=n=>'-frames:v '+n+' -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -crf 24 -b:v 0 -deadline realtime -cpu-used 6 -row-mt 1 -threads 4 -metadata:s:v:0 alpha_mode=1 -an';
-async function lSend(){const c=sCur,P=c.P,D=sDur(),v=lVert(),S=v?1:2,W=lW()*S,H=lH()*S,J='_job\\lay\\',jd=await P.getDirectoryHandle('_job',{create:true});if(await has(jd,'job.txt')||await has(jd,'running.cmd'))throw new Error('剪輯助手還在處理別的工作，請等它做完');
- await lFont();const items=JSON.stringify(lIt),{N,G}=lPlan(D),d=await jd.getDirectoryHandle('lay',{create:true}),cmd=[],list=[],keep=new Set(['meta.json','list.txt']);let todo=0;try{await d.removeEntry('out.webm')}catch(e){}
+/* only＝單獨輸出的片頭或片尾，自己從 0 秒開始；沒給就是整支影片的標籤圖層 */
+async function lSend(only){const c=sCur,P=c.P,D=only?Math.round((only.b-only.a)*30)/30:sDur(),I=only?[{...only,a:0,b:only.b-only.a}]:lIt.filter(o=>!o.solo),px=only?'e':'s',v=lVert(),S=v?1:2,W=lW()*S,H=lH()*S,J='_job\\lay\\',jd=await P.getDirectoryHandle('_job',{create:true});if(await has(jd,'job.txt')||await has(jd,'running.cmd'))throw new Error('剪輯助手還在處理別的工作，請等它做完');
+ await lFont();const items=JSON.stringify(lIt),{N,G}=lPlan(D,I),d=await jd.getDirectoryHandle('lay',{create:true}),cmd=[],list=[],keep=new Set(['meta.json','list.txt']);let todo=0;try{await d.removeEntry('out.webm')}catch(e){}
  const say=t=>{lOutMsg=t;lOutUI()},alive=()=>{if(sCur!==c||proj!==P||JSON.stringify(lIt)!==items)throw new Error('產生到一半內容有改變，請再按一次')};
  const enc=(name,line)=>{todo++;cmd.push('echo Label layer '+todo+'/<N>','ffmpeg -nostdin -hide_banner -loglevel error -stats -y '+line+' "'+J+'tmp.webm"','if not errorlevel 1 move /y "'+J+'tmp.webm" "'+J+name+'" >nul')};
  const seg=async(name,frames,mk)=>{keep.add(name);list.push("file '"+name+"'\nduration "+(frames/30).toFixed(6));if(cmd.some(l=>l.includes('"'+J+name+'"')))return;if(await has(d,name)&&(await(await d.getFileHandle(name)).getFile()).size>0)return;const l=await mk();enc(name,l+' '+LENC(frames))};
  const blank=async n=>{for(const k of[150,30]){while(n>=k){await seg('b'+k+'_'+W+'.webm',k,async()=>'-f lavfi -i "color=c=black@0:s='+W+'x'+H+':r=30,format=yuva420p"');n-=k}}if(n)await seg('b'+n+'_'+W+'.webm',n,async()=>'-f lavfi -i "color=c=black@0:s='+W+'x'+H+':r=30,format=yuva420p"')};
- let at=0,gi=0;for(const g of G){alive();say('⏳ 正在畫標籤：'+(++gi)+' / '+G.length);await blank(g.f0-at);at=g.f1;const n=g.f1-g.f0,rel=g.it.map(o=>({...o,a:+(o.a-g.f0/30).toFixed(4),b:+(o.b-g.f0/30).toFixed(4)})),h=sHash(LV+W+'|'+n+JSON.stringify(rel)).replace(/\W/g,'_');
-  await seg('s'+h+'.webm',n,async()=>{const q=g.it.map(o=>lBox(o)),ev=x=>2*Math.floor(x/2),x0=ev(Math.max(0,Math.min(...q.map(b=>b[0])))*S),y0=ev(Math.max(0,Math.min(...q.map(b=>b[1])))*S),x1=Math.min(W,ev(Math.max(...q.map(b=>b[2]))*S+2)),y1=Math.min(H,ev(Math.max(...q.map(b=>b[3]))*S+2)),cv=document.createElement('canvas');cv.width=x1-x0;cv.height=y1-y0;const cx=cv.getContext('2d'),wr=[];let txt='ffconcat version 1.0\n',last='',f='',run=0;
-    const put=()=>{if(run)txt+='file '+f+'\nduration '+(run/30).toFixed(6)+'\n'};for(let i=0;i<n;i++){const k=rel.map(o=>lKey(o,i)).join();if(k===last){run++;continue}put();last=k;run=1;f='s'+h+'_'+i+'.png';keep.add(f);cx.clearRect(0,0,cv.width,cv.height);lPaint(cx,rel,i/30,S,x0,y0);const b=await new Promise(r=>cv.toBlob(r,'image/png'));wr.push(writeTo(d,f,b));if(wr.length>=6)await Promise.all(wr.splice(0));if(sCur!==c)alive()}
-    put();txt+='file '+f+'\n';await Promise.all(wr);await writeTo(d,'s'+h+'.txt',txt);keep.add('s'+h+'.txt');cv.width=0;return '-f concat -i "'+J+'s'+h+'.txt" -vf "fps=30,pad='+W+':'+H+':'+x0+':'+y0+':color=black@0,format=yuva420p"'})}
- await blank(N-at);alive();const old=[];for await(const e of d.values())if(!keep.has(e.name))old.push(e.name);for(const n of old)await d.removeEntry(n).catch(()=>{});
- await writeTo(d,'list.txt',list.join('\n')+'\n');await writeTo(d,'meta.json',JSON.stringify({k:c.k,D:N/30,n:todo}));cmd.push('echo Label layer: join','ffmpeg -nostdin -hide_banner -loglevel error -y -f concat -safe 0 -i "'+J+'list.txt" -c copy -metadata:s:v:0 alpha_mode=1 "'+J+'tmp.webm"','if not errorlevel 1 move /y "'+J+'tmp.webm" "'+J+'out.webm" >nul');
+ let at=0,gi=0;for(const g of G){alive();say('⏳ 正在畫'+(only?only.tag+'，大約要一分鐘':'標籤：'+(++gi)+' / '+G.length));await blank(g.f0-at);at=g.f1;const n=g.f1-g.f0,rel=g.it.map(o=>({...o,a:+(o.a-g.f0/30).toFixed(4),b:+(o.b-g.f0/30).toFixed(4)})),h=sHash(LV+(rel.some(bIs)?BV:'')+W+'|'+n+JSON.stringify(rel)).replace(/\W/g,'_');
+  await seg(px+h+'.webm',n,async()=>{const q=g.it.map(o=>lBox(o)),ev=x=>2*Math.floor(x/2),x0=ev(Math.max(0,Math.min(...q.map(b=>b[0])))*S),y0=ev(Math.max(0,Math.min(...q.map(b=>b[1])))*S),x1=Math.min(W,ev(Math.max(...q.map(b=>b[2]))*S+2)),y1=Math.min(H,ev(Math.max(...q.map(b=>b[3]))*S+2)),cv=document.createElement('canvas');cv.width=x1-x0;cv.height=y1-y0;const cx=cv.getContext('2d'),wr=[];let txt='ffconcat version 1.0\n',last='',f='',run=0;
+    const put=()=>{if(run)txt+='file '+f+'\nduration '+(run/30).toFixed(6)+'\n'};for(let i=0;i<n;i++){const k=rel.map(o=>lKey(o,i)).join();if(k===last){run++;continue}put();last=k;run=1;f=px+h+'_'+i+'.png';keep.add(f);cx.clearRect(0,0,cv.width,cv.height);lPaint(cx,rel,i/30,S,x0,y0);const b=await new Promise(r=>cv.toBlob(r,'image/png'));wr.push(writeTo(d,f,b));if(wr.length>=6)await Promise.all(wr.splice(0));if(sCur!==c)alive()}
+    put();txt+='file '+f+'\n';await Promise.all(wr);await writeTo(d,px+h+'.txt',txt);keep.add(px+h+'.txt');cv.width=0;return '-f concat -i "'+J+px+h+'.txt" -vf "fps=30,pad='+W+':'+H+':'+x0+':'+y0+':color=black@0,format=yuva420p"'})}
+ await blank(N-at);alive();const old=[];for await(const e of d.values())if(!keep.has(e.name)&&!(e.name[0]===(only?'s':'e')&&!/png$/.test(e.name))&&e.name[0]!=='b')old.push(e.name);for(const n of old)await d.removeEntry(n).catch(()=>{});
+ await writeTo(d,'list.txt',list.join('\n')+'\n');await writeTo(d,'meta.json',JSON.stringify({k:c.k,D:N/30,n:todo,x:only?only.tag:'標籤圖層'}));cmd.push('echo Label layer: join','ffmpeg -nostdin -hide_banner -loglevel error -y -f concat -safe 0 -i "'+J+'list.txt" -c copy -metadata:s:v:0 alpha_mode=1 "'+J+'tmp.webm"','if not errorlevel 1 move /y "'+J+'tmp.webm" "'+J+'out.webm" >nul');
  const ok=await submitJob('make_layer.bat',batHead().concat(cmd,'pause').join('\n').replace(/<N>/g,todo)+'\n');if(!ok)throw new Error('工作沒有送出');say('⏳ 剪輯助手轉檔中，共 '+todo+' 段（其他段落和上次一樣，不用重做）')}
 /* 轉好後核對長度，再放進 output；關掉工具再打開也會接著收 */
-async function lGet(P){try{const d=await(await P.getDirectoryHandle('_job')).getDirectoryHandle('lay'),m=JSON.parse(await readTxt(d,'meta.json')),done=await has(d,'out.webm');if(!done){if(lOutMsg.startsWith('⏳ 剪')){lOutMsg='⚠️ 標籤圖層沒有轉成功，請看剪輯助手視窗的訊息，再按一次';lOutUI()}return}
+async function lGet(P){try{const d=await(await P.getDirectoryHandle('_job')).getDirectoryHandle('lay'),m=JSON.parse(await readTxt(d,'meta.json')),done=await has(d,'out.webm');if(!done){if(lOutMsg.startsWith('⏳ 剪')){lOutMsg='⚠️ 圖層沒有轉成功，請看剪輯助手視窗的訊息，再按一次';lOutUI()}return}
   const f=await(await d.getFileHandle('out.webm')).getFile(),t=document.createElement('video'),u=URL.createObjectURL(f),L=await new Promise(r=>{t.preload='metadata';t.onloadedmetadata=()=>r(t.duration);t.onerror=()=>r(0);t.src=u});t.removeAttribute('src');t.load();URL.revokeObjectURL(u);
   if(Math.abs(L-m.D)>.1)lOutMsg='⚠️ 做出來的圖層長度不對（'+L.toFixed(1)+' 秒，應該是 '+m.D.toFixed(1)+' 秒），沒有放進 output。請再按一次';
-  else{let n=m.k+'_標籤圖層.webm';try{await writeTo(P,'output/'+n,f)}catch(e){n=m.k+'_標籤圖層_新.webm';await writeTo(P,'output/'+n,f)}lOutMsg='✅ 已存成 output\\'+n+(/_新/.test(n)?'（原本的檔案可能正被 Filmora 使用，所以另存一份）':'')+'，在 Filmora 放在影片上面一軌，從 0 秒放';toast('標籤圖層做好了')}
+  else{const x=m.x||'標籤圖層';let n=m.k+'_'+x+'.webm';try{await writeTo(P,'output/'+n,f)}catch(e){n=m.k+'_'+x+'_新.webm';await writeTo(P,'output/'+n,f)}lOutMsg='✅ 已存成 output\\'+n+(/_新/.test(n)?'（原本的檔案可能正被 Filmora 使用，所以另存一份）':'')+(x==='標籤圖層'?'，在 Filmora 放在影片上面一軌，從 0 秒放':'，在 Filmora 疊在'+x+'影片上面');toast(x+'做好了')}
   await d.removeEntry('out.webm').catch(()=>{});const pn=[];for await(const e of d.values())if(/\.png$/.test(e.name))pn.push(e.name);for(const n of pn)await d.removeEntry(n).catch(()=>{});lOutUI()}catch(e){if(e.name!=='NotFoundError'){lOutMsg='⚠️ 收圖層時出錯：'+e.message;lOutUI()}}}
-function lOutUI(){const b=lOutBusy||jobName==='make_layer.bat';$('lOut').disabled=b||!lIt.length||!sDur()||!sCur;$('lOutH').textContent=lOutMsg||(sCur&&lIt.length?'存成 output\\'+sCur.k+'_標籤圖層.webm（透明背景），要開著剪輯助手':'')}
-$('lOut').onclick=async()=>{if(lOutBusy||!sCur)return;lOutBusy=true;$('lOut').disabled=true;try{await sFlush();await lSend()}catch(e){lOutMsg='⚠️ '+e.message}finally{lOutBusy=false;lOutUI()}};
+function lOutUI(){const b=lOutBusy||jobName==='make_layer.bat';const M=lIt.filter(o=>!o.solo);$('sList').querySelectorAll('[data-l=bgo]').forEach(q=>q.disabled=b);$('lOut').disabled=b||!M.length||!sDur()||!sCur;$('lOutH').textContent=lOutMsg||(sCur&&M.length?'存成 output\\'+sCur.k+'_標籤圖層.webm（透明背景'+(M.some(bIs)?'，含'+M.filter(bIs).map(o=>o.tag).join('、'):'')+'），要開著剪輯助手':'')}
+async function lGo(o){if(lOutBusy||!sCur)return;if(o&&!o.name){toast('請先填店名');return}if(jobName==='make_layer.bat'){toast('剪輯助手還在做上一個，請等它做完');return}lOutBusy=true;$('lOut').disabled=true;try{await sFlush();await lSend(o)}catch(e){lOutMsg='⚠️ '+e.message}finally{lOutBusy=false;lOutUI()}if(o)toast(lOutMsg)}
+$('lOut').onclick=()=>lGo();
 addEventListener('resize',()=>{if(page==='sfx'&&sCur)lDraw()});
+
+/* ===== v2.13 片頭、片尾（店名、商家資訊） =====
+   和標籤放在同一份 _labels_edit.json：{k:'intro'|'end',a,b,name,info:['店址：…','LINE：…'],v:直排,x,y,z,z2:資訊大小,
+   dim:變暗 0–100,rng:變暗範圍,edge:深色字邊,glow:金色微光,line:底線,sweep:光掃過,out:淡出,solo:單獨輸出一段}
+   上次的文字和樣式記在瀏覽器，也在專案的 data/brand.json 留一份 */
+const BV='b1',BF='"Noto Serif TC","PMingLiU",serif',BS='"Noto Sans TC","Microsoft JhengHei",sans-serif',BCR='247,236,214',BGO='226,160,76',BDK='26,17,10';
+const bIs=o=>o.k==='intro'||o.k==='end',lKd=o=>o.k==='card'?'card':bIs(o)?'brand':'label',bE=(t,a,b)=>lEase((t-a)/(b-a));
+const bDef=k=>{const V=lVert();return k==='intro'?{v:0,x:V?60:105,y:V?150:142,z:1,z2:1,dim:0,rng:36,edge:100,glow:100,line:1,sweep:1,out:1,solo:0}:{v:0,x:V?80:101,y:V?600:333,z:1,z2:1,dim:87,rng:V?100:40,edge:0,glow:100,line:1,sweep:1,out:0,solo:1}};
+function bClean(o){const D=bDef(o.k),r={k:o.k,a:Math.max(0,+o.a),b:+o.b,tag:o.k==='intro'?'片頭':'片尾',r:0,name:String(o.name||''),info:Array.isArray(o.info)?o.info.map(String):[]};for(const f in D)r[f]=o[f]===undefined||!isFinite(o[f])?D[f]:+o[f];return r}
+/* ---- 記住上次的設定 ---- */
+let bMem={};const BK='cuttool-brand',bKey=k=>k+(lVert()?'_v':'');
+async function bLoad(P){let m=null;try{m=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}if(!m)try{m=JSON.parse(await readTxt(P,'data/brand.json')||'null')}catch(e){}bMem=m&&typeof m==='object'?m:{}}
+function bKeep(P){const L=lIt.filter(bIs);if(!L.length)return'';L.forEach(o=>{const{k,a,b,tag,name,info,...s}=o;if(name.trim())bMem.name=name;if(k==='end'&&info.length)bMem.info=info;bMem[bKey(k)]={...s,len:+(b-a).toFixed(2)}});const t=JSON.stringify(bMem,null,1);try{localStorage.setItem(BK,t)}catch(e){}return t}
+/* ---- 尺寸和畫法（1920 座標） ---- */
+const bRow=o=>o.info.filter(s=>s.trim()).map(s=>{const m=s.match(/^([^：:]{1,8}[：:])\s*(.+)$/),v=m?m[2]:s,en=/^[\x20-\x7e]+$/.test(v);return{l:m?m[1].replace(':','：'):'',v:v.trim(),en}}),bFn=(p,w,f)=>w+' '+p+'px '+f,bW=(s,p,w,f,sp)=>{lM.font=bFn(p,w,f);return lM.measureText(s).width+(sp||0)*Array.from(s).length};
+function bGeo(o){const n=Math.max(1,Array.from(o.name).length),k='B'+JSON.stringify([o.k,o.name,o.info,o.v,o.z2]);let g=lGC.get(k);if(g)return g;if(o.k==='intro')g=o.v?{w:190,h:n*171+20}:{w:n*166,h:192};
+ else{const q=o.z2,R=bRow(o),lx=Math.max(0,...R.map(r=>r.l?bW(r.l,62.5*q,700,r.en?BS:BF):0));g={w:Math.max(bW(o.name||'　',150,800,BF),345,...R.map(r=>3+(r.l?lx:0)+(r.en?bW(r.v,81*q,700,BS,3):bW(r.v,62.5*q,700,BF)))),h:200+(R.length?(112+115*(R.length-1)+18)*q:0),lx,R}}
+ g.by=0;g.bh=0;lGC.set(k,g);return g}
+const bRt=o=>o.x+bGeo(o).w*o.z/2>lW()/2;/* 字放右邊時，變暗也換到右邊 */
+let bDC=null,bDK='';
+function bDim(o){const W=lW()/4,H=lH()/4,k=[o.k,o.v,o.rng,W].join();if(bDK===k)return bDC;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),I=x.createImageData(W,H),[r,g,b]=BDK.split(',').map(Number),R=o.rng/100,E1=o.k==='intro'?(o.v?.24:.3):.32,top=o.k==='intro'&&!o.v;
+ for(let i=0;i<W;i++){let u=Math.max(0,Math.min(1,(i/W-R)/E1));u=1-u*u*(3-2*u);for(let j=0;j<H;j++){/* 橫排片頭在上方：下半部的手和香爐不壓暗，範圍拉大才往下 */const s=.28+Math.max(0,R-.36)*1.2,v=top?1-Math.max(0,Math.min(1,(j/H-s)/.34))**1.3:1,p=(j*W+i)*4;I.data[p]=r;I.data[p+1]=g;I.data[p+2]=b;I.data[p+3]=Math.round(255*u*v)}}x.putImageData(I,0,0);bDC=c;bDK=k;return c}
+const bPts=(()=>{let s=7;const r=(a,b)=>{s=(s*16807)%2147483647;return a+(b-a)*s/2147483647};for(let i=0;i<9;i++)r(0,1);return Array.from({length:46},()=>({x:r(0,1),y:r(0,1),v:r(17,47),s:[2.5,3.5,4.5,6.5][Math.floor(r(0,4))],p:r(0,6.3),a:r(.25,.7)}))})();
+const bArea=o=>o.k==='intro'?(o.v?[lW()*.3,lH()]:[lW()*.5,lH()*.5]):[lW()*.5,lH()];
+function bPaint(c,o,t,S,ox,oy){const d=o.b-o.a,g=bGeo(o),out=o.out?1-bE(t,d-.75,d-.05):1;if(out<=0)return;const W=lW(),H=lH(),rt=bRt(o),intro=o.k==='intro',n=Array.from(o.name);c.save();c.setTransform(S,0,0,S,-ox,-oy);c.imageSmoothingQuality='high';
+ const da=o.dim/100*bE(t,0,intro?.8:.9)*out;if(da>0){c.save();c.globalAlpha=da;if(rt){c.translate(W,0);c.scale(-1,1)}c.drawImage(bDim(o),0,0,W,H);c.restore()}
+ if(o.glow>0){const[X,Y]=bArea(o),k=bE(t,intro?.3:.4,intro?1.5:1.8)*out*o.glow/100;for(const p of bPts.slice(0,intro?34:46)){const y=(((p.y*Y-p.v*t)%Y)+Y)%Y,x=p.x*X+15*Math.sin(t*.8+p.p),a=p.a*k*(.6+.4*Math.sin(t*1.7+p.p))*Math.max(0,1-x/X)**.5*(Y<H?Math.min(1,(Y-y)/100):1);if(a<=0)continue;const q=rt?W-x:x,r=p.s*1.9,G=c.createRadialGradient(q,y,0,q,y,r);G.addColorStop(0,'rgba('+BGO+','+a+')');G.addColorStop(.35,'rgba('+BGO+','+a*.72+')');G.addColorStop(1,'rgba('+BGO+',0)');c.fillStyle=G;c.fillRect(q-r,y-r,2*r,2*r)}}
+ c.translate(o.x,o.y);c.scale(o.z,o.z);c.textBaseline='alphabetic';c.lineJoin='round';const K=S*o.z,ed=o.edge/100;
+ const shad=(col,a,bl)=>{c.shadowColor='rgba('+col+','+a+')';c.shadowBlur=bl*K},tx=(s,x,y,p,w,f,a,gl,al,sp)=>{if(a<=0)return;c.font=bFn(p,w,f);c.letterSpacing=(sp||0)+'px';c.textAlign=al||'left';if(ed>0){c.save();c.globalAlpha=a*out*ed;c.strokeStyle='rgb('+BDK+')';c.lineWidth=6*Math.max(.6,p/155);shad(BDK,.9,20*p/155);c.strokeText(s,x,y);c.restore()}c.globalAlpha=a*out;c.fillStyle='rgb('+BCR+')';if(gl>0){c.save();shad(BGO,Math.min(1,gl),36);c.fillText(s,x,y);c.restore()}c.fillText(s,x,y)},
+ shine=(s,x,y,p,al,x0,y0,x1,y1)=>{const G=c.createLinearGradient(x0,y0,x1,y1);G.addColorStop(0,'rgba(255,206,120,0)');G.addColorStop(.5,'rgba(255,206,120,1)');G.addColorStop(1,'rgba(255,206,120,0)');c.font=bFn(p,800,BF);c.letterSpacing='0px';c.textAlign=al;c.globalAlpha=out;c.fillStyle=G;c.fillText(s,x,y)},
+ bar=(x,y,w,h)=>{c.globalAlpha=out;if(ed>0){c.save();c.globalAlpha=out*ed;shad(BDK,.9,12);c.fillStyle='rgba('+BDK+',.84)';c.fillRect(x-2,y-2,w+4,h+4);c.restore()}c.fillStyle='rgb('+BGO+')';c.fillRect(x,y,w,h)};
+ if(intro){const p=o.v?145:155;n.forEach((s,j)=>{const a=bE(t,.25+j*.17,.95+j*.17),sh=-23*(1-a),x=o.v?72:77.5+j*166+sh,cy=o.v?80+j*171+sh:78,y=cy+p*.4325;tx(s,x,y,p,800,BF,a,(ed>0?0:.25)+(ed>0?.5:.6)*Math.max(0,1-Math.abs(t-1.2-j*.12)/.6),'center');const m=(t-1.6-j*.14)/.5*385-192.5;if(o.sweep&&m>-190&&m<190)o.v?shine(s,x,y,p,'center',0,cy+m-75,0,cy+m+75):shine(s,x,y,p,'center',x+m-75,0,x+m+75,0)});
+  const l=bE(t,.4,1.5);if(o.line&&l>0&&n.length)o.v?bar(182,24,5.5,(n.length*171-75)*l):bar(6,184,(n.length*166-25)*l,7)}
+ else{const a=bE(t,.5,1.3);tx(o.name,-35*(1-a),132,150,800,BF,a,.25+.75*Math.max(0,1-Math.abs(t-1.5)/.7));const w=bW(o.name,150,800,BF)+80,m=(t-1.2)/1.1*(w+300)-190;if(o.sweep&&t>1.2&&t<2.3)shine(o.name,-35*(1-a),132,150,'left',m-95,0,m+95,0);
+  const l=bE(t,1,1.6);if(o.line&&l>0)bar(5,187,345*l,5.5);g.R.forEach((r,i)=>{const q=o.z2,a=bE(t,1.2+.3*i,1.8+.3*i),x=3-25*(1-a),y=187+(112+115*i)*q;if(r.l)tx(r.l,x,y,62.5*q,700,r.en?BS:BF,a,0);tx(r.v,x+(r.l?g.lx:0),y,(r.en?81:62.5)*q,700,r.en?BS:BF,a,0,'left',r.en?3:0)})}
+ c.restore()}
+function bBox(o){if(o.dim>0)return[0,0,lW(),lH()];const g=bGeo(o),b=[o.x-60,o.y-60,o.x+g.w*o.z+60,o.y+g.h*o.z+60];if(o.glow>0){const[X,Y]=bArea(o),r=bRt(o);b[0]=Math.min(b[0],r?lW()-X-30:0);b[1]=0;b[2]=Math.max(b[2],r?lW():X+30);b[3]=Math.max(b[3],Y+15)}return b}
+/* 單獨輸出的片尾只在選到它的時候顯示，不混進正片的預覽 */
+const bSolo=()=>{const o=lIt[lSel],t=sV.currentTime;return o&&o.solo&&lTab==='brand'&&t>=o.a&&t<o.b?o:null},lVis=()=>{const o=bSolo();return o?[o]:lIt.filter(o=>!o.solo)};
+/* ---- 片尾的背景影片：只用來看效果，不會輸出 ---- */
+let bBg=null,bBgH=null;const bOff=()=>+localStorage.getItem('cuttool-endbg')||0;
+async function bBgSet(h){const f=await h.getFile(),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(f);await new Promise((r,n)=>{v.onloadeddata=r;v.onerror=()=>n(new Error('Chrome 播不出這支背景影片，請換小檔'));v.src=u});if(bBg)URL.revokeObjectURL(bBg.v.src);v.onseeked=()=>{if(sV.paused)lDraw()};bBg={v,name:h.name};bBgH=h}
+async function bBgTry(){if(bBg)return;if(!bBgH)bBgH=await idbGet('endbg');if(bBgH&&await bBgH.queryPermission({mode:'read'})==='granted')await bBgSet(bBgH).catch(()=>{bBgH=null})}
+function bBgDraw(c,o){if(!bBg)return;const v=bBg.v,T=Math.min(v.duration-.05,bOff()+sV.currentTime-o.a);if(sV.paused){if(!v.paused)v.pause();if(!v.seeking&&Math.abs(v.currentTime-T)>.04)v.currentTime=T}else{if(Math.abs(v.currentTime-T)>.3&&!v.seeking)v.currentTime=T;if(v.paused&&T<v.duration-.1){v.playbackRate=sV.playbackRate;v.play().catch(()=>{})}}
+ const W=c.canvas.width,H=c.canvas.height,k=Math.max(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);c.drawImage(v,(W-w)/2,(H-h)/2,w,h);c.restore()}
+/* ---- 清單 ---- */
+const BR=[['z','大小',40,200],['z2','資訊大小',50,160],['dim','變暗',0,100],['rng','變暗範圍',5,100],['edge','深色字邊',0,100],['glow','金色微光',0,100]],bPc=f=>f==='z'||f==='z2';
+function bList(){const L=$('sList'),y=L.scrollTop,b=(a,t,c)=>'<button class="sm'+(c||'')+'" data-l="'+a+'">'+t+'</button>';let h='';
+ lIt.forEach((o,i)=>{if(!bIs(o))return;const on=i===lSel,intro=o.k==='intro',len=o.b-o.a;h+='<div class="sr'+(on?' on':'')+'" data-i="'+i+'"><button data-l="sel" aria-expanded="'+on+'"><span class="tm">'+(o.solo?'單獨':fmt(o.a))+'</span><b>'+o.tag+'</b><span class="nt">'+esc(o.name||'（還沒填店名）')+'・'+len.toFixed(1)+' 秒</span></button>';
+  if(on){h+='<div class="lf"><label for="bN">店名</label><input type="text" id="bN" value="'+esc(o.name)+'">'+(intro?'':'<label for="bI">商家資訊<br>每行一項</label><textarea id="bI" rows="'+Math.max(2,o.info.length)+'" placeholder="店址：……&#10;LINE：@……">'+esc(o.info.join('\n'))+'</textarea>')+'</div>'+
+   '<div class="row">'+b('try','▶ 看這一段',' pri')+b('del','刪除')+'<span class="sp"></span><span class="cnt" id="lTm">'+(o.solo?'獨立一段，共 '+len.toFixed(1)+' 秒':fmt(o.a)+' ～ '+fmt(o.b))+'</span></div>'+
+   '<div class="bg2"><label for="b_len">長度</label><input type="range" id="b_len" min="3" max="15" step="0.1" value="'+len.toFixed(1)+'"><span class="cnt" id="b_lenV">'+len.toFixed(1)+' 秒</span>'+BR.filter(r=>!(intro&&r[0]==='z2')).map(([f,n,a,z])=>{const v=bPc(f)?Math.round(o[f]*100):o[f];return '<label for="b_'+f+'">'+n+'</label><input type="range" id="b_'+f+'" min="'+a+'" max="'+z+'" step="1" value="'+v+'"><span class="cnt" id="b_'+f+'V">'+v+'%</span>'}).join('')+'</div><div class="row">'+
+   (intro?b('bt-v',o.v?'↕ 直排':'↔ 橫排',' on'):'')+b('bt-line','底線',o.line?' on':'')+b('bt-sweep','光掃過店名',o.sweep?' on':'')+b('bt-out','最後淡出',o.out?' on':'')+b('bdef','還原原本樣式')+'</div>'+
+   '<div class="row">'+(o.solo?b('bt-solo','改成放進影片的標籤圖層')+b('bgo','🎬 產生這一段',' pri'):b('bt-solo','改成單獨一段')+b('m-0.1','早 0.1 秒')+b('m0.1','晚 0.1 秒')+b('b','到播放位置消失'))+'</div>'+
+   (o.solo?'<div class="row">'+b('bbg',bBg?'🎞 換背景影片':bBgH?'🎞 允許讀取「'+esc(bBgH.name)+'」':'🎞 選背景影片來看效果')+(bBg?'<label for="bOf">'+esc(bBg.name)+' 從第</label><input type="number" id="bOf" min="0" step="0.5" value="'+bOff()+'" style="width:80px"><span class="cnt">秒開始</span>':'')+'</div><div class="hint">背景影片只用來看明暗和位置，不會輸出。產生後在 Filmora 疊在片尾影片上面。</div>':'<div class="hint">會和標籤一起放進「🏷 產生標籤圖層」。</div>')}h+='</div>'});
+ for(const[k,n]of[['intro','片頭（店名）'],['end','片尾（店名和商家資訊）']])if(!lIt.some(o=>o.k===k))h+='<button class="pri" data-badd="'+k+'" style="width:100%;margin-bottom:6px">＋ 加入'+n+'</button>';
+ L.innerHTML=h+'<div class="hint">在畫面上可以直接拖動位置，拖右下角的圓點改大小。文字和樣式會記住，下一支影片直接沿用。</div>';L.scrollTop=y}
+async function bAdd(k){const c=sCur,D=sDur();if(!c||!D)return;let L=k==='intro'?4.6:8;const m=bMem[bKey(k)]||{};if(m.len)L=m.len;if(k==='intro')try{/* 片頭長度跟著勾選的開頭預告 */const j=JSON.parse(await readTxt(c.P,'data/'+c.k.replace(/_cut$/,'')+'_cutlist.json')),t=(j.clips||[]).filter(x=>x.kind==='開頭預告'&&x.checked);if(/_cut$/.test(c.k)&&t.length===1)L=Math.min(15,Math.max(3,t[0].end-t[0].start))}catch(e){}
+ if(sCur!==c)return;sPush();const a=k==='intro'?0:Math.max(0,D-L),o=bClean({...m,k,a,b:a+Math.min(L,D-a||L),name:bMem.name,info:bMem.info||[]});if(o.solo)o.b=o.a+L;lIt.push(o);lDone(o);lPick(lIt.indexOf(o),true)}
+$('sList').addEventListener('click',e=>{const b=e.target.closest('[data-badd]');if(b){e.stopImmediatePropagation();bAdd(b.dataset.badd)}},true);
+/* 清單上的按鈕；回傳 true＝已處理 */
+function bAct(o,a){if(a==='bgo'){lGo(o);return true}
+ if(a==='bbg'){(async()=>{try{let h=null;if(!bBg&&bBgH&&await bBgH.requestPermission({mode:'read'})==='granted')h=bBgH;if(!h)h=(await showOpenFilePicker({id:'endbg',types:[{description:'影片',accept:{'video/*':['.mp4','.mov','.webm','.m4v']}}]}))[0];await bBgSet(h);await idbSet('endbg',h);sRender();lDraw()}catch(e){if(e.name!=='AbortError')toast('⚠️ '+e.message)}})();return true}
+ if(a==='bdef'){sPush();const d=bDef(o.k);d.solo=o.solo;Object.assign(o,d);lDone(o);return true}
+ if(a.startsWith('bt-')){sPush();const f=a.slice(3);o[f]=o[f]?0:1;if(f==='solo'&&!o.solo){const D=sDur();if(o.b>D)o.b=D}if(f==='v'){const g=bGeo(o);o.x=Math.min(o.x,Math.max(0,lW()-g.w*o.z));o.y=Math.min(o.y,Math.max(0,lH()-g.h*o.z));o.rng=o.v?14:36}lDone(o);return true}return false}
+$('sList').addEventListener('input',e=>{const o=lIt[lSel],id=e.target.id;if(id==='bOf'){try{localStorage.setItem('cuttool-endbg',String(Math.max(0,+e.target.value||0)))}catch(x){}lDraw();return}if(!o||!bIs(o)||!/^b(N|I|_)/.test(id))return;if(!e.target._p){e.target._p=1;sPush();$('sUndo').disabled=false}const v=e.target.value,f=id.slice(2);
+ if(id==='bN')o.name=v.trim();else if(id==='bI')o.info=v.split('\n').map(s=>s.trim()).filter(Boolean);else if(id==='b_len'){const D=sDur();if(o.solo&&o.k==='end')o.a=Math.max(0,D-v);o.b=o.solo?o.a+ +v:Math.min(D,o.a+ +v);$('b_lenV').textContent=(+v).toFixed(1)+' 秒'}else{const n=id.slice(2);o[n]=bPc(n)?v/100:+v;$(id+'V').textContent=v+'%'}lOutMsg='';lDraw();sSave();lNeed()});
+$('sList').addEventListener('change',e=>{if(/^b(N|I|_)/.test(e.target.id)){e.target._p=0;sTl();sTell()}});
 
 /* ===== 分頁被 Chrome 關掉後自動接回 =====
    Chrome 記憶體不夠時會關掉背景分頁，切回來就重新載入，而且關掉前不會通知網頁。
