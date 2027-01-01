@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>剪輯清單工具 v2.14</title>
+<title>剪輯清單工具 v2.14.1</title>
 <style>
 :root{--bg:#14161a;--panel:#1d2026;--panel2:#252931;--line:#333844;--text:#e8eaee;--dim:#9aa1ad;--accent:#3ec6b0;--warn:#f0b44c;--red:#ef6b6b;--blue:#6aa8ff;--purple:#b98cff}
 *{box-sizing:border-box}
@@ -164,7 +164,7 @@ button.alb{padding:0;border-radius:8px;overflow:hidden;min-height:0;display:bloc
 </style>
 </head>
 <body>
-<header><h1>剪輯清單工具</h1><span class="ver">v2.14</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navSfx">🔊 音效與標籤</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
+<header><h1>剪輯清單工具</h1><span class="ver">v2.14.1</span><span class="sub">開專案 → 剪片 → 進 Filmora → 發布</span><span class="sp"></span><nav class="nav"><button class="sm on" id="navCut">✂ 剪片</button><button class="sm" id="navSfx">🔊 音效與標籤</button><button class="sm" id="navThumb">🖼 標題圖</button><button class="sm" id="navPub">📣 發布</button></nav></header>
 <main>
 <section id="secProj">
  <div id="pStart">
@@ -1194,6 +1194,8 @@ async function openThumb(){if(!tItems().some(x=>x.id===tItem))tPickItem('long');
 
 /* ===== v2.13 音效自動排一版：只看字幕、標籤和固定規則，不用 AI =====
    先找出可以放的位置（標籤出現、句子之間的空隙、點火），再挑出間隔平均的一組，最後輪流配聲音 */
+/* 不主動使用的音效：自動排不會挑，選單裡仍可以自己選。要恢復就從這裡拿掉 */
+const SHIDE=/^taiko_rim_/;/* 太鼓喀喀：YU 2027-01-01 說太響太鮮明 */
 const AR={next:/^(那(?!個|種|邊)|接下來|再來|然後|最後|另外|還有|總之|關於|像這|像是|如果|所以|首先|第[一二三四五六]|我們(先|來)|檀香|假如)/,/* 換段落的開頭 */
  strong:/(最(?!近|後)|重要|記得|一定|千萬|不要|不能|不好|不會|保證|關鍵|其實|沒有那麼|越來越|根本|建議|推薦|原來|才是|舒服|乾淨|固定|完的)/,/* 值得強調的句子 */
  fire:/(點燃|點火|點著|打火機|火柴)/,time:/(分鐘|小時|秒鐘)/,skip:/^(light_page_03|pop_01|drop_|horn_|scene_|cash_|fire_|hit_|bell_01|bell_03|emphasis_|timer_)/,
@@ -1217,7 +1219,7 @@ function sAutoPlan(subs,labels,D,files,fixed,T){const C=[],S=subs.filter(s=>s.e>
  for(let i=0;i<n;i++){const c=C[i];V[i]=c.p+(c.x?0:c.t<5?-50:0)-cost(Math.max(c.t,T*.65));B[i]=-1;for(let j=0;j<i;j++){const d=c.t-C[j].t;if(d<min&&!(c.x&&C[j].x))continue;const v=V[j]+c.p-(c.x&&C[j].x?0:cost(d));if(v>V[i]){V[i]=v;B[i]=j}}}
  let b=-1,bv=-1e9;for(let i=0;i<n;i++){const v=V[i]-cost(Math.max(D-C[i].t,T*.5));if(v>bv){bv=v;b=i}}const P=[];for(;b>=0;b=B[b])P.unshift(C[b]);
  /* 配聲音：同一類輪流，選最久沒用過的；同一個檔案至少隔 40 秒 */
- const F=files.slice().sort(),cat=f=>f.replace(/_\d+$/,''),use=(f,t)=>{let m=1e3;P.forEach(c=>{if(c.f===f||c.x&&c.x.f===f)m=Math.min(m,Math.abs(c.t-t))});return m},
+ const F=files.filter(f=>!SHIDE.test(f)).sort(),cat=f=>f.replace(/_\d+$/,''),use=(f,t)=>{let m=1e3;P.forEach(c=>{if(c.f===f||c.x&&c.x.f===f)m=Math.min(m,Math.abs(c.t-t))});return m},
  near=(c,t)=>{let m=1e3;P.forEach(p=>{const f=p.f||p.x&&p.x.f;if(f&&cat(f)===c)m=Math.min(m,Math.abs(p.t-t))});return m},
  pick=(cs,t,ex)=>{let r=null,rv=-1;cs.forEach((c,i)=>F.forEach(f=>{if(cat(f)!==c||!ex&&AR.skip.test(f))return;const v=Math.min(use(f,t),200)+Math.min(near(c,t),200)*1.5-i*.5;if(v>rv){rv=v;r=f}}));return r},
  has=f=>F.includes(f);let fr=0,tm=0;
